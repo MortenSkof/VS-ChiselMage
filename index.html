@@ -285,10 +285,10 @@
     <div id="mcbcError" class="hint" style="display:none"></div>
 
     <label class="switch" style="margin:0 0 4px">
-      <input type="checkbox" id="survivalOnly" checked>
+      <input type="checkbox" id="survivalOnly">
       Survival-obtainable blocks only
     </label>
-    <div class="hint" style="margin:-2px 0 8px">Creative-only blocks give much better saturated reds and blues, but a survival player has to place them manually. Leave this on for survival builds.</div>
+    <div class="hint" style="margin:-2px 0 8px">Creative-only blocks give much better saturated reds and blues, but a survival player has to place them manually. Tick this for survival builds.</div>
 
     <label class="switch" style="margin:0 0 4px">
       <input type="checkbox" id="mcbcEnabled">
@@ -298,6 +298,7 @@
 
     <div class="palette-bar" id="paletteBar"></div>
     <div class="hint" id="paletteBarHint">0/16 materials — click blocks in the drawer, or drag them here</div>
+    <button type="button" class="ghost small" id="clearPalette" title="Remove every material from the active palette">🗑 Clear palette</button>
 
     <button type="button" class="drawer-trigger" id="drawerTrigger">
       <span>Show All Blocks</span>

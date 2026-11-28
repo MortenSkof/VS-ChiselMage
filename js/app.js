@@ -1383,6 +1383,14 @@ $("autoTrim").addEventListener("change", () => process());
     el.addEventListener("input", h);
     if (el.tagName === "SELECT" || el.type === "color") el.addEventListener("change", h);
   });
+$("clearPalette").onclick = () => {
+  if (!activePalette.length) return showToast("Palette is already empty", true);
+  activePalette = [];
+  paletteAuto = false;
+  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+  process();
+  showToast("Palette cleared");
+};
 const isCreativeBlock = b => CREATIVE_CATS.has(b.category);
 $("survivalOnly").addEventListener("change", () => {
   if ($("survivalOnly").checked) {
@@ -1549,6 +1557,7 @@ function resetAllState() {
   $("nativeScale").value = "auto"; $("detectedScale").textContent = "—";
   $("showGrid").checked = true; $("showVoxelGrid").checked = false;
   $("overlayOpacity").value = 0;
+  $("survivalOnly").checked = false; $("mcbcEnabled").checked = false;
   img = null; result = null;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
   showTab("image");
