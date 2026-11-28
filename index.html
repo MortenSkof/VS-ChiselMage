@@ -156,7 +156,7 @@
   .editor-shell {
     position: relative; margin-top: 10px;
     border: 1px solid var(--border2); border-radius: 11px;
-    background: repeating-conic-gradient(#17171d 0 25%, #101015 0 50%) 0 0/18px 18px;
+    background: repeating-conic-gradient(#343943 0 25%, #2b2f38 0 50%) 0 0/18px 18px;
     padding: 12px; display: flex; justify-content: center; outline: none;
     min-height: 140px;
   }
@@ -204,7 +204,10 @@
   /* ---------- Preview ---------- */
   .preview-shell {
     position: relative; border: 1px solid var(--border2); border-radius: 11px;
-    background: repeating-conic-gradient(#17171d 0 25%, #101015 0 50%) 0 0/18px 18px;
+    /* Mid-grey on purpose: against near-black, dark blocks (Obsidian, Basalt)
+       were indistinguishable from empty voxels, so outlines and dark materials
+       looked like they had not been applied at all. */
+    background: repeating-conic-gradient(#343943 0 25%, #2b2f38 0 50%) 0 0/18px 18px;
     padding: 14px; display: flex; justify-content: center;
   }
   .stage-preview { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
@@ -348,7 +351,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.3</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.4</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
 </header>
 
@@ -382,7 +385,7 @@
     <div id="textControls" style="display:none">
       <div class="row">
         <div class="grow"><label class="fl">Text</label><input type="text" id="textInput" value="VS" placeholder="Text to render"></div>
-        <div style="width:130px"><label class="fl">Color</label><input type="color" id="textColor" value="#f5f5f5"></div>
+        <div style="width:130px"><label class="fl">Color</label><input type="color" id="textColor" value="#c5c8c8"></div>
       </div>
       <div class="row">
         <div class="grow"><label class="fl">Font</label>
@@ -419,7 +422,33 @@
           <input type="text" id="customFont" placeholder="e.g. Bebas Neue, Press Start 2P">
         </div>
       </div>
-      <div class="hint">Custom fonts must be installed on your system (or loaded via CSS). The preview in step 2 shows exactly what will be chiseled.</div>
+      <div class="row">
+        <div class="grow"><label class="fl">Weight</label>
+          <select id="textWeight">
+            <option value="bold" selected>Bold</option>
+            <option value="900">Black</option>
+            <option value="600">Semi-bold</option>
+            <option value="normal">Regular</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Align</label>
+          <select id="textAlign">
+            <option value="center" selected>Centre</option>
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="grow"><label class="fl">Outline</label>
+          <select id="textOutline">
+            <option value="none" selected>None</option>
+            <option value="1">1 voxel — best readability</option>
+          </select>
+        </div>
+        <div style="width:130px"><label class="fl">Outline colour</label><input type="color" id="textOutlineColor" value="#110a19"></div>
+      </div>
+      <div class="hint">Text is fitted to the block grid and rasterised straight into voxels, one voxel per pixel — no resampling, so stems stay sharp. A 1-voxel outline in a contrasting material is what makes chiselled lettering readable in game. Use a larger grid (4×2 or more) for long words.</div>
     </div>
 
     <div class="wiz-nav">
@@ -431,6 +460,8 @@
   <!-- ============ STEP 2 · CROP ============ -->
   <section class="card wiz-step" data-step="2">
     <h2><span class="num">2</span> <span id="cropStepTitle">Crop your image</span> <span class="tag">pixel-perfect selection</span></h2>
+
+    <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in step 3 and the lettering in step 1 — this step only previews what fits.</div>
 
     <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
       <div class="editor-empty" id="editorEmpty">
@@ -592,6 +623,12 @@
     <div id="paletteLoading" class="loading"><div class="spinner"></div>Loading block palette from game assets…</div>
     <div id="paletteError" class="hint warn" style="display:none"></div>
 
+    <label class="switch" style="margin:0 0 10px">
+      <input type="checkbox" id="survivalOnly" checked>
+      Survival-obtainable blocks only
+    </label>
+    <div class="hint" style="margin-top:-4px">The 80 fixed <b>Creative Color</b> blocks give much better reds and blues, but exist only in creative mode. Leave this on for builds a survival player has to place.</div>
+
     <div class="palette-bar" id="paletteBar"></div>
     <div class="hint" id="paletteBarHint">0/16 materials — click blocks in the drawer, or drag them here</div>
 
@@ -660,7 +697,7 @@
     <div class="preview-legend" aria-label="Preview legend">
       <span><i class="legend-block"></i> block boundary</span>
       <span><i class="legend-voxel"></i> voxel cell</span>
-      <span class="legend-note">Guides and original overlay are preview-only; the downloaded PNG stays clean.</span>
+      <span class="legend-note">Empty voxels are transparent — the checkerboard is preview only. Guides and the original overlay never reach the downloaded PNG.</span>
     </div>
 
     <div class="stats-cards-wrap">
@@ -1103,6 +1140,9 @@ let usingText = false;          // text mode?
 let result = null;
 let gamePalette = [];
 let activePalette = [];
+let paletteAuto = false;          // true while the palette is a machine suggestion
+let imagePaletteSnapshot = null;  // kept so switching to text and back is lossless
+let lastSourceMode = "image";
 let suggestedPalette = [];
 let currentTab = "all";
 let drawerOpen = false;
@@ -1514,12 +1554,20 @@ function hasSource() { return srcCanvas.width > 0; }
    ========================================================= */
 function showTab(which) {
   usingText = which === "text";
+  if (which === "text" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
+  if (which === "image" && lastSourceMode === "text" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
+    activePalette = imagePaletteSnapshot.slice();
+    renderPaletteBar(); renderPaletteGrid();
+  }
+  lastSourceMode = which;
   $("choiceImage").classList.toggle("active", !usingText);
   $("choiceText").classList.toggle("active", usingText);
   $("imageControls").style.display = usingText ? "none" : "block";
   $("textControls").style.display = usingText ? "block" : "none";
-  $("cropStepTitle").textContent = usingText ? "Crop the rendered text" : "Crop your image";
+  $("cropStepTitle").textContent = usingText ? "Text preview" : "Crop your image";
   renderSource();
+  refreshSuggestions();
+  ensureTextMaterials();
   process();
 }
 $("choiceImage").onclick = () => showTab("image");
@@ -1528,6 +1576,149 @@ $("choiceText").onclick = () => showTab("text");
 function activeFontFamily() {
   const v = $("fontSelect").value;
   return v === "__custom" ? ($("customFont").value.trim() || "sans-serif") : v;
+}
+
+/* ---------------------------------------------------------
+   SURVIVAL FILTER
+   The 80 fixed Creative Color blocks reproduce saturated hues far better than
+   any obtainable material, but they only exist in creative mode. A build a
+   survival player has to place cannot use them, so they are opt-in.
+   --------------------------------------------------------- */
+const CREATIVE_CAT = "Creative Colors";
+function usablePalette() {
+  return $("survivalOnly").checked
+    ? gamePalette.filter(b => b.category !== CREATIVE_CAT)
+    : gamePalette;
+}
+
+/* ---------------------------------------------------------
+   TEXT -> VOXELS
+   Rendering text into the source canvas and then resampling it is what made
+   text mode unusable: canvas glyphs are antialiased, and lowering a 100px
+   render to 32x16 mangles every stem. Instead the glyphs are fitted to the
+   target grid, drawn at 4x supersampling, and thresholded straight into
+   voxels - one voxel per pixel, never resampled.
+   --------------------------------------------------------- */
+const TEXT_SS = 4;
+function hexToRgbArr(h) {
+  const v = (h || "#ffffff").replace("#", "");
+  const n = v.length === 3 ? v.split("").map(c => c + c).join("") : v;
+  return [parseInt(n.slice(0, 2), 16) || 0, parseInt(n.slice(2, 4), 16) || 0, parseInt(n.slice(4, 6), 16) || 0];
+}
+
+function textToCells(tw, th) {
+  const text = ($("textInput").value || " ").trim() || " ";
+  const fam = activeFontFamily();
+  const weight = $("textWeight").value || "bold";
+  const align = $("textAlign").value || "center";
+  const wantOutline = $("textOutline").value !== "none";
+
+  const c = document.createElement("canvas");
+  c.width = tw * TEXT_SS; c.height = th * TEXT_SS;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.textBaseline = "alphabetic";
+  cx.fillStyle = "#ffffff";
+
+  // Largest size whose ink still fits inside the grid.
+  const maxW = c.width * 0.98, maxH = c.height * 0.94;
+  let lo = 2, hi = c.height * 1.2;
+  for (let i = 0; i < 26; i++) {
+    const mid = (lo + hi) / 2;
+    cx.font = `${weight} ${mid}px ${fam}`;
+    const m = cx.measureText(text);
+    const hh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (m.width <= maxW && hh <= maxH) lo = mid; else hi = mid;
+  }
+  const size = Math.max(4, lo);
+  cx.font = `${weight} ${size}px ${fam}`;
+  const m = cx.measureText(text);
+  const asc = m.actualBoundingBoxAscent || size * 0.7;
+  const desc = m.actualBoundingBoxDescent || 0;
+  let x = (c.width - m.width) / 2;
+  if (align === "left") x = c.width * 0.02;
+  if (align === "right") x = c.width * 0.98 - m.width;
+  const y = (c.height + asc - desc) / 2;
+  cx.fillText(text, x, y);
+
+  const px = cx.getImageData(0, 0, c.width, c.height).data;
+  const on = new Uint8Array(tw * th);
+  for (let gy = 0; gy < th; gy++) for (let gx = 0; gx < tw; gx++) {
+    let sum = 0;
+    for (let sy = 0; sy < TEXT_SS; sy++) for (let sx = 0; sx < TEXT_SS; sx++) {
+      const ix = gx * TEXT_SS + sx, iy = gy * TEXT_SS + sy;
+      sum += px[(iy * c.width + ix) * 4 + 3] / 255;
+    }
+    on[gy * tw + gx] = (sum / (TEXT_SS * TEXT_SS)) >= 0.45 ? 1 : 0;
+  }
+
+  const edge = new Uint8Array(tw * th);
+  if (wantOutline) {
+    for (let gy = 0; gy < th; gy++) for (let gx = 0; gx < tw; gx++) {
+      const i = gy * tw + gx;
+      if (on[i]) continue;
+      if ((gx > 0 && on[i - 1]) || (gx < tw - 1 && on[i + 1]) ||
+          (gy > 0 && on[i - tw]) || (gy < th - 1 && on[i + tw])) edge[i] = 1;
+    }
+  }
+
+  const fill = hexToRgbArr($("textColor").value);
+  const line = hexToRgbArr($("textOutlineColor").value);
+  const rgb = new Float32Array(tw * th * 3);
+  const cov = new Float32Array(tw * th);
+  for (let i = 0; i < tw * th; i++) {
+    const col = on[i] ? fill : (edge[i] ? line : null);
+    if (!col) continue;
+    rgb[i * 3] = col[0]; rgb[i * 3 + 1] = col[1]; rgb[i * 3 + 2] = col[2];
+    cov[i] = 1;
+  }
+  return { rgb, cov };
+}
+
+/* A palette derived from a photo has no business being used for lettering, so
+   make sure the text and outline colours each have a close material in reach. */
+function ensureTextMaterials() {
+  if (!usingText || !gamePalette.length) return false;
+  const pool = usablePalette();
+  const nearest = col => {
+    const lab = CM.rgbToOklab(col[0], col[1], col[2]);
+    let best = null, bestD = Infinity;
+    for (const b of pool) {
+      const c2 = CM.hexToRgb(b.color);
+      const l2 = CM.rgbToOklab(c2[0], c2[1], c2[2]);
+      const d = (lab[0] - l2[0]) ** 2 + (lab[1] - l2[1]) ** 2 + (lab[2] - l2[2]) ** 2;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  };
+
+  const fillB = nearest(hexToRgbArr($("textColor").value));
+  const outB = $("textOutline").value !== "none" ? nearest(hexToRgbArr($("textOutlineColor").value)) : null;
+  if (!fillB) return false;
+
+  // A palette derived from a photo has no place in lettering. While it is still
+  // a machine suggestion, replace it with the two materials the text needs.
+  if (paletteAuto) {
+    const next = [fillB];
+    if (outB && outB.code !== fillB.code) next.push(outB);
+    const same = next.length === activePalette.length && next.every((b, i) => activePalette[i] && activePalette[i].code === b.code);
+    if (!same) {
+      activePalette = next.map(b => ({...b, custom: false}));
+      renderPaletteBar(); renderPaletteGrid();
+      return true;
+    }
+    return false;
+  }
+
+  // Hand-built palette: never discard work, only fill a close gap if there is room.
+  let added = false;
+  for (const b of [fillB, outB].filter(Boolean)) {
+    if (activePalette.some(a => a.code === b.code)) continue;
+    if (activePalette.length >= MAX_MATERIALS) break;
+    activePalette.push({...b, custom: false});
+    added = true;
+  }
+  if (added) { renderPaletteBar(); renderPaletteGrid(); }
+  return added;
 }
 
 function renderSource() {
@@ -1560,9 +1751,11 @@ function renderSource() {
   const has = hasSource();
   $("stage").style.display = has ? "inline-block" : "none";
   $("editorEmpty").style.display = has ? "none" : "flex";
-  $("cropToolbar").style.display = has ? "grid" : "none";
-  $("cropActions").style.display = has ? "flex" : "none";
-  $("editorKeys").style.display = has ? "block" : "none";
+  const cropUi = has && !usingText;
+  $("cropToolbar").style.display = cropUi ? "grid" : "none";
+  $("cropActions").style.display = cropUi ? "flex" : "none";
+  $("editorKeys").style.display = cropUi ? "block" : "none";
+  $("textCropNote").style.display = (has && usingText) ? "block" : "none";
 
   if (has) {
     const ec = $("editCanvas");
@@ -1593,6 +1786,7 @@ function loadFromImage(im) {
     suggestedPalette = generateSuggestedPalette(tempCanvas);
     activePalette = suggestedPalette.slice(0, MAX_MATERIALS)
       .map(s => ({...s, custom: false, matchScore: undefined}));
+    paletteAuto = true;
     renderPaletteBar();
     renderSuggestedPalette();
     renderPaletteGrid();
@@ -1689,7 +1883,7 @@ async function loadGamePalette() {
 
 function renderTabs() {
   const tabs = $("paletteTabs");
-  const categories = ["all", ...new Set(gamePalette.map(b => b.category))];
+  const categories = ["all", ...new Set(usablePalette().map(b => b.category))];
   tabs.innerHTML = categories.map(cat =>
     `<button class="palette-tab ${cat === currentTab ? "active" : ""}" data-cat="${cat}">${cat === "all" ? "All" : cat}</button>`
   ).join("");
@@ -1701,7 +1895,7 @@ function renderTabs() {
 function renderPaletteGrid() {
   const grid = $("paletteGrid");
   const search = $("paletteSearch").value.toLowerCase();
-  const filtered = gamePalette.filter(b =>
+  const filtered = usablePalette().filter(b =>
     (currentTab === "all" || b.category === currentTab) &&
     b.name.toLowerCase().includes(search)
   );
@@ -1734,9 +1928,9 @@ function renderPaletteGrid() {
 
 function updateDrawerFilterHint(count) {
   const search = $("paletteSearch").value;
-  $("drawerFilterHint").textContent = search ? `${count} matches` : `${gamePalette.length} blocks`;
+  $("drawerFilterHint").textContent = search ? `${count} matches` : `${usablePalette().length} blocks`;
 }
-function updateDrawerCount() { $("drawerCount").textContent = `(${gamePalette.length})`; }
+function updateDrawerCount() { $("drawerCount").textContent = `(${usablePalette().length})`; }
 
 $("drawerTrigger").onclick = () => {
   drawerOpen = !drawerOpen;
@@ -1746,9 +1940,10 @@ $("drawerTrigger").onclick = () => {
 
 function addToActivePalette(code) {
   if (activePalette.length >= MAX_MATERIALS) return showToast(`Maximum ${MAX_MATERIALS} materials reached`, true);
-  const block = gamePalette.find(b => b.code === code);
+  const block = usablePalette().find(b => b.code === code);
   if (!block || activePalette.some(a => a.code === code)) return;
   activePalette.push({...block, custom: false});
+  paletteAuto = false;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
   process();
   showToast(`Added ${block.name}`);
@@ -1756,6 +1951,7 @@ function addToActivePalette(code) {
 
 function removeFromActivePalette(index) {
   activePalette.splice(index, 1);
+  paletteAuto = false;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
   process();
 }
@@ -1847,14 +2043,15 @@ function generateSuggestedPalette() {
   const dw = Math.max(1, Math.round(fr.inner.dw)), dh = Math.max(1, Math.round(fr.inner.dh));
   const cells = CM.resampleCells(data, w, h, alpha, dw, dh, $("sampleMode").value, alphaThresh);
 
-  const idxs = CM.selectPalette(cells.rgb, cells.cov, gamePalette, MAX_MATERIALS, {
+  const pool = usablePalette();
+  const idxs = CM.selectPalette(cells.rgb, cells.cov, pool, MAX_MATERIALS, {
     alphaThresh, useLab: true, votes: 24,
   });
 
   const out = [];
   const seen = new Set();
   for (const i of idxs) {
-    const b = gamePalette[i];
+    const b = pool[i];
     if (!b || seen.has(b.name)) continue;   // two blocks can share a display name
     seen.add(b.name);
     out.push({...b, matchScore: "auto"});
@@ -2061,6 +2258,8 @@ function process() {
   const alphaThresh = Math.max(0.05, Math.min(0.95, (+$("alphaThresh").value || 40) / 100));
   const method = $("sampleMode").value;
 
+  let rgb, cov;
+  if (!usingText) {
   // ---- 1. source rect (crop, then fit)
   let base = { x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h) };
   const fr = fitRect(base, tw, th, fit);
@@ -2123,8 +2322,8 @@ function process() {
   const cells = CM.resampleCells(data, w, h, alpha, dw, dh, method, alphaThresh);
 
   // ---- 5. place into the full target grid (contain letterboxes as empty)
-  const rgb = new Float32Array(tw * th * 3);
-  const cov = new Float32Array(tw * th);
+  rgb = new Float32Array(tw * th * 3);
+  cov = new Float32Array(tw * th);
   const ox = Math.round(inner.dx), oy = Math.round(inner.dy);
   for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) {
     const tx = x + ox, ty = y + oy;
@@ -2134,6 +2333,14 @@ function process() {
     rgb[d * 3 + 1] = cells.rgb[s * 3 + 1];
     rgb[d * 3 + 2] = cells.rgb[s * 3 + 2];
     cov[d] = cells.cov[s];
+  }
+  } else {
+    // Text is rasterised at the grid's own resolution - nothing to fit, crop
+    // or resample.
+    const t = textToCells(tw, th);
+    rgb = t.rgb; cov = t.cov;
+    $("bgTolVal").textContent = "text";
+    $("detectedScale").textContent = "rasterised 1:1";
   }
 
   // ---- 6. quantise against the active palette
@@ -2221,6 +2428,7 @@ function drawVoxelGrid(tw, th, bx, by) {
 }
 
 function drawOriginalOverlay() {
+  if (usingText) return;   // the rasterised text is already the output
   const ov = $("originalOverlay");
   const tw = ov.width, th = ov.height;
   const octx = ov.getContext("2d");
@@ -2263,6 +2471,24 @@ $("alphaThresh").addEventListener("input", () => {
 $("bgTol").addEventListener("input", () => process());
 $("sampleMode").addEventListener("change", () => process());
 $("autoTrim").addEventListener("change", () => process());
+["textInput", "textColor", "textWeight", "textAlign", "textOutline", "textOutlineColor", "fontSelect", "customFont"]
+  .forEach(id => {
+    const el = $(id); if (!el) return;
+    const h = () => { renderSource(); ensureTextMaterials(); process(); };
+    el.addEventListener("input", h);
+    if (el.tagName === "SELECT" || el.type === "color") el.addEventListener("change", h);
+  });
+$("survivalOnly").addEventListener("change", () => {
+  if ($("survivalOnly").checked) {
+    const before = activePalette.length;
+    activePalette = activePalette.filter(b => b.category !== CREATIVE_CAT);
+    const lost = before - activePalette.length;
+    if (lost) showToast(`Removed ${lost} creative-only block${lost > 1 ? "s" : ""}`, true);
+  }
+  currentTab = "all";
+  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
+  refreshSuggestions(); process();
+});
 $("nativeScale").addEventListener("change", () => { refreshSuggestions(); process(); });
 
 function showStats(w, h, bx, by, data) {
@@ -2356,7 +2582,7 @@ $("exportPng").onclick = () => {
 $("exportJson").onclick = () => {
   if (!result) return;
   const json = {
-    version: "2.2.0",
+    version: "2.4.0",
     grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
     crop: {...crop},
     dither: $("dither").value,
@@ -2365,7 +2591,14 @@ $("exportJson").onclick = () => {
     edgeCutoffPct: +$("alphaThresh").value,
     backdrop: $("bgMode").value,
     autoTrim: $("autoTrim").checked,
-    palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code})),
+    source: usingText ? "text" : "image",
+    text: usingText ? {
+      value: $("textInput").value, font: activeFontFamily(), weight: $("textWeight").value,
+      align: $("textAlign").value, color: $("textColor").value,
+      outline: $("textOutline").value, outlineColor: $("textOutlineColor").value
+    } : null,
+    survivalOnly: $("survivalOnly").checked,
+    palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
     blockStats: result.stats,
     pixels: Array.from(result.data)
   };
