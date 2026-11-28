@@ -1,0 +1,1641 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+const VOX = 16;
+const MAX_MATERIALS = 16;
+const SUGGEST_COUNT = 12;
+
+let img = null;                 // Image when image-mode
+let usingText = false;          // text mode?
+let result = null;
+let gamePalette = [];
+let mcbcPalette = [];           // optional More Creative Block Colors mod blocks
+let mcbcLoaded = false;
+let activePalette = [];
+let paletteAuto = false;          // true while the palette is a machine suggestion
+let imagePaletteSnapshot = null;  // kept so switching to text and back is lossless
+let lastSourceMode = "image";
+let suggestedPalette = [];
+let currentTab = "all";
+let drawerOpen = false;
+let paletteReady = null;
+
+/* =========================================================
+   WIZARD NAVIGATION
+   ========================================================= */
+const STEP_NAMES = ["Source", "Crop", "Grid", "Palette", "Export"];
+let currentStep = 1;
+
+function renderRail() {
+  $("wizRail").innerHTML = STEP_NAMES.map((name, i) => {
+    const n = i + 1;
+    const state = n === currentStep ? "current" : (n < currentStep ? "done" : "");
+    return `<button class="rail-step ${state}" data-step="${n}" title="Go to step ${n}: ${name}">
+      <span class="dot">${n < currentStep ? "✓" : n}</span><span class="lbl">${name}</span>
+    </button>${n < STEP_NAMES.length ? '<span class="rail-sep">›</span>' : ""}`;
+  }).join("");
+  $("wizRail").querySelectorAll(".rail-step").forEach(btn => {
+    btn.onclick = () => goStep(+btn.dataset.step);
+  });
+}
+
+function goStep(n) {
+  currentStep = Math.max(1, Math.min(STEP_NAMES.length, n));
+  document.querySelectorAll(".wiz-step").forEach(el =>
+    el.classList.toggle("active", +el.dataset.step === currentStep));
+  renderRail();
+  if (currentStep === 5) requestAnimationFrame(() => sizePreview());
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+document.querySelectorAll("[data-nav]").forEach(btn => {
+  btn.onclick = () => goStep(currentStep + (btn.dataset.nav === "next" ? 1 : -1));
+});
+$("restartWizard").onclick = () => { resetAllState(); goStep(1); };
+
+/* =========================================================
+   CROP STATE — integer source-pixel rect {x,y,w,h}
+   ========================================================= */
+let crop = {x:0, y:0, w:0, h:0};
+let lastSrcW = 0, lastSrcH = 0;   // detect source-size changes -> reset crop
+let drag = null;                  // active pointer drag state
+
+const srcCanvas = document.createElement("canvas");
+const srcCtx = srcCanvas.getContext("2d", {willReadFrequently:true});
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+function gridRatio() {
+  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  return (bx * VOX) / (by * VOX);
+}
+
+function ratioLocked() { return $("ratioLock").checked; }
+
+function clampCrop(c) {
+  const sw = srcCanvas.width, sh = srcCanvas.height;
+  c.x = clamp(Math.round(c.x), 0, Math.max(0, sw - 1));
+  c.y = clamp(Math.round(c.y), 0, Math.max(0, sh - 1));
+  c.w = clamp(Math.round(c.w), 1, sw - c.x);
+  c.h = clamp(Math.round(c.h), 1, sh - c.y);
+  return c;
+}
+
+function cropToRatio() {
+  // adjust crop h (from w) to exactly match grid ratio, clamped; anchored top-left
+  if (!srcCanvas.width) return;
+  const r = gridRatio();
+  let {x, y, w, h} = crop;
+  h = clamp(Math.round(w / r), 1, srcCanvas.height - y);
+  w = clamp(Math.round(h * r), 1, srcCanvas.width - x);
+  h = clamp(Math.round(w / r), 1, srcCanvas.height - y);
+  crop = {x, y, w, h};
+  updateCropUI();
+  process();
+}
+
+function setCrop(c, {reprocess = true} = {}) {
+  crop = clampCrop(c);
+  updateCropUI();
+  if (reprocess) process();
+}
+
+function updateCropUI() {
+  if (!srcCanvas.width) return;
+  $("cropX").value = crop.x;
+  $("cropY").value = crop.y;
+  $("cropW").value = crop.w;
+  $("cropH").value = crop.h;
+  const r = gridRatio();
+  $("ratioLabel").textContent = `${+$("blocksX").value||1}:${+$("blocksY").value||1}`;
+  $("cropInfo").textContent = `crop ${crop.w}×${crop.h} px · ratio ${(crop.w/crop.h).toFixed(3)} · grid ${r.toFixed(3)}`;
+  drawCropOverlay();
+}
+
+/* ---------- crop overlay rendering ---------- */
+function drawCropOverlay() {
+  const ov = $("cropOverlay");
+  ov.width = srcCanvas.width; ov.height = srcCanvas.height;
+  const g = ov.getContext("2d");
+  g.clearRect(0, 0, ov.width, ov.height);
+  const {x, y, w, h} = crop;
+
+  // dim outside the crop
+  g.fillStyle = "rgba(5,5,10,0.62)";
+  g.fillRect(0, 0, ov.width, y);
+  g.fillRect(0, y + h, ov.width, ov.height - y - h);
+  g.fillRect(0, y, x, h);
+  g.fillRect(x + w, y, ov.width - x - w, h);
+
+  // inside-crop guides: block + voxel grid when ratio-locked
+  if (ratioLocked()) {
+    const bx = Math.max(1, +$("blocksX").value || 1);
+    const by = Math.max(1, +$("blocksY").value || 1);
+    // The old code stepped by VOX in *source pixels*, so the guides marched at
+    // a fixed 16px interval regardless of how much of the image the crop
+    // covered: with ratio lock on they visibly did not line up with the crop.
+    // Map the grid proportionally across the crop rect instead.
+    const vxs = w / (bx * VOX);   // source px per voxel column
+    const vys = h / (by * VOX);
+    if (vxs >= 2 && vys >= 2) {
+      g.strokeStyle = "rgba(120,170,255,0.20)";
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let i = 1; i < bx * VOX; i++) { const px = Math.round(x + i * vxs) + .5; g.moveTo(px, y); g.lineTo(px, y + h); }
+      for (let i = 1; i < by * VOX; i++) { const py = Math.round(y + i * vys) + .5; g.moveTo(x, py); g.lineTo(x + w, py); }
+      g.stroke();
+    }
+    // block boundaries, always drawn and stronger
+    g.strokeStyle = "rgba(120,170,255,0.75)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    for (let i = 1; i < bx; i++) { const px = Math.round(x + i * w / bx) + .5; g.moveTo(px, y); g.lineTo(px, y + h); }
+    for (let i = 1; i < by; i++) { const py = Math.round(y + i * h / by) + .5; g.moveTo(x, py); g.lineTo(x + w, py); }
+    g.stroke();
+  }
+
+  // border
+  g.strokeStyle = "#5b8cff";
+  g.lineWidth = Math.max(1.5, srcCanvas.width / 400);
+  g.strokeRect(x + .5, y + .5, w - 1, h - 1);
+
+  // rule-of-thirds guides
+  g.strokeStyle = "rgba(255,255,255,0.22)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x + w/3, y); g.lineTo(x + w/3, y + h);
+  g.moveTo(x + w*2/3, y); g.lineTo(x + w*2/3, y + h);
+  g.moveTo(x, y + h/3); g.lineTo(x + w, y + h/3);
+  g.moveTo(x, y + h*2/3); g.lineTo(x + w, y + h*2/3);
+  g.stroke();
+
+  // handles (constant CSS size -> scale to source px)
+  const r = editCanvas.getBoundingClientRect();
+  if (!r.width) return;
+  const hs = Math.max(4, 9 * (srcCanvas.width / r.width));
+  g.fillStyle = "#5b8cff";
+  g.strokeStyle = "#fff";
+  g.lineWidth = Math.max(1, hs / 8);
+  const pts = handlePoints(x, y, w, h);
+  for (const [hx, hy] of pts) {
+    g.fillRect(hx - hs/2, hy - hs/2, hs, hs);
+    g.strokeRect(hx - hs/2, hy - hs/2, hs, hs);
+  }
+}
+
+function handlePoints(x, y, w, h) {
+  const cx = x + w/2, cy = y + h/2;
+  return [
+    [x, y], [cx, y], [x + w, y],
+    [x, cy],            [x + w, cy],
+    [x, y + h], [cx, y + h], [x + w, y + h],
+  ];
+}
+const HANDLE_IDS = ["nw","n","ne","w","e","sw","s","se"];
+
+function hitHandle(cssX, cssY) {
+  const r = editCanvas.getBoundingClientRect();
+  if (!r.width) return null;
+  const scaleX = r.width / srcCanvas.width;
+  const scaleY = r.height / srcCanvas.height;
+  const hs = 11; // CSS hit radius
+  const pts = handlePoints(crop.x, crop.y, crop.w, crop.h);
+  for (let i = 0; i < pts.length; i++) {
+    const hx = pts[i][0] * scaleX + r.left;
+    const hy = pts[i][1] * scaleY + r.top;
+    if (Math.abs(cssX - hx) <= hs && Math.abs(cssY - hy) <= hs) return HANDLE_IDS[i];
+  }
+  return null;
+}
+
+function toSource(e) {
+  const r = editCanvas.getBoundingClientRect();
+  if (!r.width || !r.height) return {sx: 0, sy: 0};
+  return {
+    sx: (e.clientX - r.left) / r.width * srcCanvas.width,
+    sy: (e.clientY - r.top) / r.height * srcCanvas.height,
+  };
+}
+
+/* ---------- pointer interaction ---------- */
+const stage = $("stage");
+const CURSORS = {nw:"nwse-resize", se:"nwse-resize", ne:"nesw-resize", sw:"nesw-resize", n:"ns-resize", s:"ns-resize", w:"ew-resize", e:"ew-resize"};
+
+stage.addEventListener("pointerdown", e => {
+  if (!hasSource()) return;
+  const h = hitHandle(e.clientX, e.clientY);
+  $("editorShell").focus();
+  stage.setPointerCapture(e.pointerId);
+  const s = toSource(e);
+  if (h) drag = {type:"resize", handle:h, orig:{...crop}};
+  else if (s.sx >= crop.x && s.sx <= crop.x + crop.w && s.sy >= crop.y && s.sy <= crop.y + crop.h)
+    drag = {type:"move", grabDx: Math.round(s.sx) - crop.x, grabDy: Math.round(s.sy) - crop.y};
+  else drag = {type:"new", sx: Math.round(clamp(s.sx, 0, srcCanvas.width)), sy: Math.round(clamp(s.sy, 0, srcCanvas.height))};
+  hideLoupe();
+  e.preventDefault();
+});
+
+stage.addEventListener("pointermove", e => {
+  if (!hasSource()) return;
+  if (drag) { applyDrag(e); updateLoupe(e); }
+  else {
+    const h = hitHandle(e.clientX, e.clientY);
+    const s = toSource(e);
+    const inside = s.sx >= crop.x && s.sx <= crop.x + crop.w && s.sy >= crop.y && s.sy <= crop.y + crop.h;
+    stage.style.cursor = h ? CURSORS[h] : (inside ? "move" : "crosshair");
+    updateLoupe(e);
+  }
+});
+
+function endDrag() {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.type === "move") { updateCropUI(); process(); return; }
+  if (ratioLocked()) cropToRatio(); // snap + process
+  else { updateCropUI(); process(); }
+}
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+stage.addEventListener("pointerleave", e => { if (!drag) hideLoupe(); });
+
+function applyDrag(e) {
+  const s = toSource(e);
+  const sw = srcCanvas.width, sh = srcCanvas.height;
+  if (drag.type === "move") {
+    crop.x = clamp(Math.round(s.sx) - drag.grabDx, 0, sw - crop.w);
+    crop.y = clamp(Math.round(s.sy) - drag.grabDy, 0, sh - crop.h);
+    updateCropUI();
+  } else if (drag.type === "new") {
+    const x1 = clamp(Math.round(s.sx), 0, sw), y1 = clamp(Math.round(s.sy), 0, sh);
+    let c = {x: Math.min(drag.sx, x1), y: Math.min(drag.sy, y1), w: Math.abs(x1 - drag.sx), h: Math.abs(y1 - drag.sy)};
+    if (ratioLocked() && c.w > 0) {
+      const r = gridRatio();
+      c.h = Math.round(c.w / r);
+      if (s.sy < drag.sy) c.y = drag.sy - c.h; // grow upward if dragging up
+    }
+    crop = clampCrop(c);
+    updateCropUI();
+  } else if (drag.type === "resize") {
+    applyResize(drag.handle, s);
+  }
+}
+
+function applyResize(handle, s) {
+  const sw = srcCanvas.width, sh = srcCanvas.height;
+  const o = drag.orig;
+  let {x, y, w, h} = o;
+  const min = 2;
+  const right0 = o.x + o.w, bottom0 = o.y + o.h;
+  const mx = clamp(Math.round(s.sx), 0, sw), my = clamp(Math.round(s.sy), 0, sh);
+
+  if (handle.includes("e")) w = clamp(mx - x, min, sw - x);
+  if (handle.includes("w")) { x = clamp(mx, 0, right0 - min); w = right0 - x; }
+  if (handle.includes("s")) h = clamp(my - y, min, sh - y);
+  if (handle.includes("n")) { y = clamp(my, 0, bottom0 - min); h = bottom0 - y; }
+
+  if (ratioLocked() && handle.length === 2) {
+    // corner handle: force exact grid ratio, keep the opposite corner anchored
+    const r = gridRatio();
+    for (let it = 0; it < 3; it++) {
+      const nh = clamp(Math.round(w / r), min, sh - y);
+      if (handle.includes("n")) y = clamp(bottom0 - nh, 0, bottom0 - min);
+      h = Math.min(nh, bottom0 - y);
+      const nw = clamp(Math.round(h * r), min, sw - x);
+      if (handle.includes("w")) x = clamp(right0 - nw, 0, right0 - min);
+      w = Math.min(nw, right0 - x);
+    }
+  } else if (ratioLocked()) {
+    // edge handle: adjust the perpendicular dimension around the original center
+    const r = gridRatio();
+    const ocx = o.x + o.w / 2, ocy = o.y + o.h / 2;
+    if (handle === "e" || handle === "w") {
+      h = clamp(Math.round(w / r), min, sh);
+      y = clamp(Math.round(ocy - h / 2), 0, sh - h);
+    } else {
+      w = clamp(Math.round(h * r), min, sw);
+      x = clamp(Math.round(ocx - w / 2), 0, sw - w);
+    }
+  }
+
+  crop = clampCrop({x, y, w, h});
+  updateCropUI();
+}
+
+/* ---------- magnifier loupe ---------- */
+const LOUPE_ZOOM = 8, LOUPE_SPAN = 21;
+function updateLoupe(e) {
+  const loupe = $("loupe");
+  const r = editCanvas.getBoundingClientRect();
+  if (!r.width) return;
+  const s = toSource(e);
+  if (s.sx < 0 || s.sx > srcCanvas.width || s.sy < 0 || s.sy > srcCanvas.height) { hideLoupe(); return; }
+  const px = clamp(Math.floor(s.sx), 0, srcCanvas.width - 1);
+  const py = clamp(Math.floor(s.sy), 0, srcCanvas.height - 1);
+
+  loupe.style.display = "block";
+  const lc = $("loupeCanvas");
+  const g = lc.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  const cell = lc.width / LOUPE_SPAN;
+  const half = Math.floor(LOUPE_SPAN / 2);
+  const sx0 = px - half, sy0 = py - half;
+  g.fillStyle = "#0c0c10";
+  g.fillRect(0, 0, lc.width, lc.height);
+  // clipped source window so edges don't stretch
+  const sx = Math.max(0, sx0), sy = Math.max(0, sy0);
+  const sw2 = Math.min(LOUPE_SPAN, srcCanvas.width - sx0);
+  const sh2 = Math.min(LOUPE_SPAN, srcCanvas.height - sy0);
+  g.drawImage(srcCanvas, sx, sy, sw2, sh2,
+              (sx - sx0) * cell, (sy - sy0) * cell, sw2 * cell, sh2 * cell);
+  // crosshair
+  g.strokeStyle = "rgba(91,140,255,0.9)";
+  g.lineWidth = 1.5;
+  g.strokeRect(lc.width/2 - cell/2, lc.height/2 - cell/2, cell, cell);
+
+  // pixel color label
+  try {
+    const d = srcCtx.getImageData(px, py, 1, 1).data;
+    const hex = "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("");
+    $("loupeLabel").textContent = `${px}, ${py}  ${hex}`;
+  } catch { $("loupeLabel").textContent = `${px}, ${py}`; }
+
+  // position: prefer right of cursor, flip if near right edge
+  const stageR = stage.getBoundingClientRect();
+  const lw = loupe.offsetWidth || 180, lh = loupe.offsetHeight || 190;
+  let lx = e.clientX - stageR.left + 18;
+  let ly = e.clientY - stageR.top + 18;
+  if (lx + lw > stageR.width) lx = e.clientX - stageR.left - lw - 18;
+  if (ly + lh > stageR.height) ly = Math.max(0, e.clientY - stageR.top - lh - 18);
+  loupe.style.left = lx + "px";
+  loupe.style.top = ly + "px";
+}
+function hideLoupe() { $("loupe").style.display = "none"; }
+
+/* ---------- keyboard nudging ---------- */
+$("editorShell").addEventListener("keydown", e => {
+  if (!hasSource()) return;
+  const step = e.shiftKey ? 8 : 1;
+  const k = e.key;
+  let handled = true;
+  if (e.shiftKey) {
+    if (k === "ArrowRight") setCrop({...crop, w: Math.min(crop.w + step, srcCanvas.width - crop.x)});
+    else if (k === "ArrowLeft") setCrop({...crop, x: crop.x, w: Math.max(1, crop.w - step)});
+    else if (k === "ArrowDown") setCrop({...crop, h: Math.min(crop.h + step, srcCanvas.height - crop.y)});
+    else if (k === "ArrowUp") setCrop({...crop, y: crop.y, h: Math.max(1, crop.h - step)});
+    else handled = false;
+  } else if (k === "ArrowLeft") setCrop({...crop, x: Math.max(0, crop.x - step)});
+  else if (k === "ArrowRight") setCrop({...crop, x: Math.min(srcCanvas.width - crop.w, crop.x + step)});
+  else if (k === "ArrowUp") setCrop({...crop, y: Math.max(0, crop.y - step)});
+  else if (k === "ArrowDown") setCrop({...crop, y: Math.min(srcCanvas.height - crop.h, crop.y + step)});
+  else if (k === "r" || k === "R") { cropToRatio(); showToast("Crop snapped to grid ratio"); }
+  else if (k === "f" || k === "F") { setCrop({x:0, y:0, w:srcCanvas.width, h:srcCanvas.height}); }
+  else handled = false;
+  if (handled) e.preventDefault();
+});
+
+/* nudge buttons */
+$("nudgeL").onclick = () => setCrop({...crop, x: Math.max(0, crop.x - 1)});
+$("nudgeR").onclick = () => setCrop({...crop, x: Math.min(srcCanvas.width - crop.w, crop.x + 1)});
+$("nudgeU").onclick = () => setCrop({...crop, y: Math.max(0, crop.y - 1)});
+$("nudgeD").onclick = () => setCrop({...crop, y: Math.min(srcCanvas.height - crop.h, crop.y + 1)});
+
+/* numeric inputs */
+for (const [id, key] of [["cropX","x"],["cropY","y"],["cropW","w"],["cropH","h"]]) {
+  $(id).addEventListener("change", () => {
+    let v = Math.round(+$(id).value);
+    if (!Number.isFinite(v)) v = crop[key];
+    const c = {...crop, [key]: v};
+    if (!ratioLocked() || key === "x" || key === "y") setCrop(c);
+    else { setCrop(c, {reprocess: false}); cropToRatio(); }
+  });
+}
+
+$("snapRatio").onclick = () => cropToRatio();
+$("fullCrop").onclick = () => setCrop({x:0, y:0, w:srcCanvas.width, h:srcCanvas.height});
+$("ratioLock").onchange = () => {
+  if (ratioLocked()) cropToRatio();
+  else { updateCropUI(); }
+};
+
+function hasSource() { return srcCanvas.width > 0; }
+
+/* =========================================================
+   SOURCE (image / text)
+   ========================================================= */
+function showTab(which) {
+  usingText = which === "text";
+  if (which === "text" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
+  if (which === "image" && lastSourceMode === "text" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
+    activePalette = imagePaletteSnapshot.slice();
+    renderPaletteBar(); renderPaletteGrid();
+  }
+  lastSourceMode = which;
+  $("choiceImage").classList.toggle("active", !usingText);
+  $("choiceText").classList.toggle("active", usingText);
+  $("imageControls").style.display = usingText ? "none" : "block";
+  $("textControls").style.display = usingText ? "block" : "none";
+  $("cropStepTitle").textContent = usingText ? "Text preview" : "Crop your image";
+  renderSource();
+  refreshSuggestions();
+  ensureTextMaterials();
+  process();
+}
+$("choiceImage").onclick = () => showTab("image");
+$("choiceText").onclick = () => showTab("text");
+
+function activeFontFamily() {
+  const v = $("fontSelect").value;
+  return v === "__custom" ? ($("customFont").value.trim() || "sans-serif") : v;
+}
+
+/* ---------------------------------------------------------
+   SURVIVAL FILTER
+   The 80 fixed Creative Color blocks reproduce saturated hues far better than
+   any obtainable material, but they only exist in creative mode. A build a
+   survival player has to place cannot use them, so they are opt-in.
+   --------------------------------------------------------- */
+const CREATIVE_CATS = new Set([
+  "Creative Colors",                    // 80 vanilla creative palette blocks
+  "More Creative Colors",               // MCBC mod
+  "More Creative Colors (glow)",        // MCBC mod, light-emitting variants
+]);
+function mcbcEnabled() { return $("mcbcEnabled").checked && mcbcLoaded; }
+function usablePalette() {
+  const base = mcbcEnabled() ? gamePalette.concat(mcbcPalette) : gamePalette;
+  return $("survivalOnly").checked
+    ? base.filter(b => !CREATIVE_CATS.has(b.category))
+    : base;
+}
+
+/* ---------------------------------------------------------
+   TEXT -> VOXELS
+   Rendering text into the source canvas and then resampling it is what made
+   text mode unusable: canvas glyphs are antialiased, and lowering a 100px
+   render to 32x16 mangles every stem. Instead the glyphs are fitted to the
+   target grid, drawn at 4x supersampling, and thresholded straight into
+   voxels - one voxel per pixel, never resampled.
+   --------------------------------------------------------- */
+const TEXT_SS = 4;
+function hexToRgbArr(h) {
+  const v = (h || "#ffffff").replace("#", "");
+  const n = v.length === 3 ? v.split("").map(c => c + c).join("") : v;
+  return [parseInt(n.slice(0, 2), 16) || 0, parseInt(n.slice(2, 4), 16) || 0, parseInt(n.slice(4, 6), 16) || 0];
+}
+
+function textToCells(tw, th) {
+  const text = ($("textInput").value || " ").trim() || " ";
+  const fam = activeFontFamily();
+  const weight = $("textWeight").value || "bold";
+  const align = $("textAlign").value || "center";
+  const wantOutline = $("textOutline").value !== "none";
+
+  const c = document.createElement("canvas");
+  c.width = tw * TEXT_SS; c.height = th * TEXT_SS;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.textBaseline = "alphabetic";
+  cx.fillStyle = "#ffffff";
+
+  // Largest size whose ink still fits inside the grid.
+  const maxW = c.width * 0.98, maxH = c.height * 0.94;
+  let lo = 2, hi = c.height * 1.2;
+  for (let i = 0; i < 26; i++) {
+    const mid = (lo + hi) / 2;
+    cx.font = `${weight} ${mid}px ${fam}`;
+    const m = cx.measureText(text);
+    const hh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (m.width <= maxW && hh <= maxH) lo = mid; else hi = mid;
+  }
+  const size = Math.max(4, lo);
+  cx.font = `${weight} ${size}px ${fam}`;
+  const m = cx.measureText(text);
+  const asc = m.actualBoundingBoxAscent || size * 0.7;
+  const desc = m.actualBoundingBoxDescent || 0;
+  let x = (c.width - m.width) / 2;
+  if (align === "left") x = c.width * 0.02;
+  if (align === "right") x = c.width * 0.98 - m.width;
+  const y = (c.height + asc - desc) / 2;
+  cx.fillText(text, x, y);
+
+  const px = cx.getImageData(0, 0, c.width, c.height).data;
+  const on = new Uint8Array(tw * th);
+  for (let gy = 0; gy < th; gy++) for (let gx = 0; gx < tw; gx++) {
+    let sum = 0;
+    for (let sy = 0; sy < TEXT_SS; sy++) for (let sx = 0; sx < TEXT_SS; sx++) {
+      const ix = gx * TEXT_SS + sx, iy = gy * TEXT_SS + sy;
+      sum += px[(iy * c.width + ix) * 4 + 3] / 255;
+    }
+    on[gy * tw + gx] = (sum / (TEXT_SS * TEXT_SS)) >= 0.45 ? 1 : 0;
+  }
+
+  const edge = new Uint8Array(tw * th);
+  if (wantOutline) {
+    for (let gy = 0; gy < th; gy++) for (let gx = 0; gx < tw; gx++) {
+      const i = gy * tw + gx;
+      if (on[i]) continue;
+      if ((gx > 0 && on[i - 1]) || (gx < tw - 1 && on[i + 1]) ||
+          (gy > 0 && on[i - tw]) || (gy < th - 1 && on[i + tw])) edge[i] = 1;
+    }
+  }
+
+  const fill = hexToRgbArr($("textColor").value);
+  const line = hexToRgbArr($("textOutlineColor").value);
+  const rgb = new Float32Array(tw * th * 3);
+  const cov = new Float32Array(tw * th);
+  for (let i = 0; i < tw * th; i++) {
+    const col = on[i] ? fill : (edge[i] ? line : null);
+    if (!col) continue;
+    rgb[i * 3] = col[0]; rgb[i * 3 + 1] = col[1]; rgb[i * 3 + 2] = col[2];
+    cov[i] = 1;
+  }
+  return { rgb, cov };
+}
+
+/* A palette derived from a photo has no business being used for lettering, so
+   make sure the text and outline colours each have a close material in reach. */
+function ensureTextMaterials() {
+  if (!usingText || !gamePalette.length) return false;
+  const pool = usablePalette();
+  const nearest = col => {
+    const lab = CM.rgbToOklab(col[0], col[1], col[2]);
+    let best = null, bestD = Infinity;
+    for (const b of pool) {
+      const c2 = CM.hexToRgb(b.color);
+      const l2 = CM.rgbToOklab(c2[0], c2[1], c2[2]);
+      const d = (lab[0] - l2[0]) ** 2 + (lab[1] - l2[1]) ** 2 + (lab[2] - l2[2]) ** 2;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    return best;
+  };
+
+  const fillB = nearest(hexToRgbArr($("textColor").value));
+  const outB = $("textOutline").value !== "none" ? nearest(hexToRgbArr($("textOutlineColor").value)) : null;
+  if (!fillB) return false;
+
+  // A palette derived from a photo has no place in lettering. While it is still
+  // a machine suggestion, replace it with the two materials the text needs.
+  if (paletteAuto) {
+    const next = [fillB];
+    if (outB && outB.code !== fillB.code) next.push(outB);
+    const same = next.length === activePalette.length && next.every((b, i) => activePalette[i] && activePalette[i].code === b.code);
+    if (!same) {
+      activePalette = next.map(b => ({...b, custom: false}));
+      renderPaletteBar(); renderPaletteGrid();
+      return true;
+    }
+    return false;
+  }
+
+  // Hand-built palette: never discard work, only fill a close gap if there is room.
+  let added = false;
+  for (const b of [fillB, outB].filter(Boolean)) {
+    if (activePalette.some(a => a.code === b.code)) continue;
+    if (activePalette.length >= MAX_MATERIALS) break;
+    activePalette.push({...b, custom: false});
+    added = true;
+  }
+  if (added) { renderPaletteBar(); renderPaletteGrid(); }
+  return added;
+}
+
+function renderSource() {
+  if (!usingText && img) {
+    srcCanvas.width = img.naturalWidth; srcCanvas.height = img.naturalHeight;
+    srcCtx.clearRect(0, 0, srcCanvas.width, srcCanvas.height);
+    srcCtx.drawImage(img, 0, 0);
+  } else if (usingText) {
+    const text = $("textInput").value || " ";
+    const fontFam = activeFontFamily();
+    const fs = 100;
+    srcCtx.font = `bold ${fs}px ${fontFam}`;
+    const tw = Math.ceil(srcCtx.measureText(text).width) || 1;
+    srcCanvas.width = tw + 20; srcCanvas.height = Math.ceil(fs * 1.5);
+    srcCtx.clearRect(0, 0, srcCanvas.width, srcCanvas.height);
+    srcCtx.font = `bold ${fs}px ${fontFam}`;
+    srcCtx.textBaseline = "middle";
+    srcCtx.fillStyle = $("textColor").value;
+    srcCtx.fillText(text, 10, srcCanvas.height / 2);
+  } else {
+    srcCanvas.width = 0; srcCanvas.height = 0;
+  }
+
+  // Reset crop if the source dimensions changed
+  if (srcCanvas.width !== lastSrcW || srcCanvas.height !== lastSrcH) {
+    crop = {x: 0, y: 0, w: srcCanvas.width, h: srcCanvas.height};
+    lastSrcW = srcCanvas.width; lastSrcH = srcCanvas.height;
+  }
+
+  const has = hasSource();
+  $("stage").style.display = has ? "inline-block" : "none";
+  $("editorEmpty").style.display = has ? "none" : "flex";
+  const cropUi = has && !usingText;
+  $("cropToolbar").style.display = cropUi ? "grid" : "none";
+  $("cropActions").style.display = cropUi ? "flex" : "none";
+  $("editorKeys").style.display = cropUi ? "block" : "none";
+  $("textCropNote").style.display = (has && usingText) ? "block" : "none";
+
+  if (has) {
+    const ec = $("editCanvas");
+    ec.width = srcCanvas.width; ec.height = srcCanvas.height;
+    ec.getContext("2d").drawImage(srcCanvas, 0, 0);
+    updateCropUI();
+  }
+}
+
+/* ---------- image loading (file / drop / paste) ---------- */
+function loadFromImage(im) {
+  img = im;
+  // A new file is a new composition, even when it has the same dimensions as
+  // the previous one. Keeping the old crop here makes different images look
+  // deceptively identical when the prior crop was narrow or off-centre.
+  crop = {x: 0, y: 0, w: im.naturalWidth, h: im.naturalHeight};
+  lastSrcW = im.naturalWidth;
+  lastSrcH = im.naturalHeight;
+  showTab("image");
+  renderSource();
+
+  const applySuggestions = () => {
+    // Palette loading is asynchronous; do not analyse against an empty palette
+    // if the user selects an image before block-palette.json has arrived.
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = im.naturalWidth; tempCanvas.height = im.naturalHeight;
+    tempCanvas.getContext("2d").drawImage(im, 0, 0);
+    suggestedPalette = generateSuggestedPalette(tempCanvas);
+    activePalette = suggestedPalette.slice(0, MAX_MATERIALS)
+      .map(s => ({...s, custom: false, matchScore: undefined}));
+    paletteAuto = true;
+    renderPaletteBar();
+    renderSuggestedPalette();
+    renderPaletteGrid();
+    process();
+  };
+
+  if (gamePalette.length) applySuggestions();
+  else if (paletteReady) paletteReady.then(applySuggestions);
+  else applySuggestions();
+  goStep(2); // advance the wizard to the crop step
+  // With ratio lock on, the rectangle must already match the grid, otherwise
+  // "cover" silently re-crops inside the visible selection.
+  if (ratioLocked()) cropToRatio(); else updateCropUI();
+  process();
+  showToast(`Loaded ${im.naturalWidth}×${im.naturalHeight}px`);
+}
+
+$("fileInput").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  imageFileToImg(f);
+};
+
+function imageFileToImg(f) {
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { loadFromImage(im); URL.revokeObjectURL(url); };
+  im.src = url;
+}
+
+/* drag & drop onto the whole editor shell */
+const shell = $("editorShell");
+["dragover", "dragenter"].forEach(ev => shell.addEventListener(ev, e => { e.preventDefault(); shell.style.borderColor = "var(--accent)"; }));
+["dragleave", "drop"].forEach(ev => shell.addEventListener(ev, e => { e.preventDefault(); shell.style.borderColor = ""; }));
+shell.addEventListener("drop", e => {
+  const f = e.dataTransfer?.files?.[0];
+  if (f && f.type.startsWith("image/")) imageFileToImg(f);
+});
+
+/* clipboard paste (works anywhere in the app) */
+document.addEventListener("paste", e => {
+  for (const item of e.clipboardData?.items || []) {
+    if (item.type.startsWith("image/")) {
+      const f = item.getAsFile();
+      if (f) { imageFileToImg(f); e.preventDefault(); return; }
+    }
+  }
+});
+
+/* =========================================================
+   PALETTE
+   ========================================================= */
+async function loadGamePalette() {
+  const loading = $("paletteLoading");
+  const search = $("paletteSearch");
+  const tabs = $("paletteTabs");
+  const grid = $("paletteGrid");
+  try {
+    const resp = await fetch("block-palette.json", {cache: "no-cache"});
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    gamePalette = data.blocks || [];
+    console.log(`Loaded ${gamePalette.length} blocks from game assets`);
+  } catch (e) {
+    console.warn("Could not load block-palette.json, using fallback:", e);
+    $("paletteError").style.display = "block";
+    $("paletteError").textContent = "⚠ block-palette.json not reachable (serving from file://?) — using 16-block fallback. Serve the folder with a web server for the full 216-block palette.";
+    gamePalette = [
+      {name:"Granite",code:"rock-granite",color:"#908a7e",category:"Rock",texture:""},
+      {name:"Andesite",code:"rock-andesite",color:"#727b82",category:"Rock",texture:""},
+      {name:"Basalt",code:"rock-basalt",color:"#333333",category:"Rock",texture:""},
+      {name:"Sandstone",code:"rock-sandstone",color:"#c49d66",category:"Rock",texture:""},
+      {name:"Limestone",code:"rock-limestone",color:"#b6ac90",category:"Rock",texture:""},
+      {name:"Marble (White)",code:"rock-whitemarble",color:"#c5c8c8",category:"Rock",texture:""},
+      {name:"Marble (Green)",code:"rock-greenmarble",color:"#b1b2a2",category:"Rock",texture:""},
+      {name:"Marble (Red)",code:"rock-redmarble",color:"#c1aa91",category:"Rock",texture:""},
+      {name:"Obsidian",code:"rock-obsidian",color:"#110a19",category:"Rock",texture:""},
+      {name:"Oak Planks",code:"planks-oak",color:"#806246",category:"Planks",texture:""},
+      {name:"Birch Planks",code:"planks-birch",color:"#a88e65",category:"Planks",texture:""},
+      {name:"Pine Planks",code:"planks-pine",color:"#875a24",category:"Planks",texture:""},
+      {name:"Acacia Planks",code:"planks-acacia",color:"#77432d",category:"Planks",texture:""},
+      {name:"Cobblestone",code:"cobblestone-granite",color:"#726c60",category:"Cobblestone",texture:""},
+      {name:"Brick (Clay)",code:"brick-claystone",color:"#846c4d",category:"Bricks",texture:""},
+      {name:"Plaster",code:"plaster-plain",color:"#c1c0b9",category:"Plaster",texture:""},
+    ];
+  }
+  loading.style.display = "none";
+  search.style.display = "block";
+  tabs.style.display = "flex";
+  grid.style.display = "grid";
+  renderTabs();
+  renderPaletteGrid();
+  updateDrawerCount();
+
+  // Optional mod palette: non-fatal. If the file is not there the checkbox
+  // stays inert with a note, everything else keeps working.
+  try {
+    const r2 = await fetch("block-palette-mcbc.json", {cache: "no-cache"});
+    if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+    const d2 = await r2.json();
+    mcbcPalette = (d2.blocks || []).map(b => ({...b}));
+    mcbcLoaded = mcbcPalette.length > 0;
+    if (!mcbcLoaded) throw new Error("empty palette");
+  } catch (e) {
+    console.warn("Optional MCBC palette not loaded:", e);
+    mcbcLoaded = false;
+    $("mcbcEnabled").disabled = true;
+    const note = $("mcbcError");
+    note.style.display = "block";
+    note.textContent = "ℹ Optional mod palette (block-palette-mcbc.json) not reachable — the More Creative Block Colors toggle stays off. Everything else works.";
+  }
+}
+
+function renderTabs() {
+  const tabs = $("paletteTabs");
+  const categories = ["all", ...new Set(usablePalette().map(b => b.category))];
+  tabs.innerHTML = categories.map(cat =>
+    `<button class="palette-tab ${cat === currentTab ? "active" : ""}" data-cat="${cat}">${cat === "all" ? "All" : cat}</button>`
+  ).join("");
+  tabs.querySelectorAll(".palette-tab").forEach(btn => {
+    btn.onclick = () => { currentTab = btn.dataset.cat; renderTabs(); renderPaletteGrid(); };
+  });
+}
+
+function renderPaletteGrid() {
+  const grid = $("paletteGrid");
+  const search = $("paletteSearch").value.toLowerCase();
+  const filtered = usablePalette().filter(b =>
+    (currentTab === "all" || b.category === currentTab) &&
+    b.name.toLowerCase().includes(search)
+  );
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">No blocks match "${search}"${currentTab !== "all" ? ` in ${currentTab}` : ""}</div>`;
+    updateDrawerFilterHint(0);
+    return;
+  }
+  grid.innerHTML = filtered.map((b) => {
+    const isActive = activePalette.some(a => a.code === b.code);
+    const sugg = suggestedPalette.find(s => s.code === b.code);
+    let cls = "palette-item";
+    if (isActive) cls += " in-active";
+    else if (sugg) cls += " suggested";
+    return `
+      <div class="${cls}" data-code="${b.code}" draggable="true" title="${b.name} (${b.category})${sugg ? ` — ${sugg.matchScore}% match` : ''}">
+        <div class="swatch" style="--c:${b.color}"></div>
+        <div class="name">${b.name}</div>
+        <div class="cat">${b.category}</div>
+        ${sugg && !isActive ? `<div class="match-score">${sugg.matchScore}%</div>` : ''}
+      </div>`;
+  }).join("");
+  updateDrawerFilterHint(filtered.length);
+  grid.querySelectorAll(".palette-item").forEach(el => {
+    el.onclick = () => { if (!el.classList.contains("dragging")) addToActivePalette(el.dataset.code); };
+    el.ondragstart = e => { el.classList.add("dragging"); e.dataTransfer.setData("text/plain", el.dataset.code); e.dataTransfer.effectAllowed = "copy"; };
+    el.ondragend = () => el.classList.remove("dragging");
+  });
+}
+
+function updateDrawerFilterHint(count) {
+  const search = $("paletteSearch").value;
+  $("drawerFilterHint").textContent = search ? `${count} matches` : `${usablePalette().length} blocks`;
+}
+function updateDrawerCount() { $("drawerCount").textContent = `(${usablePalette().length})`; }
+
+$("drawerTrigger").onclick = () => {
+  drawerOpen = !drawerOpen;
+  $("paletteDrawer").classList.toggle("open", drawerOpen);
+  $("drawerTrigger").classList.toggle("open", drawerOpen);
+};
+
+function addToActivePalette(code) {
+  if (activePalette.length >= MAX_MATERIALS) return showToast(`Maximum ${MAX_MATERIALS} materials reached`, true);
+  const block = usablePalette().find(b => b.code === code);
+  if (!block || activePalette.some(a => a.code === code)) return;
+  activePalette.push({...block, custom: false});
+  paletteAuto = false;
+  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+  process();
+  showToast(`Added ${block.name}`);
+}
+
+function removeFromActivePalette(index) {
+  activePalette.splice(index, 1);
+  paletteAuto = false;
+  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+  process();
+}
+
+function renderPaletteBar() {
+  const bar = $("paletteBar");
+  const chipsHtml = activePalette.map((p, i) => `
+    <span class="palette-chip" style="--c:${p.color}" draggable="true" data-index="${i}">
+      <i></i>${p.name}
+      <span class="remove" title="Remove">✕</span>
+    </span>`).join("");
+  bar.innerHTML = activePalette.length
+    ? `<span class="palette-bar-label">Active</span>` + chipsHtml
+    : `<span class="palette-bar-label">Active palette — empty</span>`;
+  $("paletteBarHint").textContent = `${activePalette.length}/${MAX_MATERIALS} materials`;
+
+  let dragSrcIdx = null;
+  bar.querySelectorAll(".palette-chip").forEach(chip => {
+    chip.ondragstart = e => { dragSrcIdx = +chip.dataset.index; chip.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "reorder:" + dragSrcIdx); };
+    chip.ondragend = () => chip.classList.remove("dragging");
+    chip.ondragover = e => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; };
+    chip.ondrop = e => {
+      e.preventDefault(); e.stopPropagation();
+      const targetIdx = +chip.dataset.index;
+      if (dragSrcIdx !== null && dragSrcIdx !== targetIdx) {
+        const [moved] = activePalette.splice(dragSrcIdx, 1);
+        activePalette.splice(targetIdx, 0, moved);
+        renderPaletteBar(); process();
+      }
+    };
+    chip.querySelector(".remove").onclick = e => { e.stopPropagation(); removeFromActivePalette(+chip.dataset.index); };
+  });
+
+  bar.ondragover = e => { e.preventDefault(); bar.classList.add("drag-over"); };
+  bar.ondragleave = () => bar.classList.remove("drag-over");
+  bar.ondrop = e => {
+    e.preventDefault(); bar.classList.remove("drag-over");
+    const code = e.dataTransfer.getData("text/plain");
+    if (code && !code.startsWith("reorder:")) addToActivePalette(code);
+  };
+}
+
+$("addCustom").onclick = () => {
+  const name = $("customName").value.trim();
+  const color = $("customColor").value;
+  if (!name) return showToast("Enter a name", true);
+  if (activePalette.length >= MAX_MATERIALS) return showToast(`Max ${MAX_MATERIALS} materials`, true);
+  activePalette.push({name, code: `custom-${Date.now()}`, color, category: "Custom", custom: true});
+  $("customName").value = "";
+  renderPaletteBar();
+  process();
+};
+$("paletteSearch").oninput = renderPaletteGrid;
+
+/* =========================================================
+   SUGGESTED PALETTE
+   ========================================================= */
+function generateSuggestedPalette() {
+  // Pick the blocks that best reproduce what the pipeline actually produces,
+  // not the raw full-resolution upload. Matching against the full-res image
+  // (mostly backdrop, with compression noise) is why suggestions used to
+  // include several near-identical greys and almost no saturated colours.
+  if (!hasSource() || !gamePalette.length) return [];
+  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const tw = bx * VOX, th = by * VOX;
+
+  const fr = fitRect({x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h)}, tw, th, $("fitMode").value);
+  const grab = grabSource(fr.rect);
+  let data = grab.data, w = grab.w, h = grab.h;
+
+  let alpha = new Float32Array(w * h).fill(1);
+  if ($("bgMode").value === "remove") {
+    alpha = sourceHasAlpha(data, w, h)
+      ? alphaFromChannel(data, w, h)
+      : CM.buildAlpha(data, w, h, ...(() => {
+          const bgInfo = CM.detectBackground(data, w, h);
+          const manual = +$("bgTol").value;
+          return [bgInfo.color, manual > 0 ? manual : bgInfo.tol];
+        })());
+  }
+  const nsSel2 = $("nativeScale").value;
+  const ns2 = nsSel2 === "auto" ? CM.detectNativeScale(data, w, h, 12) : parseInt(nsSel2, 10) || 1;
+  if (ns2 > 1) {
+    const dec = CM.decimate(data, w, h, alpha, ns2);
+    data = dec.data; alpha = dec.alpha; w = dec.w; h = dec.h;
+  }
+  const alphaThresh = Math.max(0.05, Math.min(0.95, (+$("alphaThresh").value || 40) / 100));
+  const dw = Math.max(1, Math.round(fr.inner.dw)), dh = Math.max(1, Math.round(fr.inner.dh));
+  const cells = CM.resampleCells(data, w, h, alpha, dw, dh, $("sampleMode").value, alphaThresh);
+
+  const pool = usablePalette();
+  const idxs = CM.selectPalette(cells.rgb, cells.cov, pool, MAX_MATERIALS, {
+    alphaThresh, useLab: true, votes: 24,
+  });
+
+  const out = [];
+  const seen = new Set();
+  for (const i of idxs) {
+    const b = pool[i];
+    if (!b || seen.has(b.name)) continue;   // two blocks can share a display name
+    seen.add(b.name);
+    out.push({...b, matchScore: "auto"});
+  }
+  return out;
+}
+
+
+function kmeans(points, k, maxIter = 10) {
+  if (points.length <= k) return points;
+  // Deterministic farthest-point seeding. Random seeds made the same image
+  // produce a different active palette from one load to the next.
+  const centroids = [[...points[0]]];
+  while (centroids.length < k) {
+    let chosen = points[0], farthest = -1;
+    for (const p of points) {
+      let nearestDist = Infinity;
+      for (const c of centroids) {
+        const dist = (p[0]-c[0])**2 + (p[1]-c[1])**2 + (p[2]-c[2])**2;
+        if (dist < nearestDist) nearestDist = dist;
+      }
+      if (nearestDist > farthest) { farthest = nearestDist; chosen = p; }
+    }
+    centroids.push([...chosen]);
+  }
+  for (let iter = 0; iter < maxIter; iter++) {
+    const clusters = Array.from({length: k}, () => []);
+    for (const p of points) {
+      let best = 0, bestDist = Infinity;
+      for (let i = 0; i < k; i++) {
+        const c = centroids[i];
+        const dist = (p[0]-c[0])**2 + (p[1]-c[1])**2 + (p[2]-c[2])**2;
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      }
+      clusters[best].push(p);
+    }
+    let moved = false;
+    for (let i = 0; i < k; i++) {
+      if (!clusters[i].length) continue;
+      const sum = clusters[i].reduce((a, p) => [a[0]+p[0], a[1]+p[1], a[2]+p[2]], [0,0,0]);
+      const newC = [sum[0]/clusters[i].length, sum[1]/clusters[i].length, sum[2]/clusters[i].length];
+      if ((newC[0]-centroids[i][0])**2 + (newC[1]-centroids[i][1])**2 + (newC[2]-centroids[i][2])**2 > 1) moved = true;
+      centroids[i] = newC;
+    }
+    if (!moved) break;
+  }
+  return centroids;
+}
+
+function renderSuggestedPalette() {
+  const grid = $("suggestedGrid");
+  const hint = $("suggestedHint");
+  const applyBtn = $("applySuggested");
+  if (suggestedPalette.length === 0) {
+    grid.style.display = "none"; applyBtn.style.display = "none"; hint.style.display = "inline";
+    return;
+  }
+  grid.style.display = "grid"; applyBtn.style.display = "inline-block"; hint.style.display = "none";
+  grid.innerHTML = suggestedPalette.map((b) => {
+    const isActive = activePalette.some(a => a.code === b.code);
+    let cls = "palette-item suggested";
+    if (isActive) cls += " in-active";
+    return `
+      <div class="${cls}" data-code="${b.code}" draggable="true" title="${b.name} (${b.category}) — ${b.matchScore}% match">
+        <div class="swatch" style="--c:${b.color}"></div>
+        <div class="name">${b.name}</div>
+        <div class="cat">${b.category}</div>
+        <div class="match-score">${b.matchScore}% match</div>
+      </div>`;
+  }).join("");
+  grid.querySelectorAll(".palette-item").forEach(el => {
+    el.onclick = () => { if (!el.classList.contains("dragging")) addToActivePalette(el.dataset.code); };
+    el.ondragstart = e => { el.classList.add("dragging"); e.dataTransfer.setData("text/plain", el.dataset.code); e.dataTransfer.effectAllowed = "copy"; };
+    el.ondragend = () => el.classList.remove("dragging");
+  });
+}
+
+$("applySuggested").onclick = () => {
+  let added = 0;
+  for (const s of suggestedPalette) {
+    if (activePalette.length >= MAX_MATERIALS) break;
+    if (!activePalette.some(a => a.code === s.code)) {
+      activePalette.push({...s, custom: false, matchScore: undefined});
+      added++;
+    }
+  }
+  if (added > 0) {
+    renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette(); process();
+    showToast(`Added ${added} suggested materials`);
+  } else showToast("Nothing new to add (palette full or all added)", true);
+};
+
+/* =========================================================
+   COLOR UTILS + QUANTIZATION
+   ========================================================= */
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n>>16&255, n>>8&255, n&255]; }
+function srgbToLinear(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function rgbToLab([r, g, b]) {
+  r = srgbToLinear(r); g = srgbToLinear(g); b = srgbToLinear(b);
+  let x = (0.4124*r + 0.3576*g + 0.1805*b) / 0.95047;
+  let y = (0.2126*r + 0.7152*g + 0.0722*b);
+  let z = (0.0193*r + 0.1192*g + 0.9505*b) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  x = f(x); y = f(y); z = f(z);
+  return [116*y - 16, 500*(x - y), 200*(y - z)];
+}
+
+let palRgb, palLab, pal = [];
+function rebuildPaletteCache() {
+  palRgb = activePalette.map(p => hexToRgb(p.color));
+  palLab = palRgb.map(rgbToLab);
+}
+function nearest(r, g, b, useLab) {
+  let bi = 0, bd = Infinity;
+  if (useLab) {
+    const [L, a, bb] = rgbToLab([r, g, b]);
+    for (let i = 0; i < palLab.length; i++) {
+      const p = palLab[i];
+      const d = (L-p[0])**2 + (a-p[1])**2 + (bb-p[2])**2;
+      if (d < bd) { bd = d; bi = i; }
+    }
+  } else {
+    for (let i = 0; i < palRgb.length; i++) {
+      const p = palRgb[i];
+      const d = 0.30*(r-p[0])**2 + 0.59*(g-p[1])**2 + 0.11*(b-p[2])**2;
+      if (d < bd) { bd = d; bi = i; }
+    }
+  }
+  return bi;
+}
+
+const BAYER4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+
+/* =========================================================
+   MAIN PROCESSING (crop-aware, smoothing-aware)
+   ========================================================= */
+/* ============ conversion pipeline ============ */
+
+/* Read an arbitrary source rect out of the loaded image, no smoothing. */
+function grabSource(rect) {
+  const w = Math.max(1, Math.round(rect.w)), h = Math.max(1, Math.round(rect.h));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(srcCanvas, Math.round(rect.x), Math.round(rect.y), w, h, 0, 0, w, h);
+  return { data: cx.getImageData(0, 0, w, h).data, w, h };
+}
+
+/* Images that already carry transparency (PNG sprites, rendered text) must use
+   their alpha channel directly: guessing a backdrop colour there either keys
+   out nothing or keys out the subject. */
+function sourceHasAlpha(data, w, h) {
+  const step = Math.max(4, Math.floor((w * h) / 20000));
+  for (let p = 0; p < w * h; p += step) if (data[p * 4 + 3] < 200) return true;
+  return false;
+}
+function alphaFromChannel(data, w, h) {
+  const a = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) a[p] = data[p * 4 + 3] / 255;
+  return a;
+}
+
+/* Which source rect maps to the target, and where it lands in the target. */
+function fitRect(rect, tw, th, fit) {
+  const sAr = rect.w / rect.h, tAr = tw / th;
+  if (fit === "stretch") return { rect, inner: { dw: tw, dh: th, dx: 0, dy: 0 } };
+  if (fit === "contain") {
+    let dw, dh;
+    if (sAr > tAr) { dw = tw; dh = tw / sAr; } else { dh = th; dw = th * sAr; }
+    return { rect, inner: { dw, dh, dx: (tw - dw) / 2, dy: (th - dh) / 2 } };
+  }
+  // cover: shrink the source rect to the target ratio, centred
+  const r = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  if (sAr > tAr) { r.w = rect.h * tAr; r.x = rect.x + (rect.w - r.w) / 2; }
+  else { r.h = rect.w / tAr; r.y = rect.y + (rect.h - r.h) / 2; }
+  return { rect: r, inner: { dw: tw, dh: th, dx: 0, dy: 0 } };
+}
+
+function process() {
+  const hasPreviewSpace = activePalette.length > 0 && hasSource();
+  $("previewEmpty").style.display = hasPreviewSpace ? "none" : "flex";
+  $("stagePreview").style.display = hasPreviewSpace ? "inline-block" : "none";
+  if (!hasPreviewSpace) {
+    $("statsCards").innerHTML = "";
+    $("stats").textContent = "";
+    $("statsSummary").textContent = "Per-block voxel stats";
+    $("previewTag").textContent = "—";
+    result = null;
+    return;
+  }
+  rebuildPaletteCache();
+  pal = palRgb.map(p => p.slice());
+  renderSource();
+
+  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const tw = bx * VOX, th = by * VOX;
+  $("sizeInfo").textContent = `${tw}×${th}`;
+  $("previewTag").textContent = `${bx}×${by} blocks = ${tw}×${th} px`;
+
+  const fit = $("fitMode").value;
+  const bgSel = $("bgMode").value;
+  const alphaThresh = Math.max(0.05, Math.min(0.95, (+$("alphaThresh").value || 40) / 100));
+  const method = $("sampleMode").value;
+
+  let rgb, cov;
+  if (!usingText) {
+  // ---- 1. source rect (crop, then fit)
+  let base = { x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h) };
+  const fr = fitRect(base, tw, th, fit);
+  const grab = grabSource(fr.rect);
+  let data = grab.data, w = grab.w, h = grab.h;
+
+  // ---- 2. background -> alpha
+  let alpha;
+  if (bgSel === "remove") {
+    if (sourceHasAlpha(data, w, h)) {
+      alpha = alphaFromChannel(data, w, h);
+      $("bgTolVal").textContent = "from alpha";
+    } else {
+      const bgInfo = CM.detectBackground(data, w, h);
+      const manual = +$("bgTol").value;
+      const tol = manual > 0 ? manual : bgInfo.tol;
+      alpha = CM.buildAlpha(data, w, h, bgInfo.color, tol);
+      $("bgTolVal").textContent = manual > 0 ? `manual ${manual}` : `auto ${bgInfo.tol.toFixed(0)}`;
+    }
+  } else {
+    alpha = new Float32Array(w * h).fill(1);
+    $("bgTolVal").textContent = "off";
+  }
+
+  // ---- 2b. recover the native pixel grid of an upscaled source
+  const nsSel = $("nativeScale").value;
+  let ns = nsSel === "auto" ? CM.detectNativeScale(data, w, h, 12) : parseInt(nsSel, 10) || 1;
+  if (ns > 1) {
+    const dec = CM.decimate(data, w, h, alpha, ns);
+    data = dec.data; alpha = dec.alpha; w = dec.w; h = dec.h;
+  }
+  $("detectedScale").textContent = ns > 1
+    ? `${ns}× upscale → native ${w}×${h} px`
+    : `1× — working at ${w}×${h} px`;
+
+  // ---- 3. auto-trim empty margins (huge effective-resolution win)
+  if ($("autoTrim").checked && bgSel === "remove") {
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (alpha[y * w + x] >= 0.5) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    if (x1 >= x0 && y1 >= y0 && (x1 - x0 + 1 !== w || y1 - y0 + 1 !== h)) {
+      const nw = x1 - x0 + 1, nh = y1 - y0 + 1;
+      const nd = new Uint8ClampedArray(nw * nh * 4), na = new Float32Array(nw * nh);
+      for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+        const s = ((y + y0) * w + (x + x0)) * 4, d = (y * nw + x) * 4;
+        nd[d] = data[s]; nd[d + 1] = data[s + 1]; nd[d + 2] = data[s + 2]; nd[d + 3] = data[s + 3];
+        na[y * nw + x] = alpha[(y + y0) * w + (x + x0)];
+      }
+      data = nd; alpha = na; w = nw; h = nh;
+    }
+  }
+
+  // ---- 4. resample each voxel from the pixels that actually cover it
+  const inner = fr.inner;
+  const dw = Math.max(1, Math.round(inner.dw)), dh = Math.max(1, Math.round(inner.dh));
+  const cells = CM.resampleCells(data, w, h, alpha, dw, dh, method, alphaThresh);
+
+  // ---- 5. place into the full target grid (contain letterboxes as empty)
+  rgb = new Float32Array(tw * th * 3);
+  cov = new Float32Array(tw * th);
+  const ox = Math.round(inner.dx), oy = Math.round(inner.dy);
+  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) {
+    const tx = x + ox, ty = y + oy;
+    if (tx < 0 || tx >= tw || ty < 0 || ty >= th) continue;
+    const s = y * dw + x, d = ty * tw + tx;
+    rgb[d * 3] = cells.rgb[s * 3];
+    rgb[d * 3 + 1] = cells.rgb[s * 3 + 1];
+    rgb[d * 3 + 2] = cells.rgb[s * 3 + 2];
+    cov[d] = cells.cov[s];
+  }
+  } else {
+    // Text is rasterised at the grid's own resolution - nothing to fit, crop
+    // or resample.
+    const t = textToCells(tw, th);
+    rgb = t.rgb; cov = t.cov;
+    $("bgTolVal").textContent = "text";
+    $("detectedScale").textContent = "rasterised 1:1";
+  }
+
+  // ---- 6. quantise against the active palette
+  const useLab = $("colorspace").value === "lab";
+  const idxs = activePalette.map((_, i) => i);
+  const q = CM.quantise(rgb, cov, activePalette, idxs, {
+    tw, th, alphaThresh, useLab,
+    dither: $("dither").value,
+    ditherStrength: +$("ditherStrength").value || 0,
+  });
+
+  const out = new Uint8Array(tw * th);
+  for (let i = 0; i < tw * th; i++) out[i] = q.mask[i] ? q.pick[i] : 255;
+  if (bgSel === "first") for (let i = 0; i < tw * th; i++) if (out[i] === 255) out[i] = 0;
+
+  // ---- 7. preview
+  const pv = $("preview");
+  pv.width = tw; pv.height = th;
+  const pctx = pv.getContext("2d");
+  const imgData = pctx.createImageData(tw, th);
+  for (let i = 0; i < tw * th; i++) {
+    if (out[i] === 255) { imgData.data[i * 4 + 3] = 0; continue; }
+    const c = palRgb[out[i]] || [0, 0, 0];
+    imgData.data[i * 4] = c[0];
+    imgData.data[i * 4 + 1] = c[1];
+    imgData.data[i * 4 + 2] = c[2];
+    imgData.data[i * 4 + 3] = 255;
+  }
+  pctx.putImageData(imgData, 0, 0);
+
+  for (const c of [$("gridOverlay"), $("voxelOverlay"), $("originalOverlay")]) {
+    c.width = tw; c.height = th;
+  }
+  drawGrid(tw, th, bx, by);
+  drawVoxelGrid(tw, th, bx, by);
+  drawOriginalOverlay();
+  result = { w: tw, h: th, bx, by, data: out };
+  sizePreview();
+  showStats(tw, th, bx, by, out);
+}
+
+/* Explicit pixel sizing for the preview: the shrink-to-fit wrapper makes
+   percentage canvas sizing circular, so we compute the display width here. */
+function sizePreview() {
+  const pv = $("preview");
+  if (!result || !pv.width) return;
+  const shell = pv.parentElement;               // .stage-preview
+  const holder = shell.parentElement;           // .preview-shell
+  const avail = Math.max(0, holder.clientWidth - 28); // shell padding
+  const aspect = pv.width / pv.height;
+  const maxH = Math.max(240, window.innerHeight * 0.62);
+  let w = avail > 0 ? Math.min(avail, maxH * aspect) : 480; // fallback when not yet laid out
+  w = Math.max(w, Math.min(360, avail || 480));   // never smaller than 360px if there is room
+  pv.style.width = Math.round(w) + "px";
+  pv.style.height = "auto";
+}
+window.addEventListener("resize", () => sizePreview());
+
+function drawGrid(tw, th, bx, by) {
+  const go = $("gridOverlay");
+  const g = go.getContext("2d");
+  g.clearRect(0, 0, tw, th);
+  if (!$("showGrid").checked) return;
+  g.strokeStyle = "rgba(120,170,255,0.9)";
+  g.lineWidth = 0.8;
+  g.beginPath();
+  for (let x = 0; x <= bx; x++) { g.moveTo(x*VOX + .5, 0); g.lineTo(x*VOX + .5, th); }
+  for (let y = 0; y <= by; y++) { g.moveTo(0, y*VOX + .5); g.lineTo(tw, y*VOX + .5); }
+  g.stroke();
+}
+
+function drawVoxelGrid(tw, th, bx, by) {
+  const go = $("voxelOverlay");
+  const g = go.getContext("2d");
+  g.clearRect(0, 0, tw, th);
+  if (!$("showVoxelGrid").checked) return;
+  // Dark hairlines preserve the sampled block colour better than white lines,
+  // which made the whole preview appear grey at high display scale.
+  g.strokeStyle = "rgba(8,12,20,0.48)";
+  g.lineWidth = 0.45;
+  g.beginPath();
+  for (let x = 0; x <= tw; x++) { g.moveTo(x + .5, 0); g.lineTo(x + .5, th); }
+  for (let y = 0; y <= th; y++) { g.moveTo(0, y + .5); g.lineTo(tw, y + .5); }
+  g.stroke();
+}
+
+function drawOriginalOverlay() {
+  if (usingText) return;   // the rasterised text is already the output
+  const ov = $("originalOverlay");
+  const tw = ov.width, th = ov.height;
+  const octx = ov.getContext("2d");
+  octx.clearRect(0, 0, tw, th);
+  const opacity = +$("overlayOpacity").value / 100;
+  $("overlayOpacityVal").textContent = `${$("overlayOpacity").value}%`;
+  if (opacity === 0 || !hasSource()) return;
+
+  const sxr = crop.x, syr = crop.y, sww = crop.w, shh = crop.h;
+  const sAr = sww / shh, tAr = tw / th;
+  const fit = $("fitMode").value;
+  octx.globalAlpha = opacity;
+  octx.imageSmoothingEnabled = false;   // pixel-exact reference of what was sampled
+
+  if (fit === "stretch") {
+    octx.drawImage(srcCanvas, sxr, syr, sww, shh, 0, 0, tw, th);
+  } else if (fit === "contain") {
+    let dw, dh;
+    if (sAr > tAr) { dw = tw; dh = tw / sAr; }
+    else { dh = th; dw = th * sAr; }
+    octx.drawImage(srcCanvas, sxr, syr, sww, shh, (tw-dw)/2, (th-dh)/2, dw, dh);
+  } else {
+    let csx = sxr, csy = syr, cw = sww, ch = shh;
+    if (sAr > tAr) { cw = shh * tAr; csx = sxr + (sww - cw) / 2; }
+    else { ch = sww / tAr; csy = syr + (shh - ch) / 2; }
+    octx.drawImage(srcCanvas, csx, csy, cw, ch, 0, 0, tw, th);
+  }
+  octx.globalAlpha = 1;
+}
+
+$("overlayOpacity").oninput = drawOriginalOverlay;
+/* Dragging a slider fires dozens of input events per second; each one re-runs
+   the whole pipeline. Coalescing onto one animation frame keeps the UI fluid
+   without changing the result. */
+let processQueued = false;
+function scheduleProcess() {
+  if (processQueued) return;
+  processQueued = true;
+  requestAnimationFrame(() => { processQueued = false; process(); });
+}
+$("ditherStrength").addEventListener("input", () => {
+  $("ditherStrengthVal").textContent = `${$("ditherStrength").value}%`;
+  scheduleProcess();
+});
+$("alphaThresh").addEventListener("input", () => {
+  $("alphaThreshVal").textContent = `${$("alphaThresh").value}%`;
+  scheduleProcess();
+});
+$("bgTol").addEventListener("input", () => scheduleProcess());
+$("sampleMode").addEventListener("change", () => process());
+$("autoTrim").addEventListener("change", () => process());
+["textInput", "textColor", "textWeight", "textAlign", "textOutline", "textOutlineColor", "fontSelect", "customFont"]
+  .forEach(id => {
+    const el = $(id); if (!el) return;
+    const h = () => { renderSource(); ensureTextMaterials(); process(); };
+    el.addEventListener("input", h);
+    if (el.tagName === "SELECT" || el.type === "color") el.addEventListener("change", h);
+  });
+const isCreativeBlock = b => CREATIVE_CATS.has(b.category);
+$("survivalOnly").addEventListener("change", () => {
+  if ($("survivalOnly").checked) {
+    const before = activePalette.length;
+    activePalette = activePalette.filter(b => !isCreativeBlock(b));
+    const lost = before - activePalette.length;
+    if (lost) showToast(`Removed ${lost} creative-only block${lost > 1 ? "s" : ""}`, true);
+  }
+  currentTab = "all";
+  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
+  refreshSuggestions(); process();
+});
+$("mcbcEnabled").addEventListener("change", () => {
+  if (!mcbcEnabled()) {
+    const before = activePalette.length;
+    activePalette = activePalette.filter(b => !isCreativeBlock(b) || b.category === "Creative Colors");
+    const lost = before - activePalette.length;
+    if (lost) showToast(`Removed ${lost} mod-only block${lost > 1 ? "s" : ""}`, true);
+  }
+  currentTab = "all";
+  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
+  refreshSuggestions(); process();
+});
+$("nativeScale").addEventListener("change", () => { refreshSuggestions(); process(); });
+$("showGrid").addEventListener("change", () => process());
+$("showVoxelGrid").addEventListener("change", () => process());
+
+function showStats(w, h, bx, by, data) {
+  const cards = [];
+  const lines = [`Export: ${w}×${h} px = ${bx}×${by} blocks (16×16 voxels each)`,
+                 `Crop: x=${crop.x} y=${crop.y} w=${crop.w} h=${crop.h} (source px)`,
+                 `Dither: ${$("dither").value} at ${$("ditherStrength").value}%`,
+                 `Sampling: ${$("sampleMode").value} · edge cut-off ${$("alphaThresh").value}%`,
+                 `Backdrop: ${$("bgMode").value}${$("autoTrim").checked ? " · auto-trim on" : ""}`];
+  for (let byy = 0; byy < by; byy++) {
+    for (let bxx = 0; bxx < bx; bxx++) {
+      const counts = {};
+      for (let y = byy*VOX; y < (byy+1)*VOX; y++)
+        for (let x = bxx*VOX; x < (bxx+1)*VOX; x++) {
+          const idx = data[y*w + x];
+          if (idx === 255) continue;
+          const m = activePalette[idx]?.name || `Mat${idx}`;
+          counts[m] = (counts[m] || 0) + 1;
+        }
+      const used = Object.keys(counts).length;
+      const total = VOX * VOX;
+      const filled = Object.values(counts).reduce((a, b) => a + b, 0);
+      const empty = total - filled;
+      lines.push(`Block (${bxx+1},${byy+1}): ${used} mats — ${filled}/${total} voxels` +
+        (empty ? ` (${empty} empty)` : "") + " — " +
+        Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n}×${v}`).join(", "));
+
+      const thumbCanvas = document.createElement("canvas");
+      thumbCanvas.width = VOX; thumbCanvas.height = VOX;
+      const tctx = thumbCanvas.getContext("2d");
+      const timg = tctx.createImageData(VOX, VOX);
+      for (let y = 0; y < VOX; y++) for (let x = 0; x < VOX; x++) {
+        const idx = data[(byy*VOX + y)*w + (bxx*VOX + x)];
+        if (idx === 255) timg.data[(y*VOX + x)*4 + 3] = 0;
+        else {
+          const c = pal[idx];
+          timg.data[(y*VOX + x)*4] = c[0]; timg.data[(y*VOX + x)*4+1] = c[1];
+          timg.data[(y*VOX + x)*4+2] = c[2]; timg.data[(y*VOX + x)*4+3] = 255;
+        }
+      }
+      tctx.putImageData(timg, 0, 0);
+      cards.push({x: bxx+1, y: byy+1, used, filled, total, empty, counts, thumb: thumbCanvas.toDataURL("image/png")});
+    }
+  }
+  $("stats").textContent = lines.join("\n");
+  if (result) result.stats = lines.slice(4);
+
+  // compact, collapsed summary for the stats drawer
+  const usedMats = new Set();
+  for (const i of data) if (i !== 255) usedMats.add(i);
+  $("statsSummary").textContent =
+    `Per-block voxel stats — ${bx}×${by} blocks · ${usedMats.size} materials used (click to expand)`;
+
+  $("statsCards").innerHTML = cards.map(c => `
+    <div class="stat-card">
+      <div class="stat-card-header">
+        <img class="stat-card-thumb" src="${c.thumb}" alt="Block ${c.x},${c.y}">
+        <div>
+          <div class="stat-card-title">Block (${c.x}, ${c.y})</div>
+          <div class="stat-card-meta">${c.filled}/${c.total} voxels${c.empty ? ` • ${c.empty} empty` : ''}</div>
+        </div>
+      </div>
+      <div class="stat-card-materials">
+        ${Object.entries(c.counts).sort((a, b) => b[1] - a[1]).map(([name, vox]) => {
+          const p = activePalette.find(ap => ap.name === name);
+          const color = p ? p.color : "#888";
+          const pct = ((vox / c.total) * 100).toFixed(1);
+          return `<span class="stat-card-material"><i style="background:${color}"></i>${name} ${vox} <span class="pct">(${pct}%)</span></span>`;
+        }).join("")}
+        ${c.empty ? `<span class="stat-card-material"><i style="background:#333"></i>Empty ${c.empty}</span>` : ""}
+      </div>
+    </div>`).join("");
+}
+
+/* =========================================================
+   EXPORT
+   ========================================================= */
+function download(name, blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+$("exportPng").onclick = () => {
+  if (!result) return showToast("Nothing to export yet", true);
+  const pv = $("preview");
+  pv.toBlob(b => download(`chiselmage_${result.bx}x${result.by}blocks_${pv.width}x${pv.height}.png`, b), "image/png");
+};
+
+$("exportJson").onclick = () => {
+  if (!result) return;
+  const json = {
+    version: "2.5.0",
+    mcbcPalette: mcbcEnabled(),
+    mcbcSurvivalExcluded: $("survivalOnly").checked,
+    grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
+    crop: {...crop},
+    dither: $("dither").value,
+    ditherStrengthPct: +$("ditherStrength").value,
+    sampleMode: $("sampleMode").value,
+    edgeCutoffPct: +$("alphaThresh").value,
+    backdrop: $("bgMode").value,
+    autoTrim: $("autoTrim").checked,
+    source: usingText ? "text" : "image",
+    text: usingText ? {
+      value: $("textInput").value, font: activeFontFamily(), weight: $("textWeight").value,
+      align: $("textAlign").value, color: $("textColor").value,
+      outline: $("textOutline").value, outlineColor: $("textOutlineColor").value
+    } : null,
+    survivalOnly: $("survivalOnly").checked,
+    palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
+    blockStats: result.stats,
+    pixels: Array.from(result.data)
+  };
+  download("chisel-plan.json", new Blob([JSON.stringify(json, null, 2)], {type: "application/json"}));
+};
+
+$("copyStats").onclick = () => {
+  if (!result) return;
+  navigator.clipboard.writeText($("stats").textContent).then(() => {
+    const btn = $("copyStats");
+    btn.textContent = "✓ Copied";
+    setTimeout(() => btn.textContent = "📋 Copy Stats", 1500);
+  });
+};
+
+function resetAllState() {
+  activePalette = []; suggestedPalette = [];
+  $("fileInput").value = "";
+  $("textInput").value = "VS";
+  $("blocksX").value = 2; $("blocksY").value = 1;
+  $("fitMode").value = "cover";
+  $("dither").value = "none"; $("colorspace").value = "lab";
+  $("ditherStrength").value = 25; $("ditherStrengthVal").textContent = "25%";
+  $("alphaThresh").value = 40; $("alphaThreshVal").textContent = "40%";
+  $("bgTol").value = 0; $("sampleMode").value = "median";
+  $("bgMode").value = "remove"; $("autoTrim").checked = true;
+  $("nativeScale").value = "auto"; $("detectedScale").textContent = "—";
+  $("showGrid").checked = true; $("showVoxelGrid").checked = false;
+  $("overlayOpacity").value = 0;
+  img = null; result = null;
+  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+  showTab("image");
+  process();
+  goStep(1);
+}
+
+$("resetAll").onclick = () => {
+  if (!confirm("Reset everything? This clears the palette and settings.")) return;
+  resetAllState();
+};
+
+/* =========================================================
+   GRID HELPERS
+   ========================================================= */
+$("suggestRatio").onclick = () => {
+  if (!hasSource()) return showToast("Load an image first", true);
+  const ar = crop.w / crop.h;
+  let best = {bx: 2, by: 1, diff: Infinity};
+  for (let bx = 1; bx <= 8; bx++)
+    for (let by = 1; by <= 8; by++) {
+      const diff = Math.abs(Math.log(ar / (bx / by)));
+      if (diff < best.diff) best = {bx, by, diff};
+    }
+  $("blocksX").value = best.bx; $("blocksY").value = best.by;
+  onGridChange();
+  showToast(`Suggested ${best.bx}×${best.by} blocks (crop ratio ${ar.toFixed(2)})`);
+};
+
+const PRESETS = [[1,1],[2,1],[2,2],[3,2],[4,2],[4,4],[6,4],[8,8]];
+$("gridPresets").innerHTML = PRESETS.map(([x, y]) =>
+  `<button type="button" data-x="${x}" data-y="${y}">${x}×${y}</button>`).join("");
+$("gridPresets").querySelectorAll("button").forEach(btn => {
+  btn.onclick = () => { $("blocksX").value = btn.dataset.x; $("blocksY").value = btn.dataset.y; onGridChange(); };
+});
+
+function onGridChange() {
+  $("ratioLabel").textContent = `${+$("blocksX").value || 1}:${+$("blocksY").value || 1}`;
+  if (hasSource() && ratioLocked()) cropToRatio();
+  else { updateCropUI(); }
+  refreshSuggestions();
+  process();
+}
+
+/* Suggestions are derived from the current crop + grid + sampling, so they are
+   recomputed on every relevant change instead of once per upload. */
+function refreshSuggestions() {
+  if (!hasSource() || !gamePalette.length) return;
+  const fresh = generateSuggestedPalette();
+  if (!fresh.length) return;
+  suggestedPalette = fresh;
+  renderSuggestedPalette();
+  renderPaletteGrid();
+}
+$("blocksX").addEventListener("input", onGridChange);
+$("blocksY").addEventListener("input", onGridChange);
+
+["textInput", "fontSelect", "textColor", "customFont"].forEach(id => {
+  $(id).addEventListener("input", onTextParamChange);
+  $(id).addEventListener("change", onTextParamChange);
+});
+function onTextParamChange() {
+  $("customFontWrap").style.display = $("fontSelect").value === "__custom" ? "block" : "none";
+  if (usingText) { img = null; renderSource(); }
+  process();
+}
+["fitMode", "bgMode", "dither", "colorspace"].forEach(id => $(id).addEventListener("change", () => {
+  // Strength is meaningless without dithering — keep the row from confusing.
+  $("ditherStrengthLine").style.display = $("dither").value === "none" ? "none" : "flex";
+  process();
+}));
+$("ditherStrengthLine").style.display = $("dither").value === "none" ? "none" : "flex";
+
+function showToast(msg, isError = false) {
+  const existing = document.querySelector(".toast");
+  if (existing) existing.remove();
+  const t = document.createElement("div");
+  t.className = "toast" + (isError ? " error" : " success");
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 350); }, 2800);
+}
+
+/* ---------- init ---------- */
+renderRail();
+goStep(1);
+paletteReady = loadGamePalette().then(() => {
+  renderSource();
+  process();
+});
