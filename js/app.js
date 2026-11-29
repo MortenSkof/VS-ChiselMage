@@ -2,8 +2,17 @@
 
 const $ = id => document.getElementById(id);
 const VOX = 16;
-const MAX_MATERIALS = 16;
+const MAX_MATERIALS = 16;   // VS multimaterial limit — per chiseled block face
 const SUGGEST_COUNT = 12;
+
+/* The multimaterial limit is per chiseled block, not per image: a bx×by
+   picture is bx×by separate chiseled blocks, each holding its own materials.
+   A 4-block picture can therefore use 4×16 = 64 materials. */
+function maxMaterials() {
+  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  return bx * by * MAX_MATERIALS;
+}
 
 let img = null;                 // Image when image-mode
 let usingText = false;          // text mode?
@@ -23,7 +32,7 @@ let paletteReady = null;
 /* =========================================================
    WIZARD NAVIGATION
    ========================================================= */
-const STEP_NAMES = ["Source", "Crop", "Grid", "Palette", "Export"];
+const STEP_NAMES = ["Source", "Grid", "Crop", "Palette", "Export"];
 let currentStep = 1;
 
 function renderRail() {
@@ -199,7 +208,9 @@ function hitHandle(cssX, cssY) {
   if (!r.width) return null;
   const scaleX = r.width / srcCanvas.width;
   const scaleY = r.height / srcCanvas.height;
-  const hs = 11; // CSS hit radius
+  // Touch has no hover cursor to aim with — give fingers a wider hit area.
+  const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  const hs = coarse ? 18 : 11; // CSS hit radius
   const pts = handlePoints(crop.x, crop.y, crop.w, crop.h);
   for (let i = 0; i < pts.length; i++) {
     const hx = pts[i][0] * scaleX + r.left;
@@ -259,6 +270,13 @@ function endDrag() {
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 stage.addEventListener("pointerleave", e => { if (!drag) hideLoupe(); });
+
+/* Mobile: a touch on the canvas belongs to the crop gesture, not to page
+   scrolling. touch-action:none (CSS) is the primary fix; engines that ignore
+   it mid-gesture fire pointercancel a few pixels into the drag, so also
+   cancel the default touch behaviour for the gesture's lifetime. */
+stage.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, {passive: false});
+stage.addEventListener("touchstart", () => {}, {passive: true});
 
 function applyDrag(e) {
   const s = toSource(e);
@@ -591,7 +609,7 @@ function ensureTextMaterials() {
   let added = false;
   for (const b of [fillB, outB].filter(Boolean)) {
     if (activePalette.some(a => a.code === b.code)) continue;
-    if (activePalette.length >= MAX_MATERIALS) break;
+    if (activePalette.length >= maxMaterials()) break;
     activePalette.push({...b, custom: false});
     added = true;
   }
@@ -661,8 +679,8 @@ function loadFromImage(im) {
     const tempCanvas = document.createElement("canvas");
     tempCanvas.width = im.naturalWidth; tempCanvas.height = im.naturalHeight;
     tempCanvas.getContext("2d").drawImage(im, 0, 0);
-    suggestedPalette = generateSuggestedPalette(tempCanvas);
-    activePalette = suggestedPalette.slice(0, MAX_MATERIALS)
+    suggestedPalette = generateSuggestedPalette();
+    activePalette = suggestedPalette.slice(0, maxMaterials())
       .map(s => ({...s, custom: false, matchScore: undefined}));
     paletteAuto = true;
     renderPaletteBar();
@@ -674,7 +692,7 @@ function loadFromImage(im) {
   if (gamePalette.length) applySuggestions();
   else if (paletteReady) paletteReady.then(applySuggestions);
   else applySuggestions();
-  goStep(2); // advance the wizard to the crop step
+  goStep(2); // advance the wizard to the grid step — the grid decides how the crop must be shaped
   // With ratio lock on, the rectangle must already match the grid, otherwise
   // "cover" silently re-crops inside the visible selection.
   if (ratioLocked()) cropToRatio(); else updateCropUI();
@@ -835,7 +853,7 @@ $("drawerTrigger").onclick = () => {
 };
 
 function addToActivePalette(code) {
-  if (activePalette.length >= MAX_MATERIALS) return showToast(`Maximum ${MAX_MATERIALS} materials reached`, true);
+  if (activePalette.length >= maxMaterials()) return showToast(`Maximum ${maxMaterials()} materials for this grid (16 per block)`, true);
   const block = usablePalette().find(b => b.code === code);
   if (!block || activePalette.some(a => a.code === code)) return;
   activePalette.push({...block, custom: false});
@@ -862,7 +880,10 @@ function renderPaletteBar() {
   bar.innerHTML = activePalette.length
     ? `<span class="palette-bar-label">Active</span>` + chipsHtml
     : `<span class="palette-bar-label">Active palette — empty</span>`;
-  $("paletteBarHint").textContent = `${activePalette.length}/${MAX_MATERIALS} materials`;
+  $("paletteBarHint").textContent =
+    `${activePalette.length}/${maxMaterials()} materials — 16 per chiseled block`;
+  $("paletteBarHint").style.color =
+    activePalette.length > maxMaterials() ? "var(--warn)" : "";
 
   let dragSrcIdx = null;
   bar.querySelectorAll(".palette-chip").forEach(chip => {
@@ -894,7 +915,7 @@ $("addCustom").onclick = () => {
   const name = $("customName").value.trim();
   const color = $("customColor").value;
   if (!name) return showToast("Enter a name", true);
-  if (activePalette.length >= MAX_MATERIALS) return showToast(`Max ${MAX_MATERIALS} materials`, true);
+  if (activePalette.length >= maxMaterials()) return showToast(`Max ${maxMaterials()} materials for this grid (16 per block)`, true);
   activePalette.push({name, code: `custom-${Date.now()}`, color, category: "Custom", custom: true});
   $("customName").value = "";
   renderPaletteBar();
@@ -940,7 +961,11 @@ function generateSuggestedPalette() {
   const cells = CM.resampleCells(data, w, h, alpha, dw, dh, $("sampleMode").value, alphaThresh);
 
   const pool = usablePalette();
-  const idxs = CM.selectPalette(cells.rgb, cells.cov, pool, MAX_MATERIALS, {
+  // Suggest more for bigger grids (each block holds its own 16 materials),
+  // but greedy selection stops paying off beyond ~24 — beyond that it starts
+  // fitting compression noise instead of content.
+  const suggestN = Math.min(maxMaterials(), 24);
+  const idxs = CM.selectPalette(cells.rgb, cells.cov, pool, suggestN, {
     alphaThresh, useLab: true, votes: 24,
   });
 
@@ -1028,7 +1053,7 @@ function renderSuggestedPalette() {
 $("applySuggested").onclick = () => {
   let added = 0;
   for (const s of suggestedPalette) {
-    if (activePalette.length >= MAX_MATERIALS) break;
+    if (activePalette.length >= maxMaterials()) break;
     if (!activePalette.some(a => a.code === s.code)) {
       activePalette.push({...s, custom: false, matchScore: undefined});
       added++;
@@ -1125,6 +1150,50 @@ function fitRect(rect, tw, th, fit) {
   if (sAr > tAr) { r.w = rect.h * tAr; r.x = rect.x + (rect.w - r.w) / 2; }
   else { r.h = rect.w / tAr; r.y = rect.y + (rect.h - r.h) / 2; }
   return { rect: r, inner: { dw: tw, dh: th, dx: 0, dy: 0 } };
+}
+
+/* Each chiseled block face holds at most 16 distinct materials (VS
+   multimaterial limit — per block, not per image). Global nearest-matching
+   can exceed that inside a single block, so merge: repeatedly take the
+   block's least-used material and fold it into the perceptually nearest
+   material that survives in the same block. Every merge reduces the block's
+   distinct material count by exactly one, so the loop terminates. */
+function capBlockMaterials(data, tw, bx, by) {
+  const capped = [];
+  for (let byy = 0; byy < by; byy++) {
+    for (let bxx = 0; bxx < bx; bxx++) {
+      let before = -1;
+      for (let guard = 0; guard < 300; guard++) {
+        const counts = new Map();
+        for (let y = byy * VOX; y < (byy + 1) * VOX; y++)
+          for (let x = bxx * VOX; x < (bxx + 1) * VOX; x++) {
+            const idx = data[y * tw + x];
+            if (idx === 255) continue;
+            counts.set(idx, (counts.get(idx) || 0) + 1);
+          }
+        if (counts.size <= MAX_MATERIALS) break;
+        if (before < 0) before = counts.size;
+        let minIdx = -1, minN = Infinity;
+        for (const [idx, n] of counts)
+          if (n < minN || (n === minN && idx < minIdx)) { minN = n; minIdx = idx; }
+        const f = palRgb[minIdx];
+        const from = CM.rgbToOklab(f[0], f[1], f[2]);
+        let bestIdx = -1, bestD = Infinity;
+        for (const idx of counts.keys()) {
+          if (idx === minIdx) continue;
+          const c = palRgb[idx];
+          const l = CM.rgbToOklab(c[0], c[1], c[2]);
+          const d = (from[0] - l[0]) ** 2 + (from[1] - l[1]) ** 2 + (from[2] - l[2]) ** 2;
+          if (d < bestD) { bestD = d; bestIdx = idx; }
+        }
+        for (let y = byy * VOX; y < (byy + 1) * VOX; y++)
+          for (let x = bxx * VOX; x < (bxx + 1) * VOX; x++)
+            if (data[y * tw + x] === minIdx) data[y * tw + x] = bestIdx;
+      }
+      if (before > 0) capped.push({ x: bxx + 1, y: byy + 1, from: before });
+    }
+  }
+  return capped;
 }
 
 function process() {
@@ -1252,6 +1321,9 @@ function process() {
   for (let i = 0; i < tw * th; i++) out[i] = q.mask[i] ? q.pick[i] : 255;
   if (bgSel === "first") for (let i = 0; i < tw * th; i++) if (out[i] === 255) out[i] = 0;
 
+  // ---- 6b. enforce the per-block VS multimaterial limit
+  const cappedBlocks = capBlockMaterials(out, tw, bx, by);
+
   // ---- 7. preview
   const pv = $("preview");
   pv.width = tw; pv.height = th;
@@ -1273,9 +1345,9 @@ function process() {
   drawGrid(tw, th, bx, by);
   drawVoxelGrid(tw, th, bx, by);
   drawOriginalOverlay();
-  result = { w: tw, h: th, bx, by, data: out };
+  result = { w: tw, h: th, bx, by, data: out, cappedBlocks };
   sizePreview();
-  showStats(tw, th, bx, by, out);
+  showStats(tw, th, bx, by, out, cappedBlocks);
 }
 
 /* Explicit pixel sizing for the preview: the shrink-to-fit wrapper makes
@@ -1418,13 +1490,15 @@ $("nativeScale").addEventListener("change", () => { refreshSuggestions(); proces
 $("showGrid").addEventListener("change", () => process());
 $("showVoxelGrid").addEventListener("change", () => process());
 
-function showStats(w, h, bx, by, data) {
+function showStats(w, h, bx, by, data, cappedBlocks) {
+  const capped = new Map((cappedBlocks || []).map(c => [`${c.x},${c.y}`, c.from]));
   const cards = [];
   const lines = [`Export: ${w}×${h} px = ${bx}×${by} blocks (16×16 voxels each)`,
                  `Crop: x=${crop.x} y=${crop.y} w=${crop.w} h=${crop.h} (source px)`,
                  `Dither: ${$("dither").value} at ${$("ditherStrength").value}%`,
                  `Sampling: ${$("sampleMode").value} · edge cut-off ${$("alphaThresh").value}%`,
-                 `Backdrop: ${$("bgMode").value}${$("autoTrim").checked ? " · auto-trim on" : ""}`];
+                 `Backdrop: ${$("bgMode").value}${$("autoTrim").checked ? " · auto-trim on" : ""}`,
+                 `Material limit: ${MAX_MATERIALS} per block (VS multimaterial limit) — a ${bx}×${by} picture may use up to ${bx * by * MAX_MATERIALS}`];
   for (let byy = 0; byy < by; byy++) {
     for (let bxx = 0; bxx < bx; bxx++) {
       const counts = {};
@@ -1439,7 +1513,10 @@ function showStats(w, h, bx, by, data) {
       const total = VOX * VOX;
       const filled = Object.values(counts).reduce((a, b) => a + b, 0);
       const empty = total - filled;
-      lines.push(`Block (${bxx+1},${byy+1}): ${used} mats — ${filled}/${total} voxels` +
+      const mergeNote = capped.get(`${bxx+1},${byy+1}`);
+      lines.push(`Block (${bxx+1},${byy+1}): ${used}/${MAX_MATERIALS} mats` +
+        (mergeNote ? ` [merged from ${mergeNote} to fit the limit]` : "") +
+        ` — ${filled}/${total} voxels` +
         (empty ? ` (${empty} empty)` : "") + " — " +
         Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n}×${v}`).join(", "));
 
@@ -1457,7 +1534,7 @@ function showStats(w, h, bx, by, data) {
         }
       }
       tctx.putImageData(timg, 0, 0);
-      cards.push({x: bxx+1, y: byy+1, used, filled, total, empty, counts, thumb: thumbCanvas.toDataURL("image/png")});
+      cards.push({x: bxx+1, y: byy+1, used, filled, total, empty, counts, mergeNote, thumb: thumbCanvas.toDataURL("image/png")});
     }
   }
   $("stats").textContent = lines.join("\n");
@@ -1467,7 +1544,7 @@ function showStats(w, h, bx, by, data) {
   const usedMats = new Set();
   for (const i of data) if (i !== 255) usedMats.add(i);
   $("statsSummary").textContent =
-    `Per-block voxel stats — ${bx}×${by} blocks · ${usedMats.size} materials used (click to expand)`;
+    `Per-block voxel stats — ${bx}×${by} blocks · ${usedMats.size} materials total (max ${bx * by}×${MAX_MATERIALS}) (click to expand)`;
 
   $("statsCards").innerHTML = cards.map(c => `
     <div class="stat-card">
@@ -1475,7 +1552,7 @@ function showStats(w, h, bx, by, data) {
         <img class="stat-card-thumb" src="${c.thumb}" alt="Block ${c.x},${c.y}">
         <div>
           <div class="stat-card-title">Block (${c.x}, ${c.y})</div>
-          <div class="stat-card-meta">${c.filled}/${c.total} voxels${c.empty ? ` • ${c.empty} empty` : ''}</div>
+          <div class="stat-card-meta">${c.used}/${MAX_MATERIALS} materials · ${c.filled}/${c.total} voxels${c.empty ? ` • ${c.empty} empty` : ''}${c.mergeNote ? ` • merged to fit ${MAX_MATERIALS}` : ''}</div>
         </div>
       </div>
       <div class="stat-card-materials">
@@ -1508,8 +1585,26 @@ $("exportPng").onclick = () => {
 
 $("exportJson").onclick = () => {
   if (!result) return;
+  // per-block material lists — the in-game choreography: which materials go
+  // into which chiseled block's multimaterial slots
+  const blockMaterials = [];
+  for (let byy = 0; byy < result.by; byy++) {
+    for (let bxx = 0; bxx < result.bx; bxx++) {
+      const used = new Set();
+      for (let y = byy * VOX; y < (byy + 1) * VOX; y++)
+        for (let x = bxx * VOX; x < (bxx + 1) * VOX; x++) {
+          const idx = result.data[y * result.w + x];
+          if (idx !== 255) used.add(idx);
+        }
+      blockMaterials.push([...used].map(i => ({
+        code: activePalette[i]?.code || `Mat${i}`,
+        name: activePalette[i]?.name || `Mat${i}`,
+      })));
+    }
+  }
   const json = {
-    version: "2.5.0",
+    version: "2.6.0",
+    materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: $("survivalOnly").checked,
     grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
@@ -1528,6 +1623,7 @@ $("exportJson").onclick = () => {
     } : null,
     survivalOnly: $("survivalOnly").checked,
     palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
+    blockMaterials,
     blockStats: result.stats,
     pixels: Array.from(result.data)
   };

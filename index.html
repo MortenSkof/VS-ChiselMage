@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.5</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.6</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
 </header>
 
@@ -38,7 +38,7 @@
     <div id="imageControls">
       <label class="fl">Image file</label>
       <input type="file" id="fileInput" accept="image/*">
-      <div class="hint">You can also drag &amp; drop an image in the next step, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
+      <div class="hint">You can also drag &amp; drop an image in the crop step, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
     </div>
 
     <div id="textControls" style="display:none">
@@ -112,68 +112,13 @@
 
     <div class="wiz-nav">
       <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Crop →</button>
+      <button type="button" data-nav="next">Next: Grid →</button>
     </div>
   </section>
 
-  <!-- ============ STEP 2 · CROP ============ -->
+  <!-- ============ STEP 2 · GRID & CONVERSION ============ -->
   <section class="card wiz-step" data-step="2">
-    <h2><span class="num">2</span> <span id="cropStepTitle">Crop your image</span> <span class="tag">pixel-perfect selection</span></h2>
-
-    <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in step 3 and the lettering in step 1 — this step only previews what fits.</div>
-
-    <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
-      <div class="editor-empty" id="editorEmpty">
-        <div class="big">✂️</div>
-        Drop an image here or go back to step 1 to choose a file<br>
-        <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span>
-      </div>
-      <div class="stage" id="stage" style="display:none">
-        <canvas id="editCanvas"></canvas>
-        <canvas id="cropOverlay"></canvas>
-        <div class="loupe" id="loupe">
-          <canvas id="loupeCanvas" width="169" height="169"></canvas>
-          <div class="loupe-label" id="loupeLabel"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="crop-toolbar" id="cropToolbar" style="display:none">
-      <div class="fld"><label>X</label><input type="number" id="cropX" min="0" step="1"></div>
-      <div class="fld"><label>Y</label><input type="number" id="cropY" min="0" step="1"></div>
-      <div class="fld"><label>W</label><input type="number" id="cropW" min="1" step="1"></div>
-      <div class="fld"><label>H</label><input type="number" id="cropH" min="1" step="1"></div>
-      <div class="nudge-group" title="Nudge crop by 1 px">
-        <button type="button" id="nudgeL" title="Move left 1px (←)">◀</button>
-        <button type="button" id="nudgeR" title="Move right 1px (→)">▶</button>
-        <button type="button" id="nudgeU" title="Move up 1px (↑)">▲</button>
-        <button type="button" id="nudgeD" title="Move down 1px (↓)">▼</button>
-      </div>
-    </div>
-
-    <div class="crop-actions" id="cropActions" style="display:none">
-      <label class="switch" title="Force the crop rectangle to exactly blocksX×16 : blocksY×16 — no letterboxing, no distortion in-game">
-        <input type="checkbox" id="ratioLock" checked>
-        Lock to grid ratio (<span id="ratioLabel">2:1</span>)
-      </label>
-      <button type="button" class="secondary small" id="snapRatio" title="Snap the current crop to the nearest exact grid-ratio rectangle">⊞ Snap to ratio</button>
-      <button type="button" class="ghost small" id="fullCrop" title="Reset crop to the whole image">⛶ Full image</button>
-      <span class="hint" id="cropInfo" style="margin:0"></span>
-    </div>
-    <div class="hint" id="editorKeys" style="display:none; margin-top:7px">
-      <span class="kbd">←↑↓→</span> nudge crop · <span class="kbd">Shift</span>+<span class="kbd">←↑↓→</span> resize crop · <span class="kbd">R</span> snap to ratio · <span class="kbd">F</span> full image
-    </div>
-
-    <div class="wiz-nav">
-      <button type="button" class="secondary" data-nav="back">← Back</button>
-      <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Grid &amp; Convert →</button>
-    </div>
-  </section>
-
-  <!-- ============ STEP 3 · GRID & CONVERSION ============ -->
-  <section class="card wiz-step" data-step="3">
-    <h2><span class="num">3</span> Grid &amp; conversion <span class="tag">ChiselGraph: 1 block = 16×16 voxels</span></h2>
+    <h2><span class="num">2</span> Grid &amp; conversion <span class="tag">ChiselGraph: 1 block = 16×16 voxels</span></h2>
 
     <div class="row">
       <div class="grow"><label class="fl">Blocks horizontal (X)</label><input type="number" id="blocksX" min="1" max="8" value="2"></div>
@@ -276,9 +221,64 @@
     </div>
   </section>
 
+  <!-- ============ STEP 3 · CROP ============ -->
+  <section class="card wiz-step" data-step="3">
+    <h2><span class="num">3</span> <span id="cropStepTitle">Crop your image</span> <span class="tag">pixel-perfect selection</span></h2>
+
+    <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in step 2 and the lettering in step 1 — this step only previews what fits.</div>
+
+    <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
+      <div class="editor-empty" id="editorEmpty">
+        <div class="big">✂️</div>
+        Drop an image here or go back to step 1 to choose a file<br>
+        <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span>
+      </div>
+      <div class="stage" id="stage" style="display:none">
+        <canvas id="editCanvas"></canvas>
+        <canvas id="cropOverlay"></canvas>
+        <div class="loupe" id="loupe">
+          <canvas id="loupeCanvas" width="169" height="169"></canvas>
+          <div class="loupe-label" id="loupeLabel"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crop-toolbar" id="cropToolbar" style="display:none">
+      <div class="fld"><label>X</label><input type="number" id="cropX" min="0" step="1"></div>
+      <div class="fld"><label>Y</label><input type="number" id="cropY" min="0" step="1"></div>
+      <div class="fld"><label>W</label><input type="number" id="cropW" min="1" step="1"></div>
+      <div class="fld"><label>H</label><input type="number" id="cropH" min="1" step="1"></div>
+      <div class="nudge-group" title="Nudge crop by 1 px">
+        <button type="button" id="nudgeL" title="Move left 1px (←)">◀</button>
+        <button type="button" id="nudgeR" title="Move right 1px (→)">▶</button>
+        <button type="button" id="nudgeU" title="Move up 1px (↑)">▲</button>
+        <button type="button" id="nudgeD" title="Move down 1px (↓)">▼</button>
+      </div>
+    </div>
+
+    <div class="crop-actions" id="cropActions" style="display:none">
+      <label class="switch" title="Force the crop rectangle to exactly blocksX×16 : blocksY×16 — no letterboxing, no distortion in-game">
+        <input type="checkbox" id="ratioLock" checked>
+        Lock to grid ratio (<span id="ratioLabel">2:1</span>)
+      </label>
+      <button type="button" class="secondary small" id="snapRatio" title="Snap the current crop to the nearest exact grid-ratio rectangle">⊞ Snap to ratio</button>
+      <button type="button" class="ghost small" id="fullCrop" title="Reset crop to the whole image">⛶ Full image</button>
+      <span class="hint" id="cropInfo" style="margin:0"></span>
+    </div>
+    <div class="hint" id="editorKeys" style="display:none; margin-top:7px">
+      <span class="kbd">←↑↓→</span> nudge crop · <span class="kbd">Shift</span>+<span class="kbd">←↑↓→</span> resize crop · <span class="kbd">R</span> snap to ratio · <span class="kbd">F</span> full image
+    </div>
+
+    <div class="wiz-nav">
+      <button type="button" class="secondary" data-nav="back">← Back</button>
+      <span class="spacer"></span>
+      <button type="button" data-nav="next">Next: Crop →</button>
+    </div>
+  </section>
+
   <!-- ============ STEP 4 · PALETTE ============ -->
   <section class="card wiz-step" data-step="4">
-    <h2><span class="num">4</span> Material palette <span class="tag">max 16 — VS multimaterial limit</span></h2>
+    <h2><span class="num">4</span> Material palette <span class="tag">up to 16 per block — VS multimaterial limit</span></h2>
 
     <div id="paletteLoading" class="loading"><div class="spinner"></div>Loading block palette from game assets…</div>
     <div id="paletteError" class="hint warn" style="display:none"></div>
@@ -297,7 +297,7 @@
     <div class="hint" style="margin:-2px 0 8px">Optional palette parsed from the <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener" style="color:var(--muted)">More Creative Block Colors</a> mod (creative-only, incl. 8 glowing colors). Only enable if the mod is installed client-side.</div>
 
     <div class="palette-bar" id="paletteBar"></div>
-    <div class="hint" id="paletteBarHint">0/16 materials — click blocks in the drawer, or drag them here</div>
+    <div class="hint" id="paletteBarHint">0 materials — click blocks in the drawer, or drag them here · 16 per chiseled block</div>
     <button type="button" class="ghost small" id="clearPalette" title="Remove every material from the active palette">🗑 Clear palette</button>
 
     <button type="button" class="drawer-trigger" id="drawerTrigger">
