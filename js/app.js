@@ -460,6 +460,7 @@ function showTab(which) {
   $("textControls").style.display = usingText ? "block" : "none";
   $("eyesoreControls").style.display = usingEyesore ? "block" : "none";
   $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : "Crop your image";
+  updatePresetRecommendation();
   renderSource();
   refreshSuggestions();
   ensureTextMaterials();
@@ -476,22 +477,153 @@ function activeFontFamily() {
 }
 
 /* ---------------------------------------------------------
-   SURVIVAL FILTER
-   The 80 fixed Creative Color blocks reproduce saturated hues far better than
-   any obtainable material, but they only exist in creative mode. A build a
-   survival player has to place cannot use them, so they are opt-in.
+   PALETTE PRESETS
+   The preset is the single source of truth for which blocks
+   exist (which mod palettes are in, whether creative-only
+   categories are allowed). It replaces the old survival-only
+   and MCBC checkboxes. Custom colors are always allowed and
+   survive preset switches — they were added deliberately.
    --------------------------------------------------------- */
 const CREATIVE_CATS = new Set([
   "Creative Colors",                    // 80 vanilla creative palette blocks
   "More Creative Colors",               // MCBC mod
   "More Creative Colors (glow)",        // MCBC mod, light-emitting variants
 ]);
-function mcbcEnabled() { return $("mcbcEnabled").checked && mcbcLoaded; }
+const CREATIVE_CAT_LIST = [...CREATIVE_CATS];
+const isCreativeBlock = b => CREATIVE_CATS.has(b.category);
+
+const PALETTE_PRESETS = {
+  "survival": {
+    label: "Survival", mcbc: false, mode: "no-creative",
+    hint: `Vanilla blocks a survival player can obtain — no creative-only colors, no mod blocks. Creative-only blocks give much better saturated reds and blues, but a survival player has to place them by hand.`,
+  },
+  "creative": {
+    label: "Creative", mcbc: false, mode: "all",
+    hint: `All vanilla blocks, including the 80 creative-only colors. No mod blocks.`,
+  },
+  "creative-mcbc": {
+    label: "Creative + MCBC", mcbc: true, mode: "all",
+    hint: `Everything: all vanilla blocks plus the <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener" style="color:var(--muted)">More Creative Block Colors</a> mod (219 extra creative-only colors, incl. 8 glowing). Only for builds you don't have to gather by hand.`,
+  },
+  "pop": {
+    label: "Pop", mcbc: true, mode: "only-creative",
+    hint: `Only the creative colors from vanilla + <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener" style="color:var(--muted)">MCBC</a> — the poppiest, most saturated palette for loud builds.`,
+  },
+};
+const PRESET_STORAGE_KEY = "chiselmage-preset";
+let currentPreset = "survival";
+try {
+  const saved = localStorage.getItem(PRESET_STORAGE_KEY);
+  if (PALETTE_PRESETS[saved]) currentPreset = saved;
+} catch {}
+
+function presetName() { return currentPreset; }
+function mcbcEnabled() { return PALETTE_PRESETS[currentPreset].mcbc && mcbcLoaded; }
 function usablePalette() {
-  const base = mcbcEnabled() ? gamePalette.concat(mcbcPalette) : gamePalette;
-  return $("survivalOnly").checked
-    ? base.filter(b => !CREATIVE_CATS.has(b.category))
-    : base;
+  const spec = PALETTE_PRESETS[currentPreset];
+  const base = spec.mcbc ? gamePalette.concat(mcbcPalette) : gamePalette;
+  return CM.presetUniverse(spec, base, CREATIVE_CAT_LIST);
+}
+
+function renderPresetUI() {
+  document.querySelectorAll(".preset-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.preset === currentPreset));
+  const spec = PALETTE_PRESETS[currentPreset];
+  const missingMod = spec.mcbc && !mcbcLoaded;
+  $("presetHint").innerHTML = spec.hint +
+    (missingMod ? ' <b>The mod palette is not loaded — vanilla blocks only.</b>' : "");
+}
+
+/* Switching a preset re-picks the palette from the new universe (that is
+   what a preset IS) and requantises immediately. A hand-curated palette is
+   asked first; Custom colors always survive the re-pick. */
+function applyPreset(name, {force = false} = {}) {
+  if (!PALETTE_PRESETS[name] || name === currentPreset) return;
+  const handCurated = !paletteAuto && activePalette.some(b => !b.custom);
+  if (!force && handCurated) {
+    const ok = confirm(`Switch the palette preset to “${PALETTE_PRESETS[name].label}”?\n\nThe active palette is hand-curated — switching re-picks it from the new preset's blocks. Custom colors are kept.`);
+    if (!ok) return;
+  }
+  currentPreset = name;
+  try { localStorage.setItem(PRESET_STORAGE_KEY, name); } catch {}
+  renderPresetUI();
+  currentTab = "all";
+  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
+  if (usingEyesore) {
+    // the generator owns material picks in this mode — it re-picks from the
+    // new universe (hand-picked eyesore colors are regenerated too)
+    paletteAuto = true;
+    ensureEyesoreMaterials();
+    renderSource();
+    process();
+  } else if (paletteAuto || !activePalette.length) {
+    reapplyAutoSuggestions();
+  } else {
+    // hand-curated: keep customs, refill the rest from the new universe
+    refreshSuggestions();
+    const keep = [...activePalette.filter(b => b.custom)];
+    for (const s of suggestedPalette) {
+      if (keep.length >= maxMaterials()) break;
+      if (!keep.some(k => k.code === s.code)) keep.push({...s, custom: false, matchScore: undefined});
+    }
+    activePalette = keep;
+    renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+    process();
+  }
+  updatePresetRecommendation();
+  showToast(`Preset: ${PALETTE_PRESETS[name].label}`);
+}
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.onclick = () => applyPreset(btn.dataset.preset);
+});
+
+/* ---------- preset recommendation ----------
+   Which preset covers this image best? Mean Oklab distance from the image's
+   dominant colours to each preset's nearest block colour. The most
+   restrictive preset within JND of the best coverage wins, so a wider
+   palette is only recommended when the image really needs it. Survival is
+   never auto-applied — it stays the user's call; it is only recommended
+   when it covers the image as well as anything else. */
+function presetUniverses() {
+  const sig = `${gamePalette.length}:${mcbcLoaded}:${mcbcPalette.length}`;
+  if (universeCache && universeCache.sig === sig) return universeCache.unis;
+  const mkRgb = spec => CM.presetUniverse(spec, spec.mcbc ? gamePalette.concat(mcbcPalette) : gamePalette, CREATIVE_CAT_LIST)
+    .map(b => CM.hexToRgb(b.color));
+  const unis = {
+    survival: mkRgb(PALETTE_PRESETS.survival),
+    creative: mkRgb(PALETTE_PRESETS.creative),
+    "creative-mcbc": mkRgb(PALETTE_PRESETS["creative-mcbc"]),
+    pop: mkRgb(PALETTE_PRESETS.pop),
+  };
+  universeCache = { sig, unis };
+  return unis;
+}
+let universeCache = null;
+
+function updatePresetRecommendation() {
+  const badge = $("presetRecommend");
+  // img, not srcCanvas: this runs from showTab while the source canvas is
+  // not filled yet. Crop coords are the image's natural pixel space.
+  if (!img || !img.naturalWidth || usingText || usingEyesore || !gamePalette.length) { badge.style.display = "none"; return; }
+  // Dominant colours of what the pipeline actually sees: the crop, fitted,
+  // sampled down to 48×48; backdrop pixels skipped via alpha.
+  const c = document.createElement("canvas");
+  c.width = 48; c.height = 48;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  const fr = fitRect({x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h)}, 48, 48, $("fitMode").value);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, Math.round(fr.rect.x), Math.round(fr.rect.y),
+              Math.max(1, Math.round(fr.rect.w)), Math.max(1, Math.round(fr.rect.h)), 0, 0, 48, 48);
+  const d = g.getImageData(0, 0, 48, 48).data;
+  const pts = [];
+  for (let p = 0; p < d.length; p += 4) if (d[p + 3] >= 128) pts.push([d[p], d[p + 1], d[p + 2]]);
+  if (pts.length < 16) { badge.style.display = "none"; return; }
+  const cents = kmeans(pts, 8);
+  const rec = CM.recommendPreset(cents, presetUniverses());
+  if (rec === currentPreset) { badge.style.display = "none"; return; }
+  badge.textContent = `★ Recommended: ${PALETTE_PRESETS[rec].label}`;
+  badge.style.display = "inline-block";
+  badge.onclick = () => applyPreset(rec);
 }
 
 /* ---------------------------------------------------------
@@ -785,6 +917,7 @@ function loadFromImage(im) {
     renderSuggestedPalette();
     renderPaletteGrid();
     process();
+    updatePresetRecommendation();
   };
 
   if (gamePalette.length) applySuggestions();
@@ -886,11 +1019,14 @@ async function loadGamePalette() {
   } catch (e) {
     console.warn("Optional MCBC palette not loaded:", e);
     mcbcLoaded = false;
-    $("mcbcEnabled").disabled = true;
     const note = $("mcbcError");
     note.style.display = "block";
-    note.textContent = "ℹ Optional mod palette (block-palette-mcbc.json) not reachable — the More Creative Block Colors toggle stays off. Everything else works.";
+    note.textContent = "ℹ Optional mod palette (block-palette-mcbc.json) not reachable — the presets that include More Creative Block Colors fall back to vanilla blocks. Everything else works.";
   }
+  renderPresetUI();
+  // Presets can include MCBC from the moment the page loads, so the drawer
+  // must re-render once the mod palette is attached (or has failed).
+  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
 }
 
 function renderTabs() {
@@ -971,7 +1107,7 @@ function removeFromActivePalette(index) {
 function renderPaletteBar() {
   const bar = $("paletteBar");
   const chipsHtml = activePalette.map((p, i) => `
-    <span class="palette-chip" style="--c:${p.color}" draggable="true" data-index="${i}">
+    <span class="palette-chip${highlight && highlight.pinned && highlight.code === p.code ? " hl-active" : ""}" style="--c:${p.color}" draggable="true" data-index="${i}" title="Click: highlight every voxel of this material in the picture">
       <i></i>${p.name}
       <span class="remove" title="Remove">✕</span>
     </span>`).join("");
@@ -998,6 +1134,11 @@ function renderPaletteBar() {
       }
     };
     chip.querySelector(".remove").onclick = e => { e.stopPropagation(); removeFromActivePalette(+chip.dataset.index); };
+    chip.onclick = () => {
+      if (chip.classList.contains("dragging")) return;
+      const p = activePalette[+chip.dataset.index];
+      if (p) togglePin(p.code, "picture", null);   // picture-wide highlight, pinned
+    };
   });
 
   bar.ondragover = e => { e.preventDefault(); bar.classList.add("drag-over"); };
@@ -1304,6 +1445,9 @@ function process() {
     $("stats").textContent = "";
     $("statsSummary").textContent = "Per-block voxel stats";
     $("previewTag").textContent = "—";
+    $("inspectorBar").style.display = "none";
+    hideTip();
+    highlight = null;
     result = null;
     return;
   }
@@ -1458,7 +1602,7 @@ function process() {
   }
   pctx.putImageData(imgData, 0, 0);
 
-  for (const c of [$("gridOverlay"), $("voxelOverlay"), $("originalOverlay")]) {
+  for (const c of [$("gridOverlay"), $("voxelOverlay"), $("originalOverlay"), $("highlightOverlay")]) {
     c.width = pw; c.height = ph;
   }
   drawGrid(pw, ph, bx, by);
@@ -1467,6 +1611,10 @@ function process() {
   result = { w: tw, h: th, bx, by, data: out, cappedBlocks };
   sizePreview();
   showStats(tw, th, bx, by, out, cappedBlocks);
+  $("inspectorBar").style.display = "flex";
+  if (highlight && highlightIdx() === -1) clearHighlight();   // material gone from the palette
+  else renderHighlight();
+  if (highlight) renderPinUI();
 }
 
 /* Explicit pixel sizing for the preview: the shrink-to-fit wrapper makes
@@ -1584,33 +1732,6 @@ $("clearPalette").onclick = () => {
   process();
   showToast("Palette cleared");
 };
-const isCreativeBlock = b => CREATIVE_CATS.has(b.category);
-$("survivalOnly").addEventListener("change", () => {
-  // Hand-built palettes keep their blocks unless a toggle makes them
-  // unobtainable; machine suggestions are re-selected from the pool instead —
-  // pruning a machine palette distorts it, selecting from the narrowed pool
-  // gives the best survival-legal result.
-  if ($("survivalOnly").checked && !paletteAuto) {
-    const before = activePalette.length;
-    activePalette = activePalette.filter(b => !isCreativeBlock(b));
-    const lost = before - activePalette.length;
-    if (lost) showToast(`Removed ${lost} creative-only block${lost > 1 ? "s" : ""}`, true);
-  }
-  currentTab = "all";
-  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
-  reapplyAutoSuggestions();
-});
-$("mcbcEnabled").addEventListener("change", () => {
-  if (!mcbcEnabled() && !paletteAuto) {
-    const before = activePalette.length;
-    activePalette = activePalette.filter(b => !isCreativeBlock(b) || b.category === "Creative Colors");
-    const lost = before - activePalette.length;
-    if (lost) showToast(`Removed ${lost} mod-only block${lost > 1 ? "s" : ""}`, true);
-  }
-  currentTab = "all";
-  renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
-  reapplyAutoSuggestions();
-});
 $("nativeScale").addEventListener("change", () => { refreshSuggestions(); process(); });
 $("showGrid").addEventListener("change", () => process());
 $("showVoxelGrid").addEventListener("change", () => process());
@@ -1627,24 +1748,23 @@ function showStats(w, h, bx, by, data, cappedBlocks) {
                  `Material limit: ${MAX_MATERIALS} per block (VS multimaterial limit) — a ${bx}×${by} picture may use up to ${bx * by * MAX_MATERIALS}`];
   for (let byy = 0; byy < by; byy++) {
     for (let bxx = 0; bxx < bx; bxx++) {
-      const counts = {};
+      const counts = new Map();   // palette idx -> voxel count (255 = empty, skipped)
       for (let y = byy*VOX; y < (byy+1)*VOX; y++)
         for (let x = bxx*VOX; x < (bxx+1)*VOX; x++) {
           const idx = data[y*w + x];
           if (idx === 255) continue;
-          const m = activePalette[idx]?.name || `Mat${idx}`;
-          counts[m] = (counts[m] || 0) + 1;
+          counts.set(idx, (counts.get(idx) || 0) + 1);
         }
-      const used = Object.keys(counts).length;
+      const used = counts.size;
       const total = VOX * VOX;
-      const filled = Object.values(counts).reduce((a, b) => a + b, 0);
+      const filled = [...counts.values()].reduce((a, b) => a + b, 0);
       const empty = total - filled;
       const mergeNote = capped.get(`${bxx+1},${byy+1}`);
       lines.push(`Block (${bxx+1},${byy+1}): ${used}/${MAX_MATERIALS} mats` +
         (mergeNote ? ` [merged from ${mergeNote} to fit the limit]` : "") +
         ` — ${filled}/${total} voxels` +
         (empty ? ` (${empty} empty)` : "") + " — " +
-        Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n}×${v}`).join(", "));
+        [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([i, v]) => `${activePalette[i]?.name || `Mat${i}`}×${v}`).join(", "));
 
       const thumbCanvas = document.createElement("canvas");
       thumbCanvas.width = VOX; thumbCanvas.height = VOX;
@@ -1682,16 +1802,263 @@ function showStats(w, h, bx, by, data, cappedBlocks) {
         </div>
       </div>
       <div class="stat-card-materials">
-        ${Object.entries(c.counts).sort((a, b) => b[1] - a[1]).map(([name, vox]) => {
-          const p = activePalette.find(ap => ap.name === name);
+        ${[...c.counts.entries()].sort((a, b) => b[1] - a[1]).map(([idx, vox]) => {
+          const p = activePalette[idx];
+          const name = p?.name || `Mat${idx}`;
           const color = p ? p.color : "#888";
+          const code = p ? p.code : `__idx${idx}`;
           const pct = ((vox / c.total) * 100).toFixed(1);
-          return `<span class="stat-card-material"><i style="background:${color}"></i>${name} ${vox} <span class="pct">(${pct}%)</span></span>`;
+          const hl = highlight && highlight.pinned && highlight.code === code &&
+            (highlight.scope === "picture" ||
+             (highlight.block && highlight.block.bx === c.x && highlight.block.by === c.y)) ? " hl-active" : "";
+          return `<span class="stat-card-material${hl}" data-code="${code}" data-block="${c.x},${c.y}" title="Click: highlight these voxels (block ${c.x}, ${c.y})"><i style="background:${color}"></i>${name} ${vox} <span class="pct">(${pct}%)</span></span>`;
         }).join("")}
-        ${c.empty ? `<span class="stat-card-material"><i style="background:#333"></i>Empty ${c.empty}</span>` : ""}
+        ${c.empty ? (() => {
+          const hl = highlight && highlight.pinned && highlight.code === "__empty" &&
+            (highlight.scope === "picture" ||
+             (highlight.block && highlight.block.bx === c.x && highlight.block.by === c.y)) ? " hl-active" : "";
+          return `<span class="stat-card-material${hl}" data-code="__empty" data-block="${c.x},${c.y}" title="Click: highlight the empty voxels (block ${c.x}, ${c.y})"><i style="background:#333"></i>Empty ${c.empty}</span>`;
+        })() : ""}
       </div>
     </div>`).join("");
+  $("statsCards").querySelectorAll(".stat-card-material").forEach(el => {
+    el.onclick = () => {
+      const [bx, by] = el.dataset.block.split(",").map(Number);
+      togglePin(el.dataset.code, "block", {bx, by});   // block-scoped highlight, pinned
+    };
+  });
 }
+
+/* =========================================================
+   HOVER INSPECTOR (v2.8)
+   Hover (tap on touch) a preview voxel to see exactly which
+   material it is and highlight every voxel of that material —
+   in the whole picture or only inside the hovered 16×16 block.
+   Clicking a material pins the highlight: palette chips pin
+   picture-wide, per-block stat cards pin to their block.
+   Esc, the ✕ button, a second click or a click on the preview
+   clears a pin.
+   ========================================================= */
+let highlight = null;      // {code, scope:'picture'|'block', block:{bx,by}|null, pinned}
+let inspScope = "picture"; // scope used for hover inspection
+let lastHover = null;      // {vx, vy} tile-local voxel under the cursor
+let lastTipEvent = null;   // last cursor position, for tooltip re-renders
+let highlightCount = 0;    // voxels matching the current highlight
+
+function highlightIdx() {
+  if (!highlight) return -2;
+  if (highlight.code === "__empty") return 255;
+  return activePalette.findIndex(p => p.code === highlight.code);
+}
+
+function blockOfVoxel(v) {
+  return { bx: Math.floor(v.vx / VOX) + 1, by: Math.floor(v.vy / VOX) + 1 };
+}
+
+function blockBounds(block) {
+  return { x0: (block.bx - 1) * VOX, y0: (block.by - 1) * VOX, x1: block.bx * VOX - 1, y1: block.by * VOX - 1 };
+}
+
+function scopeLabel() {
+  if (!highlight) return "";
+  return highlight.scope === "block" && highlight.block
+    ? `in block (${highlight.block.bx}, ${highlight.block.by})`
+    : "in the whole picture";
+}
+
+/* Dim-others highlight on its own overlay: matching voxels keep full colour,
+   everything filled dims to 15%, empty voxels stay transparent so the
+   checkerboard shows through. Highlighting empties (idx 255) washes them
+   amber instead. Repeats across the 3×3 tiled preview — the tiles are
+   identical by construction. */
+function renderHighlight() {
+  const ov = $("highlightOverlay");
+  if (!result) return;
+  const tw = result.w, th = result.h, pw = ov.width, ph = ov.height;
+  const g = ov.getContext("2d");
+  g.clearRect(0, 0, pw, ph);
+  highlightCount = 0;
+  if (!highlight) return;
+  const idx = highlightIdx();
+  if (idx === -1) { highlight = null; renderPinUI(); return; }
+  const mask = CM.highlightMask(tw, th, result.data, idx,
+    highlight.scope === "block" && highlight.block ? blockBounds(highlight.block) : null);
+  for (let s = 0; s < mask.length; s++) if (mask[s]) highlightCount++;
+  const im = g.createImageData(pw, ph);
+  const src = result.data;
+  for (let y = 0; y < ph; y++) {
+    const sRow = (y % th) * tw;
+    for (let x = 0; x < pw; x++) {
+      const s = sRow + (x % tw);
+      const i = (y * pw + x) * 4;
+      if (mask[s]) {
+        if (idx === 255) { im.data[i] = 255; im.data[i+1] = 176; im.data[i+2] = 0; im.data[i+3] = 110; }
+        else {
+          const c = palRgb[idx] || [0, 0, 0];
+          im.data[i] = c[0]; im.data[i+1] = c[1]; im.data[i+2] = c[2]; im.data[i+3] = 255;
+        }
+      } else if (src[s] === 255) {
+        // empty stays transparent — the checkerboard keeps showing through
+      } else {
+        const c = palRgb[src[s]] || [0, 0, 0];
+        im.data[i] = c[0] * 0.15; im.data[i+1] = c[1] * 0.15; im.data[i+2] = c[2] * 0.15; im.data[i+3] = 255;
+      }
+    }
+  }
+  g.putImageData(im, 0, 0);
+}
+
+function showTip(e, v, idx) {
+  const tip = $("voxelTip");
+  let html;
+  if (idx === 255) {
+    html = `<i class="tip-swatch" style="--c:transparent"></i><b>Empty</b> ` +
+      `<span class="tip-sub">backdrop voxel${highlight ? ` · ${highlightCount} ${scopeLabel()}` : ""}</span>`;
+  } else {
+    const p = activePalette[idx];
+    if (!p) { hideTip(); return; }
+    const badge = isCreativeBlock(p) ? '<span class="tip-badge creative">Creative</span>'
+      : p.custom ? '<span class="tip-badge">Custom</span>'
+      : '<span class="tip-badge survival">Survival</span>';
+    html = `<i class="tip-swatch" style="--c:${p.color}"></i><b>${p.name}</b> ${badge} ` +
+      `<span class="tip-sub">${p.category}${highlight ? ` · ${highlightCount} ${scopeLabel()}` : ""}</span>`;
+  }
+  tip.innerHTML = html;
+  tip.style.display = "flex";
+  const sr = $("stagePreview").getBoundingClientRect();
+  let x = e.clientX - sr.left + 14, y = e.clientY - sr.top + 18;
+  x = Math.max(2, Math.min(x, sr.width - tip.offsetWidth - 2));
+  y = Math.max(2, Math.min(y, sr.height - tip.offsetHeight - 2));
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+
+function hideTip() { $("voxelTip").style.display = "none"; }
+
+function renderPinUI() {
+  const el = $("inspPinned");
+  if (!highlight || !highlight.pinned) { el.innerHTML = ""; return; }
+  const idx = highlightIdx();
+  if (idx === 255) {
+    el.innerHTML = `<i style="background:repeating-conic-gradient(#555 0 25%, #333 0 50%) 0 0/8px 8px"></i>Pinned: Empty · ${scopeLabel()}`;
+  } else {
+    const p = activePalette[idx];
+    el.innerHTML = p ? `<i style="background:${p.color}"></i>Pinned: ${p.name} · ${scopeLabel()}` : "";
+  }
+}
+
+function syncListHl() {
+  document.querySelectorAll("#paletteBar .palette-chip").forEach(chip => {
+    const p = activePalette[+chip.dataset.index];
+    chip.classList.toggle("hl-active", !!(highlight && highlight.pinned && p && highlight.code === p.code));
+  });
+  document.querySelectorAll("#statsCards .stat-card-material[data-code]").forEach(el => {
+    el.classList.toggle("hl-active", !!(highlight && highlight.pinned &&
+      highlight.code === el.dataset.code &&
+      (highlight.scope === "picture" ||
+       (highlight.block && el.dataset.block === `${highlight.block.bx},${highlight.block.by}`))));
+  });
+}
+
+function togglePin(code, scope, block) {
+  const same = highlight && highlight.pinned && highlight.code === code && highlight.scope === scope &&
+    (scope === "picture" ||
+     (highlight.block && block && highlight.block.bx === block.bx && highlight.block.by === block.by));
+  if (same) { clearHighlight(); return; }
+  highlight = { code, scope, block: scope === "block" ? block : null, pinned: true };
+  renderHighlight();
+  renderPinUI();
+  syncListHl();
+}
+
+function clearHighlight() {
+  highlight = null;
+  hideTip();
+  renderHighlight();
+  renderPinUI();
+  syncListHl();
+}
+
+const previewCanvas = $("preview");
+function voxelFromEvent(e) {
+  if (!result) return null;
+  const r = previewCanvas.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const px = (e.clientX - r.left) / r.width * previewCanvas.width;
+  const py = (e.clientY - r.top) / r.height * previewCanvas.height;
+  if (px < 0 || py < 0 || px >= previewCanvas.width || py >= previewCanvas.height) return null;
+  return { vx: Math.floor(px) % result.w, vy: Math.floor(py) % result.h };
+}
+
+function inspectAt(e, v) {
+  const idx = result.data[v.vy * result.w + v.vx];
+  const code = idx === 255 ? "__empty" : activePalette[idx]?.code;
+  if (code === undefined) return;
+  lastHover = v;
+  lastTipEvent = { clientX: e.clientX, clientY: e.clientY };
+  if (!highlight || !highlight.pinned) {
+    const b = blockOfVoxel(v);
+    const same = highlight && highlight.code === code && highlight.scope === inspScope &&
+      (inspScope === "picture" ||
+       (highlight.block && highlight.block.bx === b.bx && highlight.block.by === b.by));
+    if (!same) {
+      highlight = { code, scope: inspScope, block: inspScope === "block" ? b : null, pinned: false };
+      renderHighlight();
+      syncListHl();
+    }
+  }
+  showTip(e, v, idx);
+}
+
+previewCanvas.addEventListener("mousemove", e => {
+  const v = voxelFromEvent(e);
+  if (!v) return;
+  inspectAt(e, v);
+});
+previewCanvas.addEventListener("mouseleave", () => {
+  hideTip();
+  lastHover = null;
+  if (highlight && !highlight.pinned) {
+    highlight = null;
+    renderHighlight();
+    syncListHl();
+  }
+});
+// desktop click-away clears a pin; on touch, tapping the same voxel again clears
+previewCanvas.addEventListener("click", () => {
+  if (highlight && highlight.pinned) clearHighlight();
+});
+previewCanvas.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  const v = voxelFromEvent(e);
+  if (!v) return;
+  const idx = result.data[v.vy * result.w + v.vx];
+  const code = idx === 255 ? "__empty" : activePalette[idx]?.code;
+  if (highlight && !highlight.pinned && highlight.code === code) { clearHighlight(); return; }
+  inspectAt(e, v);
+});
+
+function setInspScope(s) {
+  inspScope = s;
+  $("scopePicture").classList.toggle("active", s === "picture");
+  $("scopeBlock").classList.toggle("active", s === "block");
+  // a pinned highlight keeps its own scope; this re-scopes the hover inspect
+  if (highlight && !highlight.pinned && lastHover) {
+    highlight.scope = s;
+    highlight.block = s === "block" ? blockOfVoxel(lastHover) : null;
+    renderHighlight();
+    if (lastTipEvent) showTip(lastTipEvent, lastHover, result.data[lastHover.vy * result.w + lastHover.vx]);
+  }
+}
+$("scopePicture").onclick = () => setInspScope("picture");
+$("scopeBlock").onclick = () => setInspScope("block");
+$("inspClear").onclick = () => clearHighlight();
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+  if (highlight) clearHighlight();
+});
 
 /* =========================================================
    EXPORT
@@ -1741,10 +2108,11 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.7.0",
+    version: "2.8.0",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
-    mcbcSurvivalExcluded: $("survivalOnly").checked,
+    mcbcSurvivalExcluded: currentPreset === "survival",
+    preset: currentPreset,
     grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
     crop: {...crop},
     dither: $("dither").value,
@@ -1762,7 +2130,7 @@ $("exportJson").onclick = () => {
     // The full generator spec: any exported eye sore tile can be regenerated
     // exactly by re-entering seed + level + style + symmetry.
     eyesore: usingEyesore ? { ...readEyesoreSpec() } : null,
-    survivalOnly: $("survivalOnly").checked,
+    survivalOnly: currentPreset === "survival",
     palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
     blockMaterials,
     blockStats: result.stats,
@@ -1799,7 +2167,10 @@ function resetAllState() {
   $("eyesoreStyle").value = "noise"; $("eyesoreSymmetry").value = "none";
   $("eyesoreSeed").value = "";
   $("overlayOpacity").value = 0;
-  $("survivalOnly").checked = false; $("mcbcEnabled").checked = false;
+  currentPreset = "survival";
+  try { localStorage.removeItem(PRESET_STORAGE_KEY); } catch {}
+  renderPresetUI();
+  $("presetRecommend").style.display = "none";
   img = null; result = null;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
   showTab("image");
@@ -1882,7 +2253,7 @@ let suggestQueued = false;
 function scheduleSuggestions() {
   if (suggestQueued) return;
   suggestQueued = true;
-  requestAnimationFrame(() => { suggestQueued = false; refreshSuggestions(); });
+  requestAnimationFrame(() => { suggestQueued = false; refreshSuggestions(); updatePresetRecommendation(); });
 }
 $("blocksX").addEventListener("input", onGridChange);
 $("blocksY").addEventListener("input", onGridChange);

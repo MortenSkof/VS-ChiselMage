@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.7.0</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.8.0</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
 </header>
 
@@ -325,17 +325,15 @@
     <div id="paletteError" class="hint warn" style="display:none"></div>
     <div id="mcbcError" class="hint" style="display:none"></div>
 
-    <label class="switch" style="margin:0 0 4px">
-      <input type="checkbox" id="survivalOnly">
-      Survival-obtainable blocks only
-    </label>
-    <div class="hint" style="margin:-2px 0 8px">Creative-only blocks give much better saturated reds and blues, but a survival player has to place them manually. Tick this for survival builds.</div>
-
-    <label class="switch" style="margin:0 0 4px">
-      <input type="checkbox" id="mcbcEnabled">
-      More Creative Block Colors mod <span style="color:var(--dim)">(adds 219 colors)</span>
-    </label>
-    <div class="hint" style="margin:-2px 0 8px">Optional palette parsed from the <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener" style="color:var(--muted)">More Creative Block Colors</a> mod (creative-only, incl. 8 glowing colors). Only enable if the mod is installed client-side.</div>
+    <label class="fl" style="margin-top:2px">Palette preset</label>
+    <div class="preset-row" id="presetRow">
+      <button type="button" class="preset-btn" data-preset="survival" title="Vanilla blocks a survival player can obtain — no creative-only colors, no mod blocks">Survival</button>
+      <button type="button" class="preset-btn" data-preset="creative" title="All vanilla blocks, including the 80 creative-only colors">Creative</button>
+      <button type="button" class="preset-btn" data-preset="creative-mcbc" title="Everything: all vanilla blocks plus the More Creative Block Colors mod palette">Creative + MCBC</button>
+      <button type="button" class="preset-btn" data-preset="pop" title="Only the creative colors from vanilla + MCBC — the poppiest, most saturated palette">🎲 Pop</button>
+    </div>
+    <button type="button" class="preset-badge" id="presetRecommend" style="display:none" title="Apply the recommended preset"></button>
+    <div class="hint" id="presetHint" style="margin:-2px 0 8px"></div>
 
     <div class="palette-bar" id="paletteBar"></div>
     <div class="hint" id="paletteBarHint">0 materials — click blocks in the drawer, or drag them here · 16 per chiseled block</div>
@@ -383,12 +381,25 @@
   <section class="card wiz-step" data-step="5">
     <h2><span class="num">5</span> Preview &amp; export <span class="tag" id="previewTag">—</span></h2>
 
+    <div class="inspector-bar" id="inspectorBar" style="display:none">
+      <span class="insp-title">Inspector</span>
+      <span class="scope-toggle" role="group" aria-label="Highlight scope">
+        <button type="button" id="scopePicture" class="scope-btn active" title="Highlight every voxel of the material in the whole picture">Picture</button>
+        <button type="button" id="scopeBlock" class="scope-btn" title="Highlight the material only inside the hovered 16×16 block">This block</button>
+      </span>
+      <span class="insp-pinned" id="inspPinned"></span>
+      <span class="insp-spacer"></span>
+      <span class="hint" style="margin:0">Hover the preview to inspect a voxel · click a material in the lists to pin it</span>
+      <button type="button" class="ghost small" id="inspClear" title="Clear highlight (Esc)">✕ clear</button>
+    </div>
     <div class="preview-shell">
       <div class="stage-preview" id="stagePreview" style="display:none">
         <canvas id="preview" width="32" height="16"></canvas>
         <canvas id="originalOverlay" width="32" height="16"></canvas>
         <canvas id="gridOverlay" width="32" height="16"></canvas>
         <canvas id="voxelOverlay" width="32" height="16"></canvas>
+        <canvas id="highlightOverlay" width="32" height="16"></canvas>
+        <div class="voxel-tip" id="voxelTip" style="display:none"></div>
       </div>
       <div class="editor-empty" id="previewEmpty" style="width:100%">
         <div class="big">🧱</div>

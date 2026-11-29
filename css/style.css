@@ -347,3 +347,59 @@
 
   .footer-note { max-width: 920px; margin: 0 auto; padding: 0 16px 30px; color: var(--dim); font-size: .74rem; }
   .footer-note a { color: var(--muted); }
+
+  /* ---------- v2.8 palette presets ---------- */
+  .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .preset-btn {
+    padding: 6px 13px; font-size: .8rem; border-radius: 999px; cursor: pointer; user-select: none;
+    background: var(--card2); border: 1.5px solid var(--border2); color: var(--muted); font-weight: 500;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .preset-btn:hover { color: var(--text); border-color: var(--accent); }
+  .preset-btn.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+  .preset-badge {
+    margin-top: 8px; padding: 4px 11px; font-size: .74rem; border-radius: 999px; cursor: pointer;
+    background: var(--good-soft); border: 1px solid var(--good); color: var(--good);
+  }
+  .preset-badge:hover { color: var(--text); }
+
+  /* ---------- v2.8 hover inspector ---------- */
+  #highlightOverlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+  .inspector-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-top: 10px; padding: 7px 11px;
+    background: var(--card2); border: 1px solid var(--border2); border-radius: 10px;
+  }
+  .insp-title { font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--dim); }
+  .scope-toggle { display: inline-flex; border: 1px solid var(--border2); border-radius: 8px; overflow: hidden; }
+  .scope-btn {
+    padding: 4px 11px; font-size: .76rem; border: none; cursor: pointer;
+    background: var(--card2); color: var(--muted);
+  }
+  .scope-btn + .scope-btn { border-left: 1px solid var(--border2); }
+  .scope-btn.active { background: var(--accent-soft); color: var(--text); }
+  .insp-pinned { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--text); }
+  .insp-pinned:empty { display: none; }
+  .insp-pinned i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid #0007; display: inline-block; }
+  .insp-spacer { flex: 1; }
+  .voxel-tip {
+    position: absolute; z-index: 30; pointer-events: none;
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    max-width: 260px; padding: 6px 10px; line-height: 1.35;
+    background: var(--card3); border: 1px solid var(--border2); border-radius: 8px;
+    box-shadow: 0 6px 22px #000b; font-size: .76rem; color: var(--text);
+  }
+  .voxel-tip .tip-swatch { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #0009; background: var(--c); flex-shrink: 0; }
+  .voxel-tip .tip-sub { color: var(--muted); font-size: .7rem; }
+  .voxel-tip .tip-badge {
+    font-size: .62rem; padding: 1px 6px; border-radius: 999px;
+    border: 1px solid var(--border2); color: var(--muted);
+  }
+  .voxel-tip .tip-badge.survival { border-color: var(--good); color: var(--good); }
+  .voxel-tip .tip-badge.creative { border-color: var(--warn); color: var(--warn); }
+
+  /* pinned-highlight marks on the material lists */
+  .palette-chip.hl-active { border-color: var(--good); box-shadow: 0 0 0 2px var(--good-soft); }
+  .stat-card-material { cursor: pointer; border-radius: 6px; padding: 1px 5px 1px 0; transition: background .12s; }
+  .stat-card-material:hover { background: var(--accent-soft); }
+  .stat-card-material.hl-active { background: var(--good-soft); outline: 1px solid var(--good); }

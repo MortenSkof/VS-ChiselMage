@@ -407,5 +407,63 @@ function quantise(voxRgb, cov, palette, idxs, opts){
   }
   return {pick, rgb:out, mask};
 }
-return { rgbToOklab, hexToRgb, detectBackground, buildAlpha, resampleCells, selectPalette, quantise, detectNativeScale, decimate };
+/* ---------------- palette presets (v2.8) ----------------
+   A preset is a view over the loaded block palettes: which mod palettes are
+   in, and whether creative-only categories are allowed. Pure so Node tests
+   can pin all four universes. */
+function presetUniverse(spec, base, creativeCats) {
+  const isCreative = b => creativeCats.indexOf(b.category) !== -1;
+  if (spec.mode === "no-creative") return base.filter(b => !isCreative(b));
+  if (spec.mode === "only-creative") return base.filter(isCreative);
+  return base.slice();
+}
+
+/* Which preset fits an image best? centroids = dominant image colours
+   ([r,g,b]), universes = {presetName: [[r,g,b] block colours]}. Coverage is
+   the mean Oklab distance from each centroid to its nearest block colour;
+   the recommendation is the most restrictive preset within eps of the best
+   coverage — a wider palette is only recommended when it is actually needed.
+   Survival is a game-mode constraint the user makes, but when it covers the
+   image as well as anything else it is the right default. */
+function recommendPreset(centroids, universes) {
+  const order = ["survival", "pop", "creative", "creative-mcbc"];
+  const d = {};
+  for (const k of order) {
+    const lab = (universes[k] || []).map(c => rgbToOklab(c[0], c[1], c[2]));
+    let sum = 0;
+    for (const c of centroids) {
+      const p = rgbToOklab(c[0], c[1], c[2]);
+      let best = Infinity;
+      for (const q of lab) {
+        const dd = (p[0]-q[0]) ** 2 + (p[1]-q[1]) ** 2 + (p[2]-q[2]) ** 2;
+        if (dd < best) best = dd;
+      }
+      sum += Math.sqrt(best);
+    }
+    d[k] = centroids.length ? sum / centroids.length : 0;
+  }
+  const best = Math.min(...order.map(k => d[k]));
+  const eps = 0.015;   // Oklab units — below a just-noticeable difference
+                       // (Oklab L is 0..1, so the whole gamut spans ~0.3)
+  for (const k of order) if (d[k] <= best + eps) return k;
+  return "creative-mcbc";
+}
+
+/* ---------------- voxel highlight (v2.8 inspector) ----------------
+   1 = voxel shows the inspected material. idx 255 is the empty/backdrop
+   material. block = {x0,y0,x1,y1} voxel bounds limits the mask to one
+   chiseled block; null = the whole picture. */
+function highlightMask(tw, th, data, idx, block) {
+  const m = new Uint8Array(tw * th);
+  const x0 = block ? block.x0 : 0, y0 = block ? block.y0 : 0;
+  const x1 = block ? block.x1 : tw - 1, y1 = block ? block.y1 : th - 1;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const s = y * tw + x;
+      if (data[s] === idx) m[s] = 1;
+    }
+  return m;
+}
+
+return { rgbToOklab, hexToRgb, detectBackground, buildAlpha, resampleCells, selectPalette, quantise, detectNativeScale, decimate, presetUniverse, recommendPreset, highlightMask };
 })();
