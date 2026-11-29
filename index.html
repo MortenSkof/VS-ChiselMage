@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.6.1</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.7.0</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
 </header>
 
@@ -32,6 +32,11 @@
         <span class="icon">🔤</span>
         <span class="ttl">Text</span>
         <span class="dsc">Type text in any font — rendered and chiseled into blocks</span>
+      </div>
+      <div class="choice" id="choiceEyesore">
+        <span class="icon">🎲</span>
+        <span class="ttl">Eye sore</span>
+        <span class="dsc">Random repeating pattern — tune how ugly, reroll until it hurts</span>
       </div>
     </div>
 
@@ -108,6 +113,42 @@
         <div style="width:130px"><label class="fl">Outline colour</label><input type="color" id="textOutlineColor" value="#110a19"></div>
       </div>
       <div class="hint">Text is fitted to the block grid and rasterised straight into voxels, one voxel per pixel — no resampling, so stems stay sharp. A 1-voxel outline in a contrasting material is what makes chiselled lettering readable in game. Use a larger grid (4×2 or more) for long words.</div>
+    </div>
+
+    <div id="eyesoreControls" style="display:none">
+      <div class="sliderline">
+        <span class="lab">Eyesore level</span>
+        <input type="range" id="eyesoreSlider" min="0" max="100" value="40">
+        <span class="val"><span id="eyesoreSliderVal">40</span> · <b id="eyesoreLevelWord">quirky</b></span>
+      </div>
+      <div class="hint" style="margin-top:4px">One knob, three effects: how much the colours clash, how much their brightness fights, and how many materials the pattern uses (2 → 16 — the VS per-block cap).</div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label class="fl">Pattern style</label>
+          <select id="eyesoreStyle">
+            <option value="noise" selected>Noise blobs</option>
+            <option value="checker">Checker</option>
+            <option value="stripes">Stripes</option>
+            <option value="camo">Camo</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Symmetry</label>
+          <select id="eyesoreSymmetry">
+            <option value="none" selected>None — seamless wrap</option>
+            <option value="x">Mirror X</option>
+            <option value="y">Mirror Y</option>
+            <option value="xy">Mirror X + Y</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="fl">Seed</label><input type="number" id="eyesoreSeed" min="0" max="4294967295"></div>
+        <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="eyesoreReroll">🎲 Reroll</button></div>
+      </div>
+      <div class="hint" style="margin-top:8px">Tile size = the block grid (step 2): the pattern is generated exactly at that grid, whole blocks, so it repeats pixel-perfect in game. Mirror modes are symmetric by construction and still wrap cleanly at the tile edge.</div>
+      <div class="eyesore-preview-wrap">
+        <canvas id="eyesorePreview" width="64" height="32"></canvas>
+        <span class="hint" style="margin:0">live 2×2 tiled repeat — check the seam here</span>
+      </div>
     </div>
 
     <div class="wiz-nav">
@@ -361,11 +402,12 @@
       </div>
       <label class="switch"><input type="checkbox" id="showGrid" checked> Block grid</label>
       <label class="switch"><input type="checkbox" id="showVoxelGrid"> Voxel cells</label>
+      <label class="switch" title="Show the tile repeated 3×3 to verify the seam — preview only, the export stays a single tile"><input type="checkbox" id="tileRepeat"> Tiled repeat (3×3)</label>
     </div>
     <div class="preview-legend" aria-label="Preview legend">
       <span><i class="legend-block"></i> block boundary</span>
       <span><i class="legend-voxel"></i> voxel cell</span>
-      <span class="legend-note">Empty voxels are transparent — the checkerboard is preview only. Guides and the original overlay never reach the downloaded PNG.</span>
+      <span class="legend-note">Empty voxels are transparent — the checkerboard is preview only. Guides and the original overlay never reach the downloaded PNG, and the tiled-repeat view is preview only: the export is always a single tile.</span>
     </div>
 
     <div class="stats-cards-wrap">
@@ -402,6 +444,7 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/eyesore.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

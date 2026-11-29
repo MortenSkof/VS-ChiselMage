@@ -16,6 +16,7 @@ function maxMaterials() {
 
 let img = null;                 // Image when image-mode
 let usingText = false;          // text mode?
+let usingEyesore = false;       // eyesore pattern mode (v2.7)
 let result = null;
 let gamePalette = [];
 let mcbcPalette = [];           // optional More Creative Block Colors mod blocks
@@ -444,24 +445,30 @@ function hasSource() { return srcCanvas.width > 0; }
    ========================================================= */
 function showTab(which) {
   usingText = which === "text";
-  if (which === "text" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
-  if (which === "image" && lastSourceMode === "text" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
+  usingEyesore = which === "eyesore";
+  if (which !== "image" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
+  if (which === "image" && lastSourceMode !== "image" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
     activePalette = imagePaletteSnapshot.slice();
     renderPaletteBar(); renderPaletteGrid();
   }
   lastSourceMode = which;
-  $("choiceImage").classList.toggle("active", !usingText);
+  if (usingEyesore && !$("eyesoreSeed").value) $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
+  $("choiceImage").classList.toggle("active", which === "image");
   $("choiceText").classList.toggle("active", usingText);
-  $("imageControls").style.display = usingText ? "none" : "block";
+  $("choiceEyesore").classList.toggle("active", usingEyesore);
+  $("imageControls").style.display = which === "image" ? "block" : "none";
   $("textControls").style.display = usingText ? "block" : "none";
-  $("cropStepTitle").textContent = usingText ? "Text preview" : "Crop your image";
+  $("eyesoreControls").style.display = usingEyesore ? "block" : "none";
+  $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : "Crop your image";
   renderSource();
   refreshSuggestions();
   ensureTextMaterials();
+  ensureEyesoreMaterials();
   process();
 }
 $("choiceImage").onclick = () => showTab("image");
 $("choiceText").onclick = () => showTab("text");
+$("choiceEyesore").onclick = () => showTab("eyesore");
 
 function activeFontFamily() {
   const v = $("fontSelect").value;
@@ -617,6 +624,81 @@ function ensureTextMaterials() {
   return added;
 }
 
+/* ---------------------------------------------------------
+   EYESORE PATTERN MODE
+   A random repeating tile generated straight at the grid's own
+   resolution (1 px = 1 voxel), using the active palette's exact
+   block colours. The EYESORE module (js/eyesore.js) is pure and
+   headless-tested; everything here is UI wiring around it.
+
+   Palette semantics are identical to image mode: the generator
+   fills the active palette while it is a machine suggestion
+   (paletteAuto), a hand-edited palette is respected until the
+   next regeneration (slider, style, symmetry, seed, reroll).
+   --------------------------------------------------------- */
+function readEyesoreSpec() {
+  return {
+    slider: +$("eyesoreSlider").value || 0,
+    style: $("eyesoreStyle").value || "noise",
+    symmetry: $("eyesoreSymmetry").value || "none",
+    seed: (+$("eyesoreSeed").value || 0) >>> 0,
+  };
+}
+
+function eyesoreWord(v) {
+  return v <= 20 ? "tasteful" : v <= 45 ? "quirky" : v <= 70 ? "loud" : "cursed";
+}
+
+/* Fill the active palette with the pattern's material picks. Only while the
+   palette is machine-owned; regeneration re-fills (and re-owns) it. */
+function ensureEyesoreMaterials() {
+  if (!usingEyesore || !gamePalette.length) return;
+  if (!paletteAuto && activePalette.length) return;
+  const spec = readEyesoreSpec();
+  const pool = usablePalette();
+  if (!pool.length) return;
+  const want = EYESORE.materialCount(spec.slider / 100);
+  // A separate PRNG stream (seed XOR) so changing style or symmetry never
+  // reshuffles the colours.
+  const rng = EYESORE.mulberry32((spec.seed ^ 0x9e3779b9) >>> 0);
+  const picked = EYESORE.pickMaterials(pool, rng, spec.slider / 100, want);
+  activePalette = picked.map(b => ({...b, custom: false, matchScore: undefined}));
+  paletteAuto = true;
+  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+}
+
+function onEyesoreParamChange() {
+  const v = +$("eyesoreSlider").value || 0;
+  $("eyesoreSliderVal").textContent = String(v);
+  $("eyesoreLevelWord").textContent = eyesoreWord(v);
+  if (!usingEyesore) return;
+  ensureEyesoreMaterials();
+  renderSource();
+  process();
+}
+$("eyesoreSlider").addEventListener("input", onEyesoreParamChange);
+["eyesoreStyle", "eyesoreSymmetry"].forEach(id => $(id).addEventListener("change", onEyesoreParamChange));
+$("eyesoreSeed").addEventListener("change", onEyesoreParamChange);
+$("eyesoreReroll").onclick = () => {
+  $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
+  onEyesoreParamChange();
+};
+
+/* Step-1 live preview: the tile drawn 2×2 so the seam is visible while the
+   slider is still being dragged. */
+function drawEyesoreStepPreview(idx, tw, th, colors) {
+  const c = $("eyesorePreview");
+  c.width = tw * 2; c.height = th * 2;
+  const g = c.getContext("2d");
+  const im = g.createImageData(tw * 2, th * 2);
+  for (let y = 0; y < th * 2; y++) for (let x = 0; x < tw * 2; x++) {
+    const col = colors[idx[(y % th) * tw + (x % tw)]];
+    const d = (y * tw * 2 + x) * 4;
+    im.data[d] = col[0]; im.data[d + 1] = col[1]; im.data[d + 2] = col[2]; im.data[d + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+}
+
 function renderSource() {
   if (!usingText && img) {
     srcCanvas.width = img.naturalWidth; srcCanvas.height = img.naturalHeight;
@@ -634,6 +716,22 @@ function renderSource() {
     srcCtx.textBaseline = "middle";
     srcCtx.fillStyle = $("textColor").value;
     srcCtx.fillText(text, 10, srcCanvas.height / 2);
+  } else if (usingEyesore) {
+    // The pattern lives exactly on the block grid: tw×th source pixels.
+    const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
+    const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+    const tw = bx * VOX, th = by * VOX;
+    srcCanvas.width = tw; srcCanvas.height = th;
+    const colors = activePalette.map(p => hexToRgb(p.color));
+    if (colors.length) {
+      const idx = EYESORE.renderPattern(readEyesoreSpec(), tw, th, colors);
+      const im = srcCtx.createImageData(tw, th);
+      for (let i = 0; i < tw * th; i++) {
+        const c = colors[idx[i]];
+        im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255;
+      }
+      srcCtx.putImageData(im, 0, 0);
+    }
   } else {
     srcCanvas.width = 0; srcCanvas.height = 0;
   }
@@ -647,11 +745,11 @@ function renderSource() {
   const has = hasSource();
   $("stage").style.display = has ? "inline-block" : "none";
   $("editorEmpty").style.display = has ? "none" : "flex";
-  const cropUi = has && !usingText;
+  const cropUi = has && !usingText && !usingEyesore;
   $("cropToolbar").style.display = cropUi ? "grid" : "none";
   $("cropActions").style.display = cropUi ? "flex" : "none";
   $("editorKeys").style.display = cropUi ? "block" : "none";
-  $("textCropNote").style.display = (has && usingText) ? "block" : "none";
+  $("textCropNote").style.display = (has && (usingText || usingEyesore)) ? "block" : "none";
 
   if (has) {
     const ec = $("editCanvas");
@@ -1225,7 +1323,22 @@ function process() {
   const method = $("sampleMode").value;
 
   let rgb, cov;
-  if (!usingText) {
+  if (usingEyesore) {
+    // The pattern is generated straight at the grid's own resolution with the
+    // active palette's exact colours — nothing to crop, fit or resample, and
+    // quantisation maps every pixel back to the exact block it came from.
+    const colors = activePalette.map(p => hexToRgb(p.color));
+    const ei = EYESORE.renderPattern(readEyesoreSpec(), tw, th, colors);
+    rgb = new Float32Array(tw * th * 3);
+    cov = new Float32Array(tw * th).fill(1);
+    for (let i = 0; i < tw * th; i++) {
+      const c = colors[ei[i]];
+      rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2];
+    }
+    $("bgTolVal").textContent = "pattern";
+    $("detectedScale").textContent = "generated 1:1";
+    drawEyesoreStepPreview(ei, tw, th, colors);
+  } else if (!usingText) {
   // ---- 1. source rect (crop, then fit)
   let base = { x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h) };
   const fr = fitRect(base, tw, th, fit);
@@ -1325,26 +1438,31 @@ function process() {
   // ---- 6b. enforce the per-block VS multimaterial limit
   const cappedBlocks = capBlockMaterials(out, tw, bx, by);
 
-  // ---- 7. preview
+  // ---- 7. preview — optionally repeated 3×3 so the seam can be checked.
+  //      Preview only: the exported PNG and JSON always stay a single tile.
+  const tileRepeat = $("tileRepeat").checked;
+  const pw = tileRepeat ? tw * 3 : tw, ph = tileRepeat ? th * 3 : th;
   const pv = $("preview");
-  pv.width = tw; pv.height = th;
+  pv.width = pw; pv.height = ph;
   const pctx = pv.getContext("2d");
-  const imgData = pctx.createImageData(tw, th);
-  for (let i = 0; i < tw * th; i++) {
-    if (out[i] === 255) { imgData.data[i * 4 + 3] = 0; continue; }
-    const c = palRgb[out[i]] || [0, 0, 0];
-    imgData.data[i * 4] = c[0];
-    imgData.data[i * 4 + 1] = c[1];
-    imgData.data[i * 4 + 2] = c[2];
-    imgData.data[i * 4 + 3] = 255;
+  const imgData = pctx.createImageData(pw, ph);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const i = (y * pw + x) * 4;
+    const s = (y % th) * tw + (x % tw);
+    if (out[s] === 255) { imgData.data[i + 3] = 0; continue; }
+    const c = palRgb[out[s]] || [0, 0, 0];
+    imgData.data[i] = c[0];
+    imgData.data[i + 1] = c[1];
+    imgData.data[i + 2] = c[2];
+    imgData.data[i + 3] = 255;
   }
   pctx.putImageData(imgData, 0, 0);
 
   for (const c of [$("gridOverlay"), $("voxelOverlay"), $("originalOverlay")]) {
-    c.width = tw; c.height = th;
+    c.width = pw; c.height = ph;
   }
-  drawGrid(tw, th, bx, by);
-  drawVoxelGrid(tw, th, bx, by);
+  drawGrid(pw, ph, bx, by);
+  drawVoxelGrid(pw, ph, bx, by);
   drawOriginalOverlay();
   result = { w: tw, h: th, bx, by, data: out, cappedBlocks };
   sizePreview();
@@ -1375,9 +1493,11 @@ function drawGrid(tw, th, bx, by) {
   if (!$("showGrid").checked) return;
   g.strokeStyle = "rgba(120,170,255,0.9)";
   g.lineWidth = 0.8;
+  // Loop over the full pixel size (not bx/by): with the tiled-repeat preview
+  // the canvas is three tiles wide, and every block boundary is still drawn.
   g.beginPath();
-  for (let x = 0; x <= bx; x++) { g.moveTo(x*VOX + .5, 0); g.lineTo(x*VOX + .5, th); }
-  for (let y = 0; y <= by; y++) { g.moveTo(0, y*VOX + .5); g.lineTo(tw, y*VOX + .5); }
+  for (let x = 0; x <= tw / VOX; x++) { g.moveTo(x*VOX + .5, 0); g.lineTo(x*VOX + .5, th); }
+  for (let y = 0; y <= th / VOX; y++) { g.moveTo(0, y*VOX + .5); g.lineTo(tw, y*VOX + .5); }
   g.stroke();
 }
 
@@ -1397,7 +1517,7 @@ function drawVoxelGrid(tw, th, bx, by) {
 }
 
 function drawOriginalOverlay() {
-  if (usingText) return;   // the rasterised text is already the output
+  if (usingText || usingEyesore) return;   // the generated source is already the output
   const ov = $("originalOverlay");
   const tw = ov.width, th = ov.height;
   const octx = ov.getContext("2d");
@@ -1494,6 +1614,7 @@ $("mcbcEnabled").addEventListener("change", () => {
 $("nativeScale").addEventListener("change", () => { refreshSuggestions(); process(); });
 $("showGrid").addEventListener("change", () => process());
 $("showVoxelGrid").addEventListener("change", () => process());
+$("tileRepeat").addEventListener("change", () => process());
 
 function showStats(w, h, bx, by, data, cappedBlocks) {
   const capped = new Map((cappedBlocks || []).map(c => [`${c.x},${c.y}`, c.from]));
@@ -1584,8 +1705,20 @@ function download(name, blob) {
 
 $("exportPng").onclick = () => {
   if (!result) return showToast("Nothing to export yet", true);
-  const pv = $("preview");
-  pv.toBlob(b => download(`chiselmage_${result.bx}x${result.by}blocks_${pv.width}x${pv.height}.png`, b), "image/png");
+  // Always a single tile, even with the 3×3 tiled-repeat preview on —
+  // ChiselGraph wants the repeating unit, not a tiling of it.
+  const c = document.createElement("canvas");
+  c.width = result.w; c.height = result.h;
+  const g = c.getContext("2d");
+  const im = g.createImageData(result.w, result.h);
+  for (let i = 0; i < result.data.length; i++) {
+    const idx = result.data[i];
+    if (idx === 255) continue;
+    const col = palRgb[idx] || [0, 0, 0];
+    im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  c.toBlob(b => download(`chiselmage_${result.bx}x${result.by}blocks_${c.width}x${c.height}.png`, b), "image/png");
 };
 
 $("exportJson").onclick = () => {
@@ -1608,7 +1741,7 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.6.1",
+    version: "2.7.0",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: $("survivalOnly").checked,
@@ -1620,12 +1753,15 @@ $("exportJson").onclick = () => {
     edgeCutoffPct: +$("alphaThresh").value,
     backdrop: $("bgMode").value,
     autoTrim: $("autoTrim").checked,
-    source: usingText ? "text" : "image",
+    source: usingText ? "text" : usingEyesore ? "eyesore" : "image",
     text: usingText ? {
       value: $("textInput").value, font: activeFontFamily(), weight: $("textWeight").value,
       align: $("textAlign").value, color: $("textColor").value,
       outline: $("textOutline").value, outlineColor: $("textOutlineColor").value
     } : null,
+    // The full generator spec: any exported eye sore tile can be regenerated
+    // exactly by re-entering seed + level + style + symmetry.
+    eyesore: usingEyesore ? { ...readEyesoreSpec() } : null,
     survivalOnly: $("survivalOnly").checked,
     palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
     blockMaterials,
@@ -1657,6 +1793,11 @@ function resetAllState() {
   $("bgMode").value = "remove"; $("autoTrim").checked = true;
   $("nativeScale").value = "auto"; $("detectedScale").textContent = "—";
   $("showGrid").checked = true; $("showVoxelGrid").checked = false;
+  $("tileRepeat").checked = false;
+  $("eyesoreSlider").value = 40; $("eyesoreSliderVal").textContent = "40";
+  $("eyesoreLevelWord").textContent = eyesoreWord(40);
+  $("eyesoreStyle").value = "noise"; $("eyesoreSymmetry").value = "none";
+  $("eyesoreSeed").value = "";
   $("overlayOpacity").value = 0;
   $("survivalOnly").checked = false; $("mcbcEnabled").checked = false;
   img = null; result = null;
@@ -1708,6 +1849,14 @@ function onGridChange() {
    over the widened/narrowed pool and replaces the active palette wholesale.
    A hand-built palette is never touched here. */
 function reapplyAutoSuggestions() {
+  // In eyesore mode a machine-owned palette is re-picked by the generator
+  // itself (harmony-ranked), not by the image-suggestion pipeline.
+  if (usingEyesore && paletteAuto) {
+    ensureEyesoreMaterials();
+    renderSource();
+    process();
+    return;
+  }
   refreshSuggestions();
   if (paletteAuto && suggestedPalette.length) {
     activePalette = suggestedPalette.slice(0, maxMaterials())
