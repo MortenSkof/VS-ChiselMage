@@ -1629,10 +1629,33 @@ function sizePreview() {
   const maxH = Math.max(240, window.innerHeight * 0.62);
   let w = avail > 0 ? Math.min(avail, maxH * aspect) : 480; // fallback when not yet laid out
   w = Math.max(w, Math.min(360, avail || 480));   // never smaller than 360px if there is room
-  pv.style.width = Math.round(w) + "px";
+  // zoom multiplies the fitted base size; the shell scrolls when it overflows
+  pv.style.width = Math.round(w * ZOOM_STEPS[zoomIdx]) + "px";
   pv.style.height = "auto";
 }
 window.addEventListener("resize", () => sizePreview());
+
+/* ---------- v2.9 preview zoom ----------
+   Discrete steps on the fitted base size: individual voxels get hard to
+   click on big grids (a 128×128 preview fits at ~4px per voxel). Ctrl+wheel
+   and the +/- buttons step through ZOOM_STEPS; the shell scrolls the
+   overflow. Voxel mapping is zoom-independent — it divides by the on-screen
+   rect, which already includes the zoom. */
+const ZOOM_STEPS = [1, 2, 3, 4, 6, 8];
+let zoomIdx = 0;
+function setZoomIdx(i) {
+  zoomIdx = Math.max(0, Math.min(ZOOM_STEPS.length - 1, i));
+  $("zoomLevelVal").textContent = ZOOM_STEPS[zoomIdx] + "×";
+  sizePreview();
+}
+$("zoomIn").onclick = () => setZoomIdx(zoomIdx + 1);
+$("zoomOut").onclick = () => setZoomIdx(zoomIdx - 1);
+$("zoomReset").onclick = () => setZoomIdx(0);
+$("previewShellHost").addEventListener("wheel", e => {
+  if (!e.ctrlKey || !result) return;
+  e.preventDefault();   // stop the page/browser zoom
+  setZoomIdx(zoomIdx + (e.deltaY < 0 ? 1 : -1));
+}, { passive: false });
 
 function drawGrid(tw, th, bx, by) {
   const go = $("gridOverlay");
@@ -1937,6 +1960,7 @@ function hideTip() { $("voxelTip").style.display = "none"; }
 
 function renderPinUI() {
   const el = $("inspPinned");
+  $("previewClear").style.display = (highlight && highlight.pinned) ? "flex" : "none";
   if (!highlight || !highlight.pinned) { el.innerHTML = ""; return; }
   const idx = highlightIdx();
   if (idx === 255) {
@@ -2024,18 +2048,17 @@ previewCanvas.addEventListener("mouseleave", () => {
     syncListHl();
   }
 });
-// desktop click-away clears a pin; on touch, tapping the same voxel again clears
-previewCanvas.addEventListener("click", () => {
-  if (highlight && highlight.pinned) clearHighlight();
-});
-previewCanvas.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "touch") return;
+// click a voxel: pin its material color (same material again unpins) —
+// mouse clicks and touch taps both land here; hover stays transient
+previewCanvas.addEventListener("click", e => {
   const v = voxelFromEvent(e);
   if (!v) return;
   const idx = result.data[v.vy * result.w + v.vx];
   const code = idx === 255 ? "__empty" : activePalette[idx]?.code;
-  if (highlight && !highlight.pinned && highlight.code === code) { clearHighlight(); return; }
-  inspectAt(e, v);
+  if (code === undefined) return;
+  const b = blockOfVoxel(v);
+  togglePin(code, inspScope, inspScope === "block" ? b : null);
+  showTip(e, v, idx);
 });
 
 function setInspScope(s) {
@@ -2053,6 +2076,7 @@ function setInspScope(s) {
 $("scopePicture").onclick = () => setInspScope("picture");
 $("scopeBlock").onclick = () => setInspScope("block");
 $("inspClear").onclick = () => clearHighlight();
+$("previewClear").onclick = () => clearHighlight();
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   const t = e.target;
@@ -2108,7 +2132,7 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.8.0",
+    version: "2.9.0",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: currentPreset === "survival",
@@ -2171,6 +2195,7 @@ function resetAllState() {
   try { localStorage.removeItem(PRESET_STORAGE_KEY); } catch {}
   renderPresetUI();
   $("presetRecommend").style.display = "none";
+  zoomIdx = 0; $("zoomLevelVal").textContent = "1×";
   img = null; result = null;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
   showTab("image");

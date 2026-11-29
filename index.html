@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.8.0</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.9.0</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
 </header>
 
@@ -389,10 +389,10 @@
       </span>
       <span class="insp-pinned" id="inspPinned"></span>
       <span class="insp-spacer"></span>
-      <span class="hint" style="margin:0">Hover the preview to inspect a voxel · click a material in the lists to pin it</span>
+      <span class="hint" style="margin:0">Hover to inspect · click a voxel or material to pin its color · Esc clears</span>
       <button type="button" class="ghost small" id="inspClear" title="Clear highlight (Esc)">✕ clear</button>
     </div>
-    <div class="preview-shell">
+    <div class="preview-shell" id="previewShellHost">
       <div class="stage-preview" id="stagePreview" style="display:none">
         <canvas id="preview" width="32" height="16"></canvas>
         <canvas id="originalOverlay" width="32" height="16"></canvas>
@@ -400,6 +400,7 @@
         <canvas id="voxelOverlay" width="32" height="16"></canvas>
         <canvas id="highlightOverlay" width="32" height="16"></canvas>
         <div class="voxel-tip" id="voxelTip" style="display:none"></div>
+        <button type="button" class="preview-clear" id="previewClear" title="Clear the highlighted color (Esc)" style="display:none">✕</button>
       </div>
       <div class="editor-empty" id="previewEmpty" style="width:100%">
         <div class="big">🧱</div>
@@ -411,6 +412,12 @@
         <input type="range" id="overlayOpacity" min="0" max="100" value="0">
         <span>Original <b id="overlayOpacityVal">0%</b></span>
       </div>
+      <span class="zoom-ctl" id="zoomCtl" title="Zoom the preview — hold Ctrl and wheel-zoom works too">
+        <button type="button" id="zoomOut" title="Zoom out">−</button>
+        <span id="zoomLevelVal">1×</span>
+        <button type="button" id="zoomIn" title="Zoom in">+</button>
+        <button type="button" id="zoomReset" title="Back to fit">⟲</button>
+      </span>
       <label class="switch"><input type="checkbox" id="showGrid" checked> Block grid</label>
       <label class="switch"><input type="checkbox" id="showVoxelGrid"> Voxel cells</label>
       <label class="switch" title="Show the tile repeated 3×3 to verify the seam — preview only, the export stays a single tile"><input type="checkbox" id="tileRepeat"> Tiled repeat (3×3)</label>

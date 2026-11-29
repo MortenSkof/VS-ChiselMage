@@ -202,15 +202,19 @@
   /* ---------- Preview ---------- */
   .preview-shell {
     position: relative; border: 1px solid var(--border2); border-radius: 11px;
+    overflow: auto;
     /* Mid-grey on purpose: against near-black, dark blocks (Obsidian, Basalt)
        were indistinguishable from empty voxels, so outlines and dark materials
        looked like they had not been applied at all. */
     background: repeating-conic-gradient(#343943 0 25%, #2b2f38 0 50%) 0 0/18px 18px;
-    padding: 14px; display: flex; justify-content: center;
+    padding: 14px; display: flex;
+    max-height: 70vh;
   }
-  .stage-preview { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+  /* margin:auto (not flex centering) so a zoomed preview scrolls instead of
+     clipping on the left edge — justify-content:center + overflow clips. */
+  .stage-preview { position: relative; margin: auto; line-height: 0; }
   canvas#preview {
-    display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto;
+    display: block;
     image-rendering: pixelated; border-radius: 3px;
   }
   canvas#gridOverlay, canvas#voxelOverlay, canvas#originalOverlay {
@@ -403,3 +407,23 @@
   .stat-card-material { cursor: pointer; border-radius: 6px; padding: 1px 5px 1px 0; transition: background .12s; }
   .stat-card-material:hover { background: var(--accent-soft); }
   .stat-card-material.hl-active { background: var(--good-soft); outline: 1px solid var(--good); }
+
+  /* ---------- v2.9 zoom + in-preview clear ---------- */
+  .zoom-ctl {
+    display: inline-flex; align-items: center; gap: 2px;
+    border: 1px solid var(--border2); border-radius: 8px; overflow: hidden;
+  }
+  .zoom-ctl button {
+    padding: 4px 10px; font-size: .8rem; border: none; cursor: pointer;
+    background: var(--card2); color: var(--muted); line-height: 1;
+  }
+  .zoom-ctl button:hover { color: var(--text); background: var(--accent-soft); }
+  .zoom-ctl span { font-size: .74rem; color: var(--text); min-width: 34px; text-align: center; font-family: ui-monospace, monospace; }
+  .preview-clear {
+    position: absolute; top: 8px; right: 8px; z-index: 40;
+    width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+    background: var(--card3); border: 1px solid var(--bad); color: var(--bad);
+    font-size: .8rem; line-height: 1; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px #000a;
+  }
+  .preview-clear:hover { background: var(--bad); color: var(--text); }
