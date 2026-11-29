@@ -917,6 +917,7 @@ $("addCustom").onclick = () => {
   if (!name) return showToast("Enter a name", true);
   if (activePalette.length >= maxMaterials()) return showToast(`Max ${maxMaterials()} materials for this grid (16 per block)`, true);
   activePalette.push({name, code: `custom-${Date.now()}`, color, category: "Custom", custom: true});
+  paletteAuto = false;   // a custom block makes the palette hand-curated
   $("customName").value = "";
   renderPaletteBar();
   process();
@@ -1443,11 +1444,11 @@ $("ditherStrength").addEventListener("input", () => {
 });
 $("alphaThresh").addEventListener("input", () => {
   $("alphaThreshVal").textContent = `${$("alphaThresh").value}%`;
-  scheduleProcess();
+  scheduleProcess(); scheduleSuggestions();
 });
-$("bgTol").addEventListener("input", () => scheduleProcess());
-$("sampleMode").addEventListener("change", () => process());
-$("autoTrim").addEventListener("change", () => process());
+$("bgTol").addEventListener("input", () => { scheduleProcess(); scheduleSuggestions(); });
+$("sampleMode").addEventListener("change", () => { process(); scheduleSuggestions(); });
+$("autoTrim").addEventListener("change", () => { process(); scheduleSuggestions(); });
 ["textInput", "textColor", "textWeight", "textAlign", "textOutline", "textOutlineColor", "fontSelect", "customFont"]
   .forEach(id => {
     const el = $(id); if (!el) return;
@@ -1465,7 +1466,11 @@ $("clearPalette").onclick = () => {
 };
 const isCreativeBlock = b => CREATIVE_CATS.has(b.category);
 $("survivalOnly").addEventListener("change", () => {
-  if ($("survivalOnly").checked) {
+  // Hand-built palettes keep their blocks unless a toggle makes them
+  // unobtainable; machine suggestions are re-selected from the pool instead —
+  // pruning a machine palette distorts it, selecting from the narrowed pool
+  // gives the best survival-legal result.
+  if ($("survivalOnly").checked && !paletteAuto) {
     const before = activePalette.length;
     activePalette = activePalette.filter(b => !isCreativeBlock(b));
     const lost = before - activePalette.length;
@@ -1473,10 +1478,10 @@ $("survivalOnly").addEventListener("change", () => {
   }
   currentTab = "all";
   renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
-  refreshSuggestions(); process();
+  reapplyAutoSuggestions();
 });
 $("mcbcEnabled").addEventListener("change", () => {
-  if (!mcbcEnabled()) {
+  if (!mcbcEnabled() && !paletteAuto) {
     const before = activePalette.length;
     activePalette = activePalette.filter(b => !isCreativeBlock(b) || b.category === "Creative Colors");
     const lost = before - activePalette.length;
@@ -1484,7 +1489,7 @@ $("mcbcEnabled").addEventListener("change", () => {
   }
   currentTab = "all";
   renderTabs(); renderPaletteGrid(); renderPaletteBar(); updateDrawerCount();
-  refreshSuggestions(); process();
+  reapplyAutoSuggestions();
 });
 $("nativeScale").addEventListener("change", () => { refreshSuggestions(); process(); });
 $("showGrid").addEventListener("change", () => process());
@@ -1603,7 +1608,7 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.6.0",
+    version: "2.6.1",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: $("survivalOnly").checked,
@@ -1698,6 +1703,20 @@ function onGridChange() {
   process();
 }
 
+/* A machine-suggested palette (paletteAuto) must track the pool it is drawn
+   from: toggling the mod palette or the survival filter re-runs the selection
+   over the widened/narrowed pool and replaces the active palette wholesale.
+   A hand-built palette is never touched here. */
+function reapplyAutoSuggestions() {
+  refreshSuggestions();
+  if (paletteAuto && suggestedPalette.length) {
+    activePalette = suggestedPalette.slice(0, maxMaterials())
+      .map(s => ({...s, custom: false, matchScore: undefined}));
+    renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
+  }
+  process();
+}
+
 /* Suggestions are derived from the current crop + grid + sampling, so they are
    recomputed on every relevant change instead of once per upload. */
 function refreshSuggestions() {
@@ -1707,6 +1726,14 @@ function refreshSuggestions() {
   suggestedPalette = fresh;
   renderSuggestedPalette();
   renderPaletteGrid();
+}
+/* Sampling/fit/backdrop controls change what the suggestion sees; the
+   sliders fire dozens of events per second, so debounce like scheduleProcess. */
+let suggestQueued = false;
+function scheduleSuggestions() {
+  if (suggestQueued) return;
+  suggestQueued = true;
+  requestAnimationFrame(() => { suggestQueued = false; refreshSuggestions(); });
 }
 $("blocksX").addEventListener("input", onGridChange);
 $("blocksY").addEventListener("input", onGridChange);
@@ -1720,7 +1747,11 @@ function onTextParamChange() {
   if (usingText) { img = null; renderSource(); }
   process();
 }
-["fitMode", "bgMode", "dither", "colorspace"].forEach(id => $(id).addEventListener("change", () => {
+["fitMode", "bgMode"].forEach(id => $(id).addEventListener("change", () => {
+  scheduleSuggestions();
+  process();
+}));
+["dither", "colorspace"].forEach(id => $(id).addEventListener("change", () => {
   // Strength is meaningless without dithering — keep the row from confusing.
   $("ditherStrengthLine").style.display = $("dither").value === "none" ? "none" : "flex";
   process();
