@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const VOX = 16;
+const MAX_BLOCKS = 16;      // grid cap per axis, in chiseled blocks (16×16 blocks = 256×256 voxels)
 const MAX_MATERIALS = 16;   // VS multimaterial limit — per chiseled block face
 const SUGGEST_COUNT = 12;
 
@@ -9,8 +10,8 @@ const SUGGEST_COUNT = 12;
    picture is bx×by separate chiseled blocks, each holding its own materials.
    A 4-block picture can therefore use 4×16 = 64 materials. */
 function maxMaterials() {
-  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
-  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
   return bx * by * MAX_MATERIALS;
 }
 
@@ -76,8 +77,8 @@ const srcCtx = srcCanvas.getContext("2d", {willReadFrequently:true});
 function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 function gridRatio() {
-  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
-  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
   return (bx * VOX) / (by * VOX);
 }
 
@@ -850,8 +851,8 @@ function renderSource() {
     srcCtx.fillText(text, 10, srcCanvas.height / 2);
   } else if (usingEyesore) {
     // The pattern lives exactly on the block grid: tw×th source pixels.
-    const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
-    const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+    const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
+    const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
     const tw = bx * VOX, th = by * VOX;
     srcCanvas.width = tw; srcCanvas.height = th;
     const colors = activePalette.map(p => hexToRgb(p.color));
@@ -1172,8 +1173,8 @@ function generateSuggestedPalette() {
   // (mostly backdrop, with compression noise) is why suggestions used to
   // include several near-identical greys and almost no saturated colours.
   if (!hasSource() || !gamePalette.length) return [];
-  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
-  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
   const tw = bx * VOX, th = by * VOX;
 
   const fr = fitRect({x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h)}, tw, th, $("fitMode").value);
@@ -1455,8 +1456,8 @@ function process() {
   pal = palRgb.map(p => p.slice());
   renderSource();
 
-  const bx = Math.max(1, Math.min(8, +$("blocksX").value || 1));
-  const by = Math.max(1, Math.min(8, +$("blocksY").value || 1));
+  const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
+  const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
   const tw = bx * VOX, th = by * VOX;
   $("sizeInfo").textContent = `${tw}×${th}`;
   $("previewTag").textContent = `${bx}×${by} blocks = ${tw}×${th} px`;
@@ -2132,7 +2133,7 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.9.0",
+    version: "2.10.0",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: currentPreset === "survival",
@@ -2215,8 +2216,8 @@ $("suggestRatio").onclick = () => {
   if (!hasSource()) return showToast("Load an image first", true);
   const ar = crop.w / crop.h;
   let best = {bx: 2, by: 1, diff: Infinity};
-  for (let bx = 1; bx <= 8; bx++)
-    for (let by = 1; by <= 8; by++) {
+  for (let bx = 1; bx <= MAX_BLOCKS; bx++)
+    for (let by = 1; by <= MAX_BLOCKS; by++) {
       const diff = Math.abs(Math.log(ar / (bx / by)));
       if (diff < best.diff) best = {bx, by, diff};
     }
@@ -2225,7 +2226,7 @@ $("suggestRatio").onclick = () => {
   showToast(`Suggested ${best.bx}×${best.by} blocks (crop ratio ${ar.toFixed(2)})`);
 };
 
-const PRESETS = [[1,1],[2,1],[2,2],[3,2],[4,2],[4,4],[6,4],[8,8]];
+const PRESETS = [[1,1],[2,1],[2,2],[3,2],[4,2],[4,4],[6,4],[8,8],[16,8],[16,16]];
 $("gridPresets").innerHTML = PRESETS.map(([x, y]) =>
   `<button type="button" data-x="${x}" data-y="${y}">${x}×${y}</button>`).join("");
 $("gridPresets").querySelectorAll("button").forEach(btn => {
