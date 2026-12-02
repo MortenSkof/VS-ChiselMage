@@ -441,10 +441,22 @@
     <div class="export-row">
       <button type="button" id="exportPng">⬇ Download PNG</button>
       <button type="button" class="secondary" id="exportJson">⬇ Download JSON</button>
+      <button type="button" id="exportSchem">⬇ Download schematic</button>
       <button type="button" class="ghost" id="copyStats">📋 Copy Stats</button>
       <button type="button" class="ghost" id="resetAll">↺ Reset</button>
     </div>
-    <div class="hint">The PNG is the overlay image: load it in ChiselGraph as a construction-model reference. Blocks X·Y each contribute one 16×16 block face; transparent pixels stay invisible.</div>
+    <div class="export-opts">
+      <label for="schemDepth">Schematic depth</label>
+      <select id="schemDepth">
+        <option value="2" selected>2 voxels — relief (recommended)</option>
+        <option value="1">1 voxel — thin relief</option>
+        <option value="4">4 voxels</option>
+        <option value="8">8 voxels</option>
+        <option value="full">16 — solid block</option>
+      </select>
+      <span id="schemEffort" class="hint" style="margin:0"></span>
+    </div>
+    <div class="hint">The PNG is the overlay image: load it in ChiselGraph as a construction-model reference. Blocks X·Y each contribute one 16×16 block face; transparent pixels stay invisible. The schematic is the <b>finished build</b>: import it in-game with <code>/we import chiselmage-…</code> (WorldEdit privileges) and the chiselled blocks appear already made — no hand chiselling.</div>
 
     <div class="wiz-nav">
       <button type="button" class="secondary" data-nav="back">← Back</button>
@@ -462,6 +474,7 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/schematic.js"></script>
 <script src="js/eyesore.js"></script>
 <script src="js/app.js"></script>
 </body>

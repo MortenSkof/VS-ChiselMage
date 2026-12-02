@@ -1,115 +1,115 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "source": "Vintage Story 1.22+ assets (survival + creative)",
   "blocks": [
     {
       "name": "Andesite",
-      "code": "brick-andesite",
+      "code": "stonebricks-andesite",
       "color": "#666e74",
       "category": "Bricks",
       "texture": "stone/brick/andesite1.png"
     },
     {
       "name": "Basalt",
-      "code": "brick-basalt",
+      "code": "stonebricks-basalt",
       "color": "#2e2e2e",
       "category": "Bricks",
       "texture": "stone/brick/basalt1.png"
     },
     {
       "name": "Bauxite",
-      "code": "brick-bauxite",
+      "code": "stonebricks-bauxite",
       "color": "#a25c30",
       "category": "Bricks",
       "texture": "stone/brick/bauxite1.png"
     },
     {
       "name": "Chalk",
-      "code": "brick-chalk",
+      "code": "stonebricks-chalk",
       "color": "#a6a5a0",
       "category": "Bricks",
       "texture": "stone/brick/chalk1.png"
     },
     {
       "name": "Chert",
-      "code": "brick-chert",
+      "code": "stonebricks-chert",
       "color": "#624939",
       "category": "Bricks",
       "texture": "stone/brick/chert1.png"
     },
     {
       "name": "Claystone",
-      "code": "brick-claystone",
+      "code": "stonebricks-claystone",
       "color": "#846c4d",
       "category": "Bricks",
       "texture": "stone/brick/claystone1.png"
     },
     {
       "name": "Conglomerate",
-      "code": "brick-conglomerate",
+      "code": "stonebricks-conglomerate",
       "color": "#766b54",
       "category": "Bricks",
       "texture": "stone/brick/conglomerate1.png"
     },
     {
       "name": "Granite",
-      "code": "brick-granite",
+      "code": "stonebricks-granite",
       "color": "#807b70",
       "category": "Bricks",
       "texture": "stone/brick/granite1.png"
     },
     {
       "name": "Limestone",
-      "code": "brick-limestone",
+      "code": "stonebricks-limestone",
       "color": "#9f9781",
       "category": "Bricks",
       "texture": "stone/brick/limestone1.png"
     },
     {
       "name": "Peridotite",
-      "code": "brick-peridotite",
+      "code": "stonebricks-peridotite",
       "color": "#646143",
       "category": "Bricks",
       "texture": "stone/brick/peridotite1.png"
     },
     {
       "name": "Phyllite",
-      "code": "brick-phyllite",
+      "code": "stonebricks-phyllite",
       "color": "#716866",
       "category": "Bricks",
       "texture": "stone/brick/phyllite1.png"
     },
     {
       "name": "Sandstone",
-      "code": "brick-sandstone",
+      "code": "stonebricks-sandstone",
       "color": "#ab8b5d",
       "category": "Bricks",
       "texture": "stone/brick/sandstone1.png"
     },
     {
       "name": "Shale",
-      "code": "brick-shale",
+      "code": "stonebricks-shale",
       "color": "#454544",
       "category": "Bricks",
       "texture": "stone/brick/shale1.png"
     },
     {
       "name": "Slate",
-      "code": "brick-slate",
+      "code": "stonebricks-slate",
       "color": "#3d332e",
       "category": "Bricks",
       "texture": "stone/brick/slate1.png"
     },
     {
       "name": "Suevite",
-      "code": "brick-suevite",
+      "code": "stonebricks-suevite",
       "color": "#4f524d",
       "category": "Bricks",
       "texture": "stone/brick/suevite1.png"
     },
     {
       "name": "Travertine",
-      "code": "brick-travertine",
+      "code": "stonebricks-travertine",
       "color": "#bea98a",
       "category": "Bricks",
       "texture": "stone/brick/travertine1.png"
@@ -277,560 +277,560 @@
     },
     {
       "name": "Creative Color 0",
-      "code": "creative-col0",
+      "code": "creativeblock-0",
       "color": "#883838",
       "category": "Creative Colors",
       "texture": "creative/col0.png"
     },
     {
       "name": "Creative Color 1",
-      "code": "creative-col1",
+      "code": "creativeblock-1",
       "color": "#884638",
       "category": "Creative Colors",
       "texture": "creative/col1.png"
     },
     {
       "name": "Creative Color 10",
-      "code": "creative-col10",
+      "code": "creativeblock-10",
       "color": "#428838",
       "category": "Creative Colors",
       "texture": "creative/col10.png"
     },
     {
       "name": "Creative Color 11",
-      "code": "creative-col11",
+      "code": "creativeblock-11",
       "color": "#38883c",
       "category": "Creative Colors",
       "texture": "creative/col11.png"
     },
     {
       "name": "Creative Color 12",
-      "code": "creative-col12",
+      "code": "creativeblock-12",
       "color": "#38884c",
       "category": "Creative Colors",
       "texture": "creative/col12.png"
     },
     {
       "name": "Creative Color 13",
-      "code": "creative-col13",
+      "code": "creativeblock-13",
       "color": "#38885a",
       "category": "Creative Colors",
       "texture": "creative/col13.png"
     },
     {
       "name": "Creative Color 14",
-      "code": "creative-col14",
+      "code": "creativeblock-14",
       "color": "#38886a",
       "category": "Creative Colors",
       "texture": "creative/col14.png"
     },
     {
       "name": "Creative Color 15",
-      "code": "creative-col15",
+      "code": "creativeblock-15",
       "color": "#388878",
       "category": "Creative Colors",
       "texture": "creative/col15.png"
     },
     {
       "name": "Creative Color 16",
-      "code": "creative-col16",
+      "code": "creativeblock-16",
       "color": "#388888",
       "category": "Creative Colors",
       "texture": "creative/col16.png"
     },
     {
       "name": "Creative Color 17",
-      "code": "creative-col17",
+      "code": "creativeblock-17",
       "color": "#387888",
       "category": "Creative Colors",
       "texture": "creative/col17.png"
     },
     {
       "name": "Creative Color 18",
-      "code": "creative-col18",
+      "code": "creativeblock-18",
       "color": "#386a88",
       "category": "Creative Colors",
       "texture": "creative/col18.png"
     },
     {
       "name": "Creative Color 19",
-      "code": "creative-col19",
+      "code": "creativeblock-19",
       "color": "#385a88",
       "category": "Creative Colors",
       "texture": "creative/col19.png"
     },
     {
       "name": "Creative Color 2",
-      "code": "creative-col2",
+      "code": "creativeblock-2",
       "color": "#885638",
       "category": "Creative Colors",
       "texture": "creative/col2.png"
     },
     {
       "name": "Creative Color 20",
-      "code": "creative-col20",
+      "code": "creativeblock-20",
       "color": "#384c88",
       "category": "Creative Colors",
       "texture": "creative/col20.png"
     },
     {
       "name": "Creative Color 21",
-      "code": "creative-col21",
+      "code": "creativeblock-21",
       "color": "#383c88",
       "category": "Creative Colors",
       "texture": "creative/col21.png"
     },
     {
       "name": "Creative Color 22",
-      "code": "creative-col22",
+      "code": "creativeblock-22",
       "color": "#423888",
       "category": "Creative Colors",
       "texture": "creative/col22.png"
     },
     {
       "name": "Creative Color 23",
-      "code": "creative-col23",
+      "code": "creativeblock-23",
       "color": "#503888",
       "category": "Creative Colors",
       "texture": "creative/col23.png"
     },
     {
       "name": "Creative Color 24",
-      "code": "creative-col24",
+      "code": "creativeblock-24",
       "color": "#603888",
       "category": "Creative Colors",
       "texture": "creative/col24.png"
     },
     {
       "name": "Creative Color 25",
-      "code": "creative-col25",
+      "code": "creativeblock-25",
       "color": "#6e3888",
       "category": "Creative Colors",
       "texture": "creative/col25.png"
     },
     {
       "name": "Creative Color 26",
-      "code": "creative-col26",
+      "code": "creativeblock-26",
       "color": "#7e3888",
       "category": "Creative Colors",
       "texture": "creative/col26.png"
     },
     {
       "name": "Creative Color 27",
-      "code": "creative-col27",
+      "code": "creativeblock-27",
       "color": "#883882",
       "category": "Creative Colors",
       "texture": "creative/col27.png"
     },
     {
       "name": "Creative Color 28",
-      "code": "creative-col28",
+      "code": "creativeblock-28",
       "color": "#883874",
       "category": "Creative Colors",
       "texture": "creative/col28.png"
     },
     {
       "name": "Creative Color 29",
-      "code": "creative-col29",
+      "code": "creativeblock-29",
       "color": "#883864",
       "category": "Creative Colors",
       "texture": "creative/col29.png"
     },
     {
       "name": "Creative Color 3",
-      "code": "creative-col3",
+      "code": "creativeblock-3",
       "color": "#886438",
       "category": "Creative Colors",
       "texture": "creative/col3.png"
     },
     {
       "name": "Creative Color 30",
-      "code": "creative-col30",
+      "code": "creativeblock-30",
       "color": "#883856",
       "category": "Creative Colors",
       "texture": "creative/col30.png"
     },
     {
       "name": "Creative Color 31",
-      "code": "creative-col31",
+      "code": "creativeblock-31",
       "color": "#883846",
       "category": "Creative Colors",
       "texture": "creative/col31.png"
     },
     {
       "name": "Creative Color 32",
-      "code": "creative-col32",
+      "code": "creativeblock-32",
       "color": "#b52626",
       "category": "Creative Colors",
       "texture": "creative/col32.png"
     },
     {
       "name": "Creative Color 33",
-      "code": "creative-col33",
+      "code": "creativeblock-33",
       "color": "#b54226",
       "category": "Creative Colors",
       "texture": "creative/col33.png"
     },
     {
       "name": "Creative Color 34",
-      "code": "creative-col34",
+      "code": "creativeblock-34",
       "color": "#b55c26",
       "category": "Creative Colors",
       "texture": "creative/col34.png"
     },
     {
       "name": "Creative Color 35",
-      "code": "creative-col35",
+      "code": "creativeblock-35",
       "color": "#b57726",
       "category": "Creative Colors",
       "texture": "creative/col35.png"
     },
     {
       "name": "Creative Color 36",
-      "code": "creative-col36",
+      "code": "creativeblock-36",
       "color": "#b59126",
       "category": "Creative Colors",
       "texture": "creative/col36.png"
     },
     {
       "name": "Creative Color 37",
-      "code": "creative-col37",
+      "code": "creativeblock-37",
       "color": "#b5ac26",
       "category": "Creative Colors",
       "texture": "creative/col37.png"
     },
     {
       "name": "Creative Color 38",
-      "code": "creative-col38",
+      "code": "creativeblock-38",
       "color": "#a3b526",
       "category": "Creative Colors",
       "texture": "creative/col38.png"
     },
     {
       "name": "Creative Color 39",
-      "code": "creative-col39",
+      "code": "creativeblock-39",
       "color": "#89b526",
       "category": "Creative Colors",
       "texture": "creative/col39.png"
     },
     {
       "name": "Creative Color 4",
-      "code": "creative-col4",
+      "code": "creativeblock-4",
       "color": "#887438",
       "category": "Creative Colors",
       "texture": "creative/col4.png"
     },
     {
       "name": "Creative Color 40",
-      "code": "creative-col40",
+      "code": "creativeblock-40",
       "color": "#6db526",
       "category": "Creative Colors",
       "texture": "creative/col40.png"
     },
     {
       "name": "Creative Color 41",
-      "code": "creative-col41",
+      "code": "creativeblock-41",
       "color": "#53b526",
       "category": "Creative Colors",
       "texture": "creative/col41.png"
     },
     {
       "name": "Creative Color 42",
-      "code": "creative-col42",
+      "code": "creativeblock-42",
       "color": "#39b526",
       "category": "Creative Colors",
       "texture": "creative/col42.png"
     },
     {
       "name": "Creative Color 43",
-      "code": "creative-col43",
+      "code": "creativeblock-43",
       "color": "#26b52f",
       "category": "Creative Colors",
       "texture": "creative/col43.png"
     },
     {
       "name": "Creative Color 44",
-      "code": "creative-col44",
+      "code": "creativeblock-44",
       "color": "#26b54a",
       "category": "Creative Colors",
       "texture": "creative/col44.png"
     },
     {
       "name": "Creative Color 45",
-      "code": "creative-col45",
+      "code": "creativeblock-45",
       "color": "#26b565",
       "category": "Creative Colors",
       "texture": "creative/col45.png"
     },
     {
       "name": "Creative Color 46",
-      "code": "creative-col46",
+      "code": "creativeblock-46",
       "color": "#26b580",
       "category": "Creative Colors",
       "texture": "creative/col46.png"
     },
     {
       "name": "Creative Color 47",
-      "code": "creative-col47",
+      "code": "creativeblock-47",
       "color": "#26b59a",
       "category": "Creative Colors",
       "texture": "creative/col47.png"
     },
     {
       "name": "Creative Color 48",
-      "code": "creative-col48",
+      "code": "creativeblock-48",
       "color": "#26b5b5",
       "category": "Creative Colors",
       "texture": "creative/col48.png"
     },
     {
       "name": "Creative Color 49",
-      "code": "creative-col49",
+      "code": "creativeblock-49",
       "color": "#269ab5",
       "category": "Creative Colors",
       "texture": "creative/col49.png"
     },
     {
       "name": "Creative Color 5",
-      "code": "creative-col5",
+      "code": "creativeblock-5",
       "color": "#888238",
       "category": "Creative Colors",
       "texture": "creative/col5.png"
     },
     {
       "name": "Creative Color 50",
-      "code": "creative-col50",
+      "code": "creativeblock-50",
       "color": "#2680b5",
       "category": "Creative Colors",
       "texture": "creative/col50.png"
     },
     {
       "name": "Creative Color 51",
-      "code": "creative-col51",
+      "code": "creativeblock-51",
       "color": "#2665b5",
       "category": "Creative Colors",
       "texture": "creative/col51.png"
     },
     {
       "name": "Creative Color 52",
-      "code": "creative-col52",
+      "code": "creativeblock-52",
       "color": "#264ab5",
       "category": "Creative Colors",
       "texture": "creative/col52.png"
     },
     {
       "name": "Creative Color 53",
-      "code": "creative-col53",
+      "code": "creativeblock-53",
       "color": "#262fb5",
       "category": "Creative Colors",
       "texture": "creative/col53.png"
     },
     {
       "name": "Creative Color 54",
-      "code": "creative-col54",
+      "code": "creativeblock-54",
       "color": "#3926b5",
       "category": "Creative Colors",
       "texture": "creative/col54.png"
     },
     {
       "name": "Creative Color 55",
-      "code": "creative-col55",
+      "code": "creativeblock-55",
       "color": "#5326b5",
       "category": "Creative Colors",
       "texture": "creative/col55.png"
     },
     {
       "name": "Creative Color 56",
-      "code": "creative-col56",
+      "code": "creativeblock-56",
       "color": "#6d26b5",
       "category": "Creative Colors",
       "texture": "creative/col56.png"
     },
     {
       "name": "Creative Color 57",
-      "code": "creative-col57",
+      "code": "creativeblock-57",
       "color": "#8926b5",
       "category": "Creative Colors",
       "texture": "creative/col57.png"
     },
     {
       "name": "Creative Color 58",
-      "code": "creative-col58",
+      "code": "creativeblock-58",
       "color": "#a326b5",
       "category": "Creative Colors",
       "texture": "creative/col58.png"
     },
     {
       "name": "Creative Color 59",
-      "code": "creative-col59",
+      "code": "creativeblock-59",
       "color": "#b526ac",
       "category": "Creative Colors",
       "texture": "creative/col59.png"
     },
     {
       "name": "Creative Color 6",
-      "code": "creative-col6",
+      "code": "creativeblock-6",
       "color": "#7e8838",
       "category": "Creative Colors",
       "texture": "creative/col6.png"
     },
     {
       "name": "Creative Color 60",
-      "code": "creative-col60",
+      "code": "creativeblock-60",
       "color": "#b52691",
       "category": "Creative Colors",
       "texture": "creative/col60.png"
     },
     {
       "name": "Creative Color 61",
-      "code": "creative-col61",
+      "code": "creativeblock-61",
       "color": "#b52677",
       "category": "Creative Colors",
       "texture": "creative/col61.png"
     },
     {
       "name": "Creative Color 62",
-      "code": "creative-col62",
+      "code": "creativeblock-62",
       "color": "#b5265c",
       "category": "Creative Colors",
       "texture": "creative/col62.png"
     },
     {
       "name": "Creative Color 63",
-      "code": "creative-col63",
+      "code": "creativeblock-63",
       "color": "#b52642",
       "category": "Creative Colors",
       "texture": "creative/col63.png"
     },
     {
       "name": "Creative Color 64",
-      "code": "creative-col64",
+      "code": "creativeblock-64",
       "color": "#000000",
       "category": "Creative Colors",
       "texture": "creative/col64.png"
     },
     {
       "name": "Creative Color 65",
-      "code": "creative-col65",
+      "code": "creativeblock-65",
       "color": "#0e0e0e",
       "category": "Creative Colors",
       "texture": "creative/col65.png"
     },
     {
       "name": "Creative Color 66",
-      "code": "creative-col66",
+      "code": "creativeblock-66",
       "color": "#1c1c1c",
       "category": "Creative Colors",
       "texture": "creative/col66.png"
     },
     {
       "name": "Creative Color 67",
-      "code": "creative-col67",
+      "code": "creativeblock-67",
       "color": "#2b2b2b",
       "category": "Creative Colors",
       "texture": "creative/col67.png"
     },
     {
       "name": "Creative Color 68",
-      "code": "creative-col68",
+      "code": "creativeblock-68",
       "color": "#393939",
       "category": "Creative Colors",
       "texture": "creative/col68.png"
     },
     {
       "name": "Creative Color 69",
-      "code": "creative-col69",
+      "code": "creativeblock-69",
       "color": "#484848",
       "category": "Creative Colors",
       "texture": "creative/col69.png"
     },
     {
       "name": "Creative Color 7",
-      "code": "creative-col7",
+      "code": "creativeblock-7",
       "color": "#6e8838",
       "category": "Creative Colors",
       "texture": "creative/col7.png"
     },
     {
       "name": "Creative Color 70",
-      "code": "creative-col70",
+      "code": "creativeblock-70",
       "color": "#575757",
       "category": "Creative Colors",
       "texture": "creative/col70.png"
     },
     {
       "name": "Creative Color 71",
-      "code": "creative-col71",
+      "code": "creativeblock-71",
       "color": "#656565",
       "category": "Creative Colors",
       "texture": "creative/col71.png"
     },
     {
       "name": "Creative Color 72",
-      "code": "creative-col72",
+      "code": "creativeblock-72",
       "color": "#747474",
       "category": "Creative Colors",
       "texture": "creative/col72.png"
     },
     {
       "name": "Creative Color 73",
-      "code": "creative-col73",
+      "code": "creativeblock-73",
       "color": "#818181",
       "category": "Creative Colors",
       "texture": "creative/col73.png"
     },
     {
       "name": "Creative Color 74",
-      "code": "creative-col74",
+      "code": "creativeblock-74",
       "color": "#909090",
       "category": "Creative Colors",
       "texture": "creative/col74.png"
     },
     {
       "name": "Creative Color 75",
-      "code": "creative-col75",
+      "code": "creativeblock-75",
       "color": "#9f9f9f",
       "category": "Creative Colors",
       "texture": "creative/col75.png"
     },
     {
       "name": "Creative Color 76",
-      "code": "creative-col76",
+      "code": "creativeblock-76",
       "color": "#adadad",
       "category": "Creative Colors",
       "texture": "creative/col76.png"
     },
     {
       "name": "Creative Color 77",
-      "code": "creative-col77",
+      "code": "creativeblock-77",
       "color": "#bcbcbc",
       "category": "Creative Colors",
       "texture": "creative/col77.png"
     },
     {
       "name": "Creative Color 78",
-      "code": "creative-col78",
+      "code": "creativeblock-78",
       "color": "#cacaca",
       "category": "Creative Colors",
       "texture": "creative/col78.png"
     },
     {
       "name": "Creative Color 79",
-      "code": "creative-col79",
+      "code": "creativeblock-79",
       "color": "#d9d9d9",
       "category": "Creative Colors",
       "texture": "creative/col79.png"
     },
     {
       "name": "Creative Color 8",
-      "code": "creative-col8",
+      "code": "creativeblock-8",
       "color": "#608838",
       "category": "Creative Colors",
       "texture": "creative/col8.png"
     },
     {
       "name": "Creative Color 9",
-      "code": "creative-col9",
+      "code": "creativeblock-9",
       "color": "#508838",
       "category": "Creative Colors",
       "texture": "creative/col9.png"
@@ -1047,280 +1047,280 @@
     },
     {
       "name": "Andesite",
-      "code": "polishedrock-andesite",
+      "code": "rockpolished-andesite",
       "color": "#555f66",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/andesite.png"
     },
     {
       "name": "Andesite Inside",
-      "code": "polishedrock-andesite-inside",
+      "code": "rockpolished-andesite",
       "color": "#535d65",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/andesite-inside.png"
     },
     {
       "name": "Basalt",
-      "code": "polishedrock-basalt",
+      "code": "rockpolished-basalt",
       "color": "#272727",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/basalt.png"
     },
     {
       "name": "Basalt Inside",
-      "code": "polishedrock-basalt-inside",
+      "code": "rockpolished-basalt",
       "color": "#262626",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/basalt-inside.png"
     },
     {
       "name": "Bauxite",
-      "code": "polishedrock-bauxite",
+      "code": "rockpolished-bauxite",
       "color": "#a94820",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/bauxite.png"
     },
     {
       "name": "Bauxite Inside",
-      "code": "polishedrock-bauxite-inside",
+      "code": "rockpolished-bauxite",
       "color": "#ac461c",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/bauxite-inside.png"
     },
     {
       "name": "Chalk",
-      "code": "polishedrock-chalk",
+      "code": "rockpolished-chalk",
       "color": "#b0afa7",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/chalk.png"
     },
     {
       "name": "Chalk Inside",
-      "code": "polishedrock-chalk-inside",
+      "code": "rockpolished-chalk",
       "color": "#b3b2ab",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/chalk-inside.png"
     },
     {
       "name": "Chert",
-      "code": "polishedrock-chert",
+      "code": "rockpolished-chert",
       "color": "#4f3426",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/chert.png"
     },
     {
       "name": "Chert Inside",
-      "code": "polishedrock-chert-inside",
+      "code": "rockpolished-chert",
       "color": "#4f3323",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/chert-inside.png"
     },
     {
       "name": "Claystone",
-      "code": "polishedrock-claystone",
+      "code": "rockpolished-claystone",
       "color": "#7d5b39",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/claystone.png"
     },
     {
       "name": "Claystone Inside",
-      "code": "polishedrock-claystone-inside",
+      "code": "rockpolished-claystone",
       "color": "#7e5a36",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/claystone-inside.png"
     },
     {
       "name": "Conglomerate",
-      "code": "polishedrock-conglomerate",
+      "code": "rockpolished-conglomerate",
       "color": "#695b40",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/conglomerate.png"
     },
     {
       "name": "Conglomerate Inside",
-      "code": "polishedrock-conglomerate-inside",
+      "code": "rockpolished-conglomerate",
       "color": "#68593d",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/conglomerate-inside.png"
     },
     {
       "name": "Granite",
-      "code": "polishedrock-granite",
+      "code": "rockpolished-granite",
       "color": "#766f5e",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/granite.png"
     },
     {
       "name": "Granite Inside",
-      "code": "polishedrock-granite-inside",
+      "code": "rockpolished-granite",
       "color": "#766e5d",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/granite-inside.png"
     },
     {
       "name": "Greenmarble",
-      "code": "polishedrock-greenmarble",
+      "code": "rockpolished-greenmarble",
       "color": "#a1a28d",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/greenmarble.png"
     },
     {
       "name": "Greenmarble Inside",
-      "code": "polishedrock-greenmarble-inside",
+      "code": "rockpolished-greenmarble",
       "color": "#a4a58f",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/greenmarble-inside.png"
     },
     {
       "name": "Kimberlite",
-      "code": "polishedrock-kimberlite",
+      "code": "rockpolished-kimberlite",
       "color": "#505f57",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/kimberlite.png"
     },
     {
       "name": "Kimberlite Inside",
-      "code": "polishedrock-kimberlite-inside",
+      "code": "rockpolished-kimberlite",
       "color": "#4e5d55",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/kimberlite-inside.png"
     },
     {
       "name": "Limestone",
-      "code": "polishedrock-limestone",
+      "code": "rockpolished-limestone",
       "color": "#a79974",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/limestone.png"
     },
     {
       "name": "Limestone Inside",
-      "code": "polishedrock-limestone-inside",
+      "code": "rockpolished-limestone",
       "color": "#ab9b74",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/limestone-inside.png"
     },
     {
       "name": "Peridotite",
-      "code": "polishedrock-peridotite",
+      "code": "rockpolished-peridotite",
       "color": "#504c2e",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/peridotite.png"
     },
     {
       "name": "Peridotite Inside",
-      "code": "polishedrock-peridotite-inside",
+      "code": "rockpolished-peridotite",
       "color": "#504b2c",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/peridotite-inside.png"
     },
     {
       "name": "Phyllite",
-      "code": "polishedrock-phyllite",
+      "code": "rockpolished-phyllite",
       "color": "#625754",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/phyllite.png"
     },
     {
       "name": "Phyllite Inside",
-      "code": "polishedrock-phyllite-inside",
+      "code": "rockpolished-phyllite",
       "color": "#615552",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/phyllite-inside.png"
     },
     {
       "name": "Redmarble",
-      "code": "polishedrock-redmarble",
+      "code": "rockpolished-redmarble",
       "color": "#b59677",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/redmarble.png"
     },
     {
       "name": "Redmarble Inside",
-      "code": "polishedrock-redmarble-inside",
+      "code": "rockpolished-redmarble",
       "color": "#b99877",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/redmarble-inside.png"
     },
     {
       "name": "Sandstone",
-      "code": "polishedrock-sandstone",
+      "code": "rockpolished-sandstone",
       "color": "#b68646",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/sandstone.png"
     },
     {
       "name": "Sandstone Inside",
-      "code": "polishedrock-sandstone-inside",
+      "code": "rockpolished-sandstone",
       "color": "#ba8744",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/sandstone-inside.png"
     },
     {
       "name": "Shale",
-      "code": "polishedrock-shale",
+      "code": "rockpolished-shale",
       "color": "#3d3d3d",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/shale.png"
     },
     {
       "name": "Shale Inside",
-      "code": "polishedrock-shale-inside",
+      "code": "rockpolished-shale",
       "color": "#3b3b3b",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/shale-inside.png"
     },
     {
       "name": "Slate",
-      "code": "polishedrock-slate",
+      "code": "rockpolished-slate",
       "color": "#352b26",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/slate.png"
     },
     {
       "name": "Slate Inside",
-      "code": "polishedrock-slate-inside",
+      "code": "rockpolished-slate",
       "color": "#332924",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/slate-inside.png"
     },
     {
       "name": "Suevite",
-      "code": "polishedrock-suevite",
+      "code": "rockpolished-suevite",
       "color": "#595f55",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/suevite.png"
     },
     {
       "name": "Suevite Inside",
-      "code": "polishedrock-suevite-inside",
+      "code": "rockpolished-suevite",
       "color": "#575d53",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/suevite-inside.png"
     },
     {
       "name": "Travertine",
-      "code": "polishedrock-travertine",
+      "code": "rockpolished-travertine",
       "color": "#c2a882",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/travertine.png"
     },
     {
       "name": "Travertine Inside",
-      "code": "polishedrock-travertine-inside",
+      "code": "rockpolished-travertine",
       "color": "#c6ab82",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/travertine-inside.png"
     },
     {
       "name": "Whitemarble",
-      "code": "polishedrock-whitemarble",
+      "code": "rockpolished-whitemarble",
       "color": "#b6bbbb",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/whitemarble.png"
     },
     {
       "name": "Whitemarble Inside",
-      "code": "polishedrock-whitemarble-inside",
+      "code": "rockpolished-whitemarble",
       "color": "#babfbf",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/whitemarble-inside.png"
@@ -1509,7 +1509,7 @@
     },
     {
       "name": "Travertine",
-      "code": "tiles-travertine",
+      "code": "tile-2x2-plain-travertine",
       "color": "#b9a487",
       "category": "Tiles",
       "texture": "stone/tiles/travertine1.png"
@@ -1525,5 +1525,6 @@
     "Polished Rock",
     "Rock",
     "Tiles"
-  ]
+  ],
+  "codeSource": "blocktype codes from VS 1.22.7 assets + in-game WorldEdit export ground truth (2026-12-02)"
 }

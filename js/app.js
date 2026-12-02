@@ -1612,6 +1612,7 @@ function process() {
   result = { w: tw, h: th, bx, by, data: out, cappedBlocks };
   sizePreview();
   showStats(tw, th, bx, by, out, cappedBlocks);
+  updateSchemEffort();
   $("inspectorBar").style.display = "flex";
   if (highlight && highlightIdx() === -1) clearHighlight();   // material gone from the palette
   else renderHighlight();
@@ -2162,6 +2163,68 @@ $("exportJson").onclick = () => {
     pixels: Array.from(result.data)
   };
   download("chisel-plan.json", new Blob([JSON.stringify(json, null, 2)], {type: "application/json"}));
+};
+
+/* ---------- schematic export (v2.11) ----------
+   Writes a real VS WorldEdit schematic: every block is a chiselled block with
+   the art baked into its voxels, so /we import produces the finished build
+   instead of a reference image. Codec lives in js/schematic.js and is verified
+   against 216 real in-game block payloads (see test/schematic.test.js). */
+let schemCache = null;
+
+function schemPlan() {
+  if (!result) return null;
+  return {
+    grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
+    pixels: Array.from(result.data),
+    palette: activePalette.map(p => ({code: p.code, name: p.name, color: p.color})),
+  };
+}
+
+function schemDepth() {
+  const v = $("schemDepth").value;
+  return v === "full" ? "full" : +v;
+}
+
+let effortToken = 0;
+function updateSchemEffort() {
+  const el = $("schemEffort");
+  if (!el) return;
+  const plan = schemPlan();
+  if (!plan || !window.CMSchem) { el.textContent = ""; return; }
+  const depth = schemDepth();
+  const token = ++effortToken;
+  el.textContent = "estimating build effort…";
+  setTimeout(() => {
+    if (token !== effortToken) return;
+    const t0 = performance.now();
+    const built = CMSchem.planToSchematic(plan, {depth, face: "front"});
+    if (token !== effortToken) return;
+    schemCache = {plan, depth, built};
+    const st = built.stats;
+    el.textContent = `≈${st.chiselOps.toLocaleString()} chisel ops ` +
+      `(${st.opsPerBlock.toFixed(1)}/block) · ${st.materials} materials · ` +
+      `${st.emptyBlocks} empty blocks · ${(performance.now() - t0).toFixed(0)} ms`;
+  }, 0);
+}
+
+$("schemDepth").onchange = () => { schemCache = null; updateSchemEffort(); };
+
+$("exportSchem").onclick = () => {
+  const plan = schemPlan();
+  if (!plan || !window.CMSchem) return;
+  const depth = schemDepth();
+  let built = (schemCache && schemCache.plan === plan && schemCache.depth === depth)
+    ? schemCache.built : null;
+  if (!built) {
+    built = CMSchem.planToSchematic(plan, {depth, face: "front"});
+    schemCache = {plan, depth, built};
+  }
+  const st = built.stats;
+  console.log("schematic:", st);
+  const tag = depth === "full" ? "solid" : "d" + depth;
+  download(`chiselmage-${result.bx}x${result.by}-${tag}.json`,
+    new Blob([JSON.stringify(built.schematic)], {type: "application/json"}));
 };
 
 $("copyStats").onclick = () => {

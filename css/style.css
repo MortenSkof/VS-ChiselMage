@@ -336,6 +336,11 @@
 
   .export-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .loading { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .82rem; }
+  .export-opts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .export-opts label { font-size: .82rem; color: var(--muted); }
+  .export-opts select { background: var(--panel2, #22262b); color: var(--fg, #e8e8e8);
+    border: 1px solid var(--line, #3a3f45); border-radius: 6px; padding: 5px 8px; font-size: .82rem; }
+  #schemEffort { font-variant-numeric: tabular-nums; }
   .spinner { width: 15px; height: 15px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 

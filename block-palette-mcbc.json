@@ -1,1541 +1,1542 @@
 {
- "version": "1.1",
- "source": "More Creative Block Colors v4.0.0 mod (HumanTrashCan) - mods.vintagestory.at/show/mod/36358",
- "optional": true,
- "blocks": [
-  {
-   "name": "More Creativeblock (80)",
-   "code": "morecreativeblock-num-80",
-   "color": "#380d09",
-   "category": "More Creative Colors",
-   "texture": "col80.png"
-  },
-  {
-   "name": "More Creativeblock (81)",
-   "code": "morecreativeblock-num-81",
-   "color": "#823100",
-   "category": "More Creative Colors",
-   "texture": "col81.png"
-  },
-  {
-   "name": "More Creativeblock (82)",
-   "code": "morecreativeblock-num-82",
-   "color": "#662701",
-   "category": "More Creative Colors",
-   "texture": "col82.png"
-  },
-  {
-   "name": "More Creativeblock (83)",
-   "code": "morecreativeblock-num-83",
-   "color": "#471900",
-   "category": "More Creative Colors",
-   "texture": "col83.png"
-  },
-  {
-   "name": "More Creativeblock (84)",
-   "code": "morecreativeblock-num-84",
-   "color": "#fbe6aa",
-   "category": "More Creative Colors",
-   "texture": "col84.png"
-  },
-  {
-   "name": "More Creativeblock (85)",
-   "code": "morecreativeblock-num-85",
-   "color": "#162d66",
-   "category": "More Creative Colors",
-   "texture": "col85.png"
-  },
-  {
-   "name": "More Creativeblock (86) *glow*",
-   "code": "morecreativeblock-num-86",
-   "color": "#fbd601",
-   "category": "More Creative Colors (glow)",
-   "texture": "col86.png"
-  },
-  {
-   "name": "More Creativeblock (87) *glow*",
-   "code": "morecreativeblock-num-87",
-   "color": "#fef908",
-   "category": "More Creative Colors (glow)",
-   "texture": "col87.png"
-  },
-  {
-   "name": "More Creativeblock (88)",
-   "code": "morecreativeblock-num-88",
-   "color": "#98f96e",
-   "category": "More Creative Colors",
-   "texture": "col88.png"
-  },
-  {
-   "name": "More Creativeblock (89)",
-   "code": "morecreativeblock-num-89",
-   "color": "#f6f7d7",
-   "category": "More Creative Colors",
-   "texture": "col89.png"
-  },
-  {
-   "name": "More Creativeblock (90)",
-   "code": "morecreativeblock-num-90",
-   "color": "#574242",
-   "category": "More Creative Colors",
-   "texture": "col90.png"
-  },
-  {
-   "name": "More Creativeblock (91)",
-   "code": "morecreativeblock-num-91",
-   "color": "#926e6e",
-   "category": "More Creative Colors",
-   "texture": "col91.png"
-  },
-  {
-   "name": "More Creativeblock (92)",
-   "code": "morecreativeblock-num-92",
-   "color": "#417ae4",
-   "category": "More Creative Colors",
-   "texture": "col92.png"
-  },
-  {
-   "name": "More Creativeblock (93)",
-   "code": "morecreativeblock-num-93",
-   "color": "#56b5f4",
-   "category": "More Creative Colors",
-   "texture": "col93.png"
-  },
-  {
-   "name": "More Creativeblock (94)",
-   "code": "morecreativeblock-num-94",
-   "color": "#c2f7fb",
-   "category": "More Creative Colors",
-   "texture": "col94.png"
-  },
-  {
-   "name": "More Creativeblock (95)",
-   "code": "morecreativeblock-num-95",
-   "color": "#7c3001",
-   "category": "More Creative Colors",
-   "texture": "col95.png"
-  },
-  {
-   "name": "More Creativeblock (96)",
-   "code": "morecreativeblock-num-96",
-   "color": "#fcc33b",
-   "category": "More Creative Colors",
-   "texture": "col96.png"
-  },
-  {
-   "name": "More Creativeblock (97)",
-   "code": "morecreativeblock-num-97",
-   "color": "#2f0202",
-   "category": "More Creative Colors",
-   "texture": "col97.png"
-  },
-  {
-   "name": "More Creativeblock (98)",
-   "code": "morecreativeblock-num-98",
-   "color": "#e83737",
-   "category": "More Creative Colors",
-   "texture": "col98.png"
-  },
-  {
-   "name": "More Creativeblock (99)",
-   "code": "morecreativeblock-num-99",
-   "color": "#f1ebcf",
-   "category": "More Creative Colors",
-   "texture": "col99.png"
-  },
-  {
-   "name": "More Creativeblock (100)",
-   "code": "morecreativeblock-num-100",
-   "color": "#e1433f",
-   "category": "More Creative Colors",
-   "texture": "col100.png"
-  },
-  {
-   "name": "More Creativeblock (101)",
-   "code": "morecreativeblock-num-101",
-   "color": "#cdb7a9",
-   "category": "More Creative Colors",
-   "texture": "col101.png"
-  },
-  {
-   "name": "More Creativeblock (102)",
-   "code": "morecreativeblock-num-102",
-   "color": "#a82b44",
-   "category": "More Creative Colors",
-   "texture": "col102.png"
-  },
-  {
-   "name": "More Creativeblock (103)",
-   "code": "morecreativeblock-num-103",
-   "color": "#d09056",
-   "category": "More Creative Colors",
-   "texture": "col103.png"
-  },
-  {
-   "name": "More Creativeblock (104)",
-   "code": "morecreativeblock-num-104",
-   "color": "#ebcd83",
-   "category": "More Creative Colors",
-   "texture": "col104.png"
-  },
-  {
-   "name": "More Creativeblock (105)",
-   "code": "morecreativeblock-num-105",
-   "color": "#eb8a22",
-   "category": "More Creative Colors",
-   "texture": "col105.png"
-  },
-  {
-   "name": "More Creativeblock (106)",
-   "code": "morecreativeblock-num-106",
-   "color": "#bc421f",
-   "category": "More Creative Colors",
-   "texture": "col106.png"
-  },
-  {
-   "name": "More Creativeblock (107)",
-   "code": "morecreativeblock-num-107",
-   "color": "#fcd354",
-   "category": "More Creative Colors",
-   "texture": "col107.png"
-  },
-  {
-   "name": "More Creativeblock (108)",
-   "code": "morecreativeblock-num-108",
-   "color": "#8b3101",
-   "category": "More Creative Colors",
-   "texture": "col108.png"
-  },
-  {
-   "name": "More Creativeblock (109)",
-   "code": "morecreativeblock-num-109",
-   "color": "#2e0815",
-   "category": "More Creative Colors",
-   "texture": "col109.png"
-  },
-  {
-   "name": "More Creativeblock (110)",
-   "code": "morecreativeblock-num-110",
-   "color": "#2d141b",
-   "category": "More Creative Colors",
-   "texture": "col110.png"
-  },
-  {
-   "name": "More Creativeblock (111)",
-   "code": "morecreativeblock-num-111",
-   "color": "#392029",
-   "category": "More Creative Colors",
-   "texture": "col111.png"
-  },
-  {
-   "name": "More Creativeblock (112)",
-   "code": "morecreativeblock-num-112",
-   "color": "#472b35",
-   "category": "More Creative Colors",
-   "texture": "col112.png"
-  },
-  {
-   "name": "More Creativeblock (113)",
-   "code": "morecreativeblock-num-113",
-   "color": "#a56b52",
-   "category": "More Creative Colors",
-   "texture": "col113.png"
-  },
-  {
-   "name": "More Creativeblock (114)",
-   "code": "morecreativeblock-num-114",
-   "color": "#c53d6a",
-   "category": "More Creative Colors",
-   "texture": "col114.png"
-  },
-  {
-   "name": "More Creativeblock (115)",
-   "code": "morecreativeblock-num-115",
-   "color": "#f3edd1",
-   "category": "More Creative Colors",
-   "texture": "col115.png"
-  },
-  {
-   "name": "More Creativeblock (116)",
-   "code": "morecreativeblock-num-116",
-   "color": "#841a3d",
-   "category": "More Creative Colors",
-   "texture": "col116.png"
-  },
-  {
-   "name": "More Creativeblock (117)",
-   "code": "morecreativeblock-num-117",
-   "color": "#964753",
-   "category": "More Creative Colors",
-   "texture": "col117.png"
-  },
-  {
-   "name": "More Creativeblock (118)",
-   "code": "morecreativeblock-num-118",
-   "color": "#c08060",
-   "category": "More Creative Colors",
-   "texture": "col118.png"
-  },
-  {
-   "name": "More Creativeblock (119)",
-   "code": "morecreativeblock-num-119",
-   "color": "#f9d78e",
-   "category": "More Creative Colors",
-   "texture": "col119.png"
-  },
-  {
-   "name": "More Creativeblock (120)",
-   "code": "morecreativeblock-num-120",
-   "color": "#6a6c77",
-   "category": "More Creative Colors",
-   "texture": "col120.png"
-  },
-  {
-   "name": "More Creativeblock (121)",
-   "code": "morecreativeblock-num-121",
-   "color": "#352743",
-   "category": "More Creative Colors",
-   "texture": "col121.png"
-  },
-  {
-   "name": "More Creativeblock (122)",
-   "code": "morecreativeblock-num-122",
-   "color": "#63527e",
-   "category": "More Creative Colors",
-   "texture": "col122.png"
-  },
-  {
-   "name": "More Creativeblock (123)",
-   "code": "morecreativeblock-num-123",
-   "color": "#76549c",
-   "category": "More Creative Colors",
-   "texture": "col123.png"
-  },
-  {
-   "name": "More Creativeblock (124)",
-   "code": "morecreativeblock-num-124",
-   "color": "#a58ada",
-   "category": "More Creative Colors",
-   "texture": "col124.png"
-  },
-  {
-   "name": "More Creativeblock (125)",
-   "code": "morecreativeblock-num-125",
-   "color": "#4f2a30",
-   "category": "More Creative Colors",
-   "texture": "col125.png"
-  },
-  {
-   "name": "More Creativeblock (126)",
-   "code": "morecreativeblock-num-126",
-   "color": "#106676",
-   "category": "More Creative Colors",
-   "texture": "col126.png"
-  },
-  {
-   "name": "More Creativeblock (127)",
-   "code": "morecreativeblock-num-127",
-   "color": "#34b082",
-   "category": "More Creative Colors",
-   "texture": "col127.png"
-  },
-  {
-   "name": "More Creativeblock (128)",
-   "code": "morecreativeblock-num-128",
-   "color": "#e3874b",
-   "category": "More Creative Colors",
-   "texture": "col128.png"
-  },
-  {
-   "name": "More Creativeblock (129)",
-   "code": "morecreativeblock-num-129",
-   "color": "#f9d87e",
-   "category": "More Creative Colors",
-   "texture": "col129.png"
-  },
-  {
-   "name": "More Creativeblock (130)",
-   "code": "morecreativeblock-num-130",
-   "color": "#b9e580",
-   "category": "More Creative Colors",
-   "texture": "col130.png"
-  },
-  {
-   "name": "More Creativeblock (131)",
-   "code": "morecreativeblock-num-131",
-   "color": "#bea86b",
-   "category": "More Creative Colors",
-   "texture": "col131.png"
-  },
-  {
-   "name": "More Creativeblock (132)",
-   "code": "morecreativeblock-num-132",
-   "color": "#14001c",
-   "category": "More Creative Colors",
-   "texture": "col132.png"
-  },
-  {
-   "name": "More Creativeblock (133)",
-   "code": "morecreativeblock-num-133",
-   "color": "#504c71",
-   "category": "More Creative Colors",
-   "texture": "col133.png"
-  },
-  {
-   "name": "More Creativeblock (134)",
-   "code": "morecreativeblock-num-134",
-   "color": "#816d8d",
-   "category": "More Creative Colors",
-   "texture": "col134.png"
-  },
-  {
-   "name": "More Creativeblock (135)",
-   "code": "morecreativeblock-num-135",
-   "color": "#f4c198",
-   "category": "More Creative Colors",
-   "texture": "col135.png"
-  },
-  {
-   "name": "More Creativeblock (136)",
-   "code": "morecreativeblock-num-136",
-   "color": "#e26daa",
-   "category": "More Creative Colors",
-   "texture": "col136.png"
-  },
-  {
-   "name": "More Creativeblock (137)",
-   "code": "morecreativeblock-num-137",
-   "color": "#c843b6",
-   "category": "More Creative Colors",
-   "texture": "col137.png"
-  },
-  {
-   "name": "More Creativeblock (138)",
-   "code": "morecreativeblock-num-138",
-   "color": "#321524",
-   "category": "More Creative Colors",
-   "texture": "col138.png"
-  },
-  {
-   "name": "More Creativeblock (139)",
-   "code": "morecreativeblock-num-139",
-   "color": "#5a4249",
-   "category": "More Creative Colors",
-   "texture": "col139.png"
-  },
-  {
-   "name": "More Creativeblock (140)",
-   "code": "morecreativeblock-num-140",
-   "color": "#5b3a43",
-   "category": "More Creative Colors",
-   "texture": "col140.png"
-  },
-  {
-   "name": "More Creativeblock (141)",
-   "code": "morecreativeblock-num-141",
-   "color": "#905d58",
-   "category": "More Creative Colors",
-   "texture": "col141.png"
-  },
-  {
-   "name": "More Creativeblock (142)",
-   "code": "morecreativeblock-num-142",
-   "color": "#be6b58",
-   "category": "More Creative Colors",
-   "texture": "col142.png"
-  },
-  {
-   "name": "More Creativeblock (143)",
-   "code": "morecreativeblock-num-143",
-   "color": "#f4c35f",
-   "category": "More Creative Colors",
-   "texture": "col143.png"
-  },
-  {
-   "name": "More Creativeblock (144)",
-   "code": "morecreativeblock-num-144",
-   "color": "#62ae9f",
-   "category": "More Creative Colors",
-   "texture": "col144.png"
-  },
-  {
-   "name": "More Creativeblock (145)",
-   "code": "morecreativeblock-num-145",
-   "color": "#437d83",
-   "category": "More Creative Colors",
-   "texture": "col145.png"
-  },
-  {
-   "name": "More Creativeblock (146)",
-   "code": "morecreativeblock-num-146",
-   "color": "#dee8ed",
-   "category": "More Creative Colors",
-   "texture": "col146.png"
-  },
-  {
-   "name": "More Creativeblock (147)",
-   "code": "morecreativeblock-num-147",
-   "color": "#a85a20",
-   "category": "More Creative Colors",
-   "texture": "col147.png"
-  },
-  {
-   "name": "More Creativeblock (148)",
-   "code": "morecreativeblock-num-148",
-   "color": "#8f071c",
-   "category": "More Creative Colors",
-   "texture": "col148.png"
-  },
-  {
-   "name": "More Creativeblock (149) *glow*",
-   "code": "morecreativeblock-num-149",
-   "color": "#07f9f7",
-   "category": "More Creative Colors (glow)",
-   "texture": "col149.png"
-  },
-  {
-   "name": "More Creativeblock (150) *glow*",
-   "code": "morecreativeblock-num-150",
-   "color": "#f7993d",
-   "category": "More Creative Colors (glow)",
-   "texture": "col150.png"
-  },
-  {
-   "name": "More Creativeblock (151) *glow*",
-   "code": "morecreativeblock-num-151",
-   "color": "#0000f3",
-   "category": "More Creative Colors (glow)",
-   "texture": "col151.png"
-  },
-  {
-   "name": "More Creativeblock (152) *glow*",
-   "code": "morecreativeblock-num-152",
-   "color": "#7f067e",
-   "category": "More Creative Colors (glow)",
-   "texture": "col152.png"
-  },
-  {
-   "name": "More Creativeblock (153) *glow*",
-   "code": "morecreativeblock-num-153",
-   "color": "#007400",
-   "category": "More Creative Colors (glow)",
-   "texture": "col153.png"
-  },
-  {
-   "name": "More Creativeblock (154) *glow*",
-   "code": "morecreativeblock-num-154",
-   "color": "#fe0909",
-   "category": "More Creative Colors (glow)",
-   "texture": "col154.png"
-  },
-  {
-   "name": "More Creativeblock (155)",
-   "code": "morecreativeblock-num-155",
-   "color": "#2d0f45",
-   "category": "More Creative Colors",
-   "texture": "col155.png"
-  },
-  {
-   "name": "More Creativeblock (156)",
-   "code": "morecreativeblock-num-156",
-   "color": "#c597c5",
-   "category": "More Creative Colors",
-   "texture": "col156.png"
-  },
-  {
-   "name": "More Creativeblock (157)",
-   "code": "morecreativeblock-num-157",
-   "color": "#6c3851",
-   "category": "More Creative Colors",
-   "texture": "col157.png"
-  },
-  {
-   "name": "More Creativeblock (158)",
-   "code": "morecreativeblock-num-158",
-   "color": "#2e114c",
-   "category": "More Creative Colors",
-   "texture": "col158.png"
-  },
-  {
-   "name": "More Creativeblock (159)",
-   "code": "morecreativeblock-num-159",
-   "color": "#83481b",
-   "category": "More Creative Colors",
-   "texture": "col159.png"
-  },
-  {
-   "name": "More Creativeblock (160)",
-   "code": "morecreativeblock-num-160",
-   "color": "#b97b1f",
-   "category": "More Creative Colors",
-   "texture": "col160.png"
-  },
-  {
-   "name": "More Creativeblock (161)",
-   "code": "morecreativeblock-num-161",
-   "color": "#2e190a",
-   "category": "More Creative Colors",
-   "texture": "col161.png"
-  },
-  {
-   "name": "More Creativeblock (162)",
-   "code": "morecreativeblock-num-162",
-   "color": "#623012",
-   "category": "More Creative Colors",
-   "texture": "col162.png"
-  },
-  {
-   "name": "More Creativeblock (163)",
-   "code": "morecreativeblock-num-163",
-   "color": "#452407",
-   "category": "More Creative Colors",
-   "texture": "col163.png"
-  },
-  {
-   "name": "More Creativeblock (164)",
-   "code": "morecreativeblock-num-164",
-   "color": "#c5985b",
-   "category": "More Creative Colors",
-   "texture": "col164.png"
-  },
-  {
-   "name": "More Creativeblock (165)",
-   "code": "morecreativeblock-num-165",
-   "color": "#f883d7",
-   "category": "More Creative Colors",
-   "texture": "col165.png"
-  },
-  {
-   "name": "More Creativeblock (166)",
-   "code": "morecreativeblock-num-166",
-   "color": "#fbc4ed",
-   "category": "More Creative Colors",
-   "texture": "col166.png"
-  },
-  {
-   "name": "More Creativeblock (167)",
-   "code": "morecreativeblock-num-167",
-   "color": "#132607",
-   "category": "More Creative Colors",
-   "texture": "col167.png"
-  },
-  {
-   "name": "More Creativeblock (168)",
-   "code": "morecreativeblock-num-168",
-   "color": "#4e7353",
-   "category": "More Creative Colors",
-   "texture": "col168.png"
-  },
-  {
-   "name": "More Creativeblock (169)",
-   "code": "morecreativeblock-num-169",
-   "color": "#82a297",
-   "category": "More Creative Colors",
-   "texture": "col169.png"
-  },
-  {
-   "name": "More Creativeblock (170)",
-   "code": "morecreativeblock-num-170",
-   "color": "#06653f",
-   "category": "More Creative Colors",
-   "texture": "col170.png"
-  },
-  {
-   "name": "More Creativeblock (171)",
-   "code": "morecreativeblock-num-171",
-   "color": "#02aa67",
-   "category": "More Creative Colors",
-   "texture": "col171.png"
-  },
-  {
-   "name": "More Creativeblock (172)",
-   "code": "morecreativeblock-num-172",
-   "color": "#210605",
-   "category": "More Creative Colors",
-   "texture": "col172.png"
-  },
-  {
-   "name": "More Creativeblock (173)",
-   "code": "morecreativeblock-num-173",
-   "color": "#553d34",
-   "category": "More Creative Colors",
-   "texture": "col173.png"
-  },
-  {
-   "name": "More Creativeblock (174)",
-   "code": "morecreativeblock-num-174",
-   "color": "#8d7955",
-   "category": "More Creative Colors",
-   "texture": "col174.png"
-  },
-  {
-   "name": "More Creativeblock (175)",
-   "code": "morecreativeblock-num-175",
-   "color": "#ebe88f",
-   "category": "More Creative Colors",
-   "texture": "col175.png"
-  },
-  {
-   "name": "More Creativeblock (176)",
-   "code": "morecreativeblock-num-176",
-   "color": "#c8340f",
-   "category": "More Creative Colors",
-   "texture": "col176.png"
-  },
-  {
-   "name": "More Creativeblock (177)",
-   "code": "morecreativeblock-num-177",
-   "color": "#7c0b1c",
-   "category": "More Creative Colors",
-   "texture": "col177.png"
-  },
-  {
-   "name": "More Creativeblock (178)",
-   "code": "morecreativeblock-num-178",
-   "color": "#611837",
-   "category": "More Creative Colors",
-   "texture": "col178.png"
-  },
-  {
-   "name": "More Creativeblock (179)",
-   "code": "morecreativeblock-num-179",
-   "color": "#f79613",
-   "category": "More Creative Colors",
-   "texture": "col179.png"
-  },
-  {
-   "name": "More Creativeblock (180)",
-   "code": "morecreativeblock-num-180",
-   "color": "#fef365",
-   "category": "More Creative Colors",
-   "texture": "col180.png"
-  },
-  {
-   "name": "More Creativeblock (181)",
-   "code": "morecreativeblock-num-181",
-   "color": "#1c3bbb",
-   "category": "More Creative Colors",
-   "texture": "col181.png"
-  },
-  {
-   "name": "More Creativeblock (182)",
-   "code": "morecreativeblock-num-182",
-   "color": "#2a0f7b",
-   "category": "More Creative Colors",
-   "texture": "col182.png"
-  },
-  {
-   "name": "More Creativeblock (183)",
-   "code": "morecreativeblock-num-183",
-   "color": "#ae246d",
-   "category": "More Creative Colors",
-   "texture": "col183.png"
-  },
-  {
-   "name": "More Creativeblock (184)",
-   "code": "morecreativeblock-num-184",
-   "color": "#3cb726",
-   "category": "More Creative Colors",
-   "texture": "col184.png"
-  },
-  {
-   "name": "More Creativeblock (185)",
-   "code": "morecreativeblock-num-185",
-   "color": "#fefefe",
-   "category": "More Creative Colors",
-   "texture": "col185.png"
-  },
-  {
-   "name": "More Creativeblock (186)",
-   "code": "morecreativeblock-num-186",
-   "color": "#3d2a4b",
-   "category": "More Creative Colors",
-   "texture": "col186.png"
-  },
-  {
-   "name": "More Creativeblock (187)",
-   "code": "morecreativeblock-num-187",
-   "color": "#9d6151",
-   "category": "More Creative Colors",
-   "texture": "col187.png"
-  },
-  {
-   "name": "More Creativeblock (188)",
-   "code": "morecreativeblock-num-188",
-   "color": "#58343d",
-   "category": "More Creative Colors",
-   "texture": "col188.png"
-  },
-  {
-   "name": "More Creativeblock (189)",
-   "code": "morecreativeblock-num-189",
-   "color": "#d17f6b",
-   "category": "More Creative Colors",
-   "texture": "col189.png"
-  },
-  {
-   "name": "More Creativeblock (190)",
-   "code": "morecreativeblock-num-190",
-   "color": "#f9cb98",
-   "category": "More Creative Colors",
-   "texture": "col190.png"
-  },
-  {
-   "name": "More Creativeblock (191)",
-   "code": "morecreativeblock-num-191",
-   "color": "#433f92",
-   "category": "More Creative Colors",
-   "texture": "col191.png"
-  },
-  {
-   "name": "More Creativeblock (192)",
-   "code": "morecreativeblock-num-192",
-   "color": "#437fcf",
-   "category": "More Creative Colors",
-   "texture": "col192.png"
-  },
-  {
-   "name": "More Creativeblock (193)",
-   "code": "morecreativeblock-num-193",
-   "color": "#605d78",
-   "category": "More Creative Colors",
-   "texture": "col193.png"
-  },
-  {
-   "name": "More Creativeblock (194)",
-   "code": "morecreativeblock-num-194",
-   "color": "#b84c55",
-   "category": "More Creative Colors",
-   "texture": "col194.png"
-  },
-  {
-   "name": "More Creativeblock (195)",
-   "code": "morecreativeblock-num-195",
-   "color": "#f3f3f1",
-   "category": "More Creative Colors",
-   "texture": "col195.png"
-  },
-  {
-   "name": "More Creativeblock (196)",
-   "code": "morecreativeblock-num-196",
-   "color": "#b7f6fd",
-   "category": "More Creative Colors",
-   "texture": "col196.png"
-  },
-  {
-   "name": "More Creativeblock (197)",
-   "code": "morecreativeblock-num-197",
-   "color": "#4a79c3",
-   "category": "More Creative Colors",
-   "texture": "col197.png"
-  },
-  {
-   "name": "More Creativeblock (198)",
-   "code": "morecreativeblock-num-198",
-   "color": "#7a2e35",
-   "category": "More Creative Colors",
-   "texture": "col198.png"
-  },
-  {
-   "name": "More Creativeblock (199)",
-   "code": "morecreativeblock-num-199",
-   "color": "#300e1b",
-   "category": "More Creative Colors",
-   "texture": "col199.png"
-  },
-  {
-   "name": "More Creativeblock (200)",
-   "code": "morecreativeblock-num-200",
-   "color": "#3f1d20",
-   "category": "More Creative Colors",
-   "texture": "col200.png"
-  },
-  {
-   "name": "More Creativeblock (201)",
-   "code": "morecreativeblock-num-201",
-   "color": "#98f5f9",
-   "category": "More Creative Colors",
-   "texture": "col201.png"
-  },
-  {
-   "name": "More Creativeblock (202)",
-   "code": "morecreativeblock-num-202",
-   "color": "#9a99e0",
-   "category": "More Creative Colors",
-   "texture": "col202.png"
-  },
-  {
-   "name": "More Creativeblock (203)",
-   "code": "morecreativeblock-num-203",
-   "color": "#6462b9",
-   "category": "More Creative Colors",
-   "texture": "col203.png"
-  },
-  {
-   "name": "More Creativeblock (204)",
-   "code": "morecreativeblock-num-204",
-   "color": "#4c3f65",
-   "category": "More Creative Colors",
-   "texture": "col204.png"
-  },
-  {
-   "name": "More Creativeblock (205)",
-   "code": "morecreativeblock-num-205",
-   "color": "#342252",
-   "category": "More Creative Colors",
-   "texture": "col205.png"
-  },
-  {
-   "name": "More Creativeblock (206)",
-   "code": "morecreativeblock-num-206",
-   "color": "#7c95bd",
-   "category": "More Creative Colors",
-   "texture": "col206.png"
-  },
-  {
-   "name": "More Creativeblock (207)",
-   "code": "morecreativeblock-num-207",
-   "color": "#3a38a9",
-   "category": "More Creative Colors",
-   "texture": "col207.png"
-  },
-  {
-   "name": "More Creativeblock (208)",
-   "code": "morecreativeblock-num-208",
-   "color": "#22457f",
-   "category": "More Creative Colors",
-   "texture": "col208.png"
-  },
-  {
-   "name": "More Creativeblock (209)",
-   "code": "morecreativeblock-num-209",
-   "color": "#6462d9",
-   "category": "More Creative Colors",
-   "texture": "col209.png"
-  },
-  {
-   "name": "More Creativeblock (210)",
-   "code": "morecreativeblock-num-210",
-   "color": "#12106c",
-   "category": "More Creative Colors",
-   "texture": "col210.png"
-  },
-  {
-   "name": "More Creativeblock (211)",
-   "code": "morecreativeblock-num-211",
-   "color": "#95eefb",
-   "category": "More Creative Colors",
-   "texture": "col211.png"
-  },
-  {
-   "name": "More Creativeblock (212)",
-   "code": "morecreativeblock-num-212",
-   "color": "#21013c",
-   "category": "More Creative Colors",
-   "texture": "col212.png"
-  },
-  {
-   "name": "More Creativeblock (213)",
-   "code": "morecreativeblock-num-213",
-   "color": "#463d5e",
-   "category": "More Creative Colors",
-   "texture": "col213.png"
-  },
-  {
-   "name": "More Creativeblock (214)",
-   "code": "morecreativeblock-num-214",
-   "color": "#6a638c",
-   "category": "More Creative Colors",
-   "texture": "col214.png"
-  },
-  {
-   "name": "More Creativeblock (215)",
-   "code": "morecreativeblock-num-215",
-   "color": "#4f3a5b",
-   "category": "More Creative Colors",
-   "texture": "col215.png"
-  },
-  {
-   "name": "More Creativeblock (216)",
-   "code": "morecreativeblock-num-216",
-   "color": "#9680b1",
-   "category": "More Creative Colors",
-   "texture": "col216.png"
-  },
-  {
-   "name": "More Creativeblock (217)",
-   "code": "morecreativeblock-num-217",
-   "color": "#3f2f48",
-   "category": "More Creative Colors",
-   "texture": "col217.png"
-  },
-  {
-   "name": "More Creativeblock (218)",
-   "code": "morecreativeblock-num-218",
-   "color": "#617e99",
-   "category": "More Creative Colors",
-   "texture": "col218.png"
-  },
-  {
-   "name": "More Creativeblock (219)",
-   "code": "morecreativeblock-num-219",
-   "color": "#c1ccdb",
-   "category": "More Creative Colors",
-   "texture": "col219.png"
-  },
-  {
-   "name": "More Creativeblock (220)",
-   "code": "morecreativeblock-num-220",
-   "color": "#b6b8ba",
-   "category": "More Creative Colors",
-   "texture": "col220.png"
-  },
-  {
-   "name": "More Creativeblock (221)",
-   "code": "morecreativeblock-num-221",
-   "color": "#8d8f91",
-   "category": "More Creative Colors",
-   "texture": "col221.png"
-  },
-  {
-   "name": "More Creativeblock (222)",
-   "code": "morecreativeblock-num-222",
-   "color": "#33192f",
-   "category": "More Creative Colors",
-   "texture": "col222.png"
-  },
-  {
-   "name": "More Creativeblock (223)",
-   "code": "morecreativeblock-num-223",
-   "color": "#533e5f",
-   "category": "More Creative Colors",
-   "texture": "col223.png"
-  },
-  {
-   "name": "More Creativeblock (224)",
-   "code": "morecreativeblock-num-224",
-   "color": "#fc459f",
-   "category": "More Creative Colors",
-   "texture": "col224.png"
-  },
-  {
-   "name": "More Creativeblock (225)",
-   "code": "morecreativeblock-num-225",
-   "color": "#654a97",
-   "category": "More Creative Colors",
-   "texture": "col225.png"
-  },
-  {
-   "name": "More Creativeblock (226)",
-   "code": "morecreativeblock-num-226",
-   "color": "#a6b5b2",
-   "category": "More Creative Colors",
-   "texture": "col226.png"
-  },
-  {
-   "name": "More Creativeblock (227)",
-   "code": "morecreativeblock-num-227",
-   "color": "#667e81",
-   "category": "More Creative Colors",
-   "texture": "col227.png"
-  },
-  {
-   "name": "More Creativeblock (228)",
-   "code": "morecreativeblock-num-228",
-   "color": "#35666f",
-   "category": "More Creative Colors",
-   "texture": "col228.png"
-  },
-  {
-   "name": "More Creativeblock (229)",
-   "code": "morecreativeblock-num-229",
-   "color": "#37917f",
-   "category": "More Creative Colors",
-   "texture": "col229.png"
-  },
-  {
-   "name": "More Creativeblock (230)",
-   "code": "morecreativeblock-num-230",
-   "color": "#23484d",
-   "category": "More Creative Colors",
-   "texture": "col230.png"
-  },
-  {
-   "name": "More Creativeblock (231)",
-   "code": "morecreativeblock-num-231",
-   "color": "#267668",
-   "category": "More Creative Colors",
-   "texture": "col231.png"
-  },
-  {
-   "name": "More Creativeblock (232)",
-   "code": "morecreativeblock-num-232",
-   "color": "#2da35a",
-   "category": "More Creative Colors",
-   "texture": "col232.png"
-  },
-  {
-   "name": "More Creativeblock (233)",
-   "code": "morecreativeblock-num-233",
-   "color": "#5c2996",
-   "category": "More Creative Colors",
-   "texture": "col233.png"
-  },
-  {
-   "name": "More Creativeblock (234)",
-   "code": "morecreativeblock-num-234",
-   "color": "#6d4693",
-   "category": "More Creative Colors",
-   "texture": "col234.png"
-  },
-  {
-   "name": "More Creativeblock (235)",
-   "code": "morecreativeblock-num-235",
-   "color": "#77f9f3",
-   "category": "More Creative Colors",
-   "texture": "col235.png"
-  },
-  {
-   "name": "More Creativeblock (236)",
-   "code": "morecreativeblock-num-236",
-   "color": "#35b3c4",
-   "category": "More Creative Colors",
-   "texture": "col236.png"
-  },
-  {
-   "name": "More Creativeblock (237)",
-   "code": "morecreativeblock-num-237",
-   "color": "#6d213b",
-   "category": "More Creative Colors",
-   "texture": "col237.png"
-  },
-  {
-   "name": "More Creativeblock (238)",
-   "code": "morecreativeblock-num-238",
-   "color": "#871d40",
-   "category": "More Creative Colors",
-   "texture": "col238.png"
-  },
-  {
-   "name": "More Creativeblock (239)",
-   "code": "morecreativeblock-num-239",
-   "color": "#d48190",
-   "category": "More Creative Colors",
-   "texture": "col239.png"
-  },
-  {
-   "name": "More Creativeblock (240)",
-   "code": "morecreativeblock-num-240",
-   "color": "#eb647d",
-   "category": "More Creative Colors",
-   "texture": "col240.png"
-  },
-  {
-   "name": "More Creativeblock (241)",
-   "code": "morecreativeblock-num-241",
-   "color": "#bf3c54",
-   "category": "More Creative Colors",
-   "texture": "col241.png"
-  },
-  {
-   "name": "More Creativeblock (242)",
-   "code": "morecreativeblock-num-242",
-   "color": "#91424e",
-   "category": "More Creative Colors",
-   "texture": "col242.png"
-  },
-  {
-   "name": "More Creativeblock (243)",
-   "code": "morecreativeblock-num-243",
-   "color": "#8f3503",
-   "category": "More Creative Colors",
-   "texture": "col243.png"
-  },
-  {
-   "name": "More Creativeblock (244)",
-   "code": "morecreativeblock-num-244",
-   "color": "#c74d2a",
-   "category": "More Creative Colors",
-   "texture": "col244.png"
-  },
-  {
-   "name": "More Creativeblock (245)",
-   "code": "morecreativeblock-num-245",
-   "color": "#a86e13",
-   "category": "More Creative Colors",
-   "texture": "col245.png"
-  },
-  {
-   "name": "More Creativeblock (246)",
-   "code": "morecreativeblock-num-246",
-   "color": "#915f03",
-   "category": "More Creative Colors",
-   "texture": "col246.png"
-  },
-  {
-   "name": "More Creativeblock (247)",
-   "code": "morecreativeblock-num-247",
-   "color": "#f7c107",
-   "category": "More Creative Colors",
-   "texture": "col247.png"
-  },
-  {
-   "name": "More Creativeblock (248)",
-   "code": "morecreativeblock-num-248",
-   "color": "#e8a11f",
-   "category": "More Creative Colors",
-   "texture": "col248.png"
-  },
-  {
-   "name": "More Creativeblock (249)",
-   "code": "morecreativeblock-num-249",
-   "color": "#fccb02",
-   "category": "More Creative Colors",
-   "texture": "col249.png"
-  },
-  {
-   "name": "More Creativeblock (250)",
-   "code": "morecreativeblock-num-250",
-   "color": "#607149",
-   "category": "More Creative Colors",
-   "texture": "col250.png"
-  },
-  {
-   "name": "More Creativeblock (251)",
-   "code": "morecreativeblock-num-251",
-   "color": "#8c8c8c",
-   "category": "More Creative Colors",
-   "texture": "col251.png"
-  },
-  {
-   "name": "More Creativeblock (252)",
-   "code": "morecreativeblock-num-252",
-   "color": "#5d5e68",
-   "category": "More Creative Colors",
-   "texture": "col252.png"
-  },
-  {
-   "name": "More Creativeblock (253)",
-   "code": "morecreativeblock-num-253",
-   "color": "#22021c",
-   "category": "More Creative Colors",
-   "texture": "col253.png"
-  },
-  {
-   "name": "More Creativeblock (254)",
-   "code": "morecreativeblock-num-254",
-   "color": "#05013d",
-   "category": "More Creative Colors",
-   "texture": "col254.png"
-  },
-  {
-   "name": "More Creativeblock (255)",
-   "code": "morecreativeblock-num-255",
-   "color": "#c15be8",
-   "category": "More Creative Colors",
-   "texture": "col255.png"
-  },
-  {
-   "name": "More Creativeblock (256)",
-   "code": "morecreativeblock-num-256",
-   "color": "#e05298",
-   "category": "More Creative Colors",
-   "texture": "col256.png"
-  },
-  {
-   "name": "More Creativeblock (257)",
-   "code": "morecreativeblock-num-257",
-   "color": "#fec99d",
-   "category": "More Creative Colors",
-   "texture": "col257.png"
-  },
-  {
-   "name": "More Creativeblock (258)",
-   "code": "morecreativeblock-num-258",
-   "color": "#79416e",
-   "category": "More Creative Colors",
-   "texture": "col258.png"
-  },
-  {
-   "name": "More Creativeblock (259)",
-   "code": "morecreativeblock-num-259",
-   "color": "#810202",
-   "category": "More Creative Colors",
-   "texture": "col259.png"
-  },
-  {
-   "name": "More Creativeblock (260)",
-   "code": "morecreativeblock-num-260",
-   "color": "#fdfcb2",
-   "category": "More Creative Colors",
-   "texture": "col260.png"
-  },
-  {
-   "name": "More Creativeblock (261)",
-   "code": "morecreativeblock-num-261",
-   "color": "#321544",
-   "category": "More Creative Colors",
-   "texture": "col261.png"
-  },
-  {
-   "name": "More Creativeblock (262)",
-   "code": "morecreativeblock-num-262",
-   "color": "#533eb7",
-   "category": "More Creative Colors",
-   "texture": "col262.png"
-  },
-  {
-   "name": "More Creativeblock (263)",
-   "code": "morecreativeblock-num-263",
-   "color": "#b393f5",
-   "category": "More Creative Colors",
-   "texture": "col263.png"
-  },
-  {
-   "name": "More Creativeblock (264)",
-   "code": "morecreativeblock-num-264",
-   "color": "#ce79ea",
-   "category": "More Creative Colors",
-   "texture": "col264.png"
-  },
-  {
-   "name": "More Creativeblock (265)",
-   "code": "morecreativeblock-num-265",
-   "color": "#763e6b",
-   "category": "More Creative Colors",
-   "texture": "col265.png"
-  },
-  {
-   "name": "More Creativeblock (266)",
-   "code": "morecreativeblock-num-266",
-   "color": "#cdb77a",
-   "category": "More Creative Colors",
-   "texture": "col266.png"
-  },
-  {
-   "name": "More Creativeblock (267)",
-   "code": "morecreativeblock-num-267",
-   "color": "#468c7f",
-   "category": "More Creative Colors",
-   "texture": "col267.png"
-  },
-  {
-   "name": "More Creativeblock (268)",
-   "code": "morecreativeblock-num-268",
-   "color": "#386562",
-   "category": "More Creative Colors",
-   "texture": "col268.png"
-  },
-  {
-   "name": "More Creativeblock (269)",
-   "code": "morecreativeblock-num-269",
-   "color": "#77f7d9",
-   "category": "More Creative Colors",
-   "texture": "col269.png"
-  },
-  {
-   "name": "More Creativeblock (270)",
-   "code": "morecreativeblock-num-270",
-   "color": "#40b3a8",
-   "category": "More Creative Colors",
-   "texture": "col270.png"
-  },
-  {
-   "name": "More Creativeblock (271)",
-   "code": "morecreativeblock-num-271",
-   "color": "#776969",
-   "category": "More Creative Colors",
-   "texture": "col271.png"
-  },
-  {
-   "name": "More Creativeblock (272)",
-   "code": "morecreativeblock-num-272",
-   "color": "#6daae6",
-   "category": "More Creative Colors",
-   "texture": "col272.png"
-  },
-  {
-   "name": "More Creativeblock (273)",
-   "code": "morecreativeblock-num-273",
-   "color": "#e406f6",
-   "category": "More Creative Colors",
-   "texture": "col273.png"
-  },
-  {
-   "name": "More Creativeblock (274)",
-   "code": "morecreativeblock-num-274",
-   "color": "#76372f",
-   "category": "More Creative Colors",
-   "texture": "col274.png"
-  },
-  {
-   "name": "More Creativeblock (275)",
-   "code": "morecreativeblock-num-275",
-   "color": "#39f839",
-   "category": "More Creative Colors",
-   "texture": "col275.png"
-  },
-  {
-   "name": "More Creativeblock (276)",
-   "code": "morecreativeblock-num-276",
-   "color": "#f9e4ab",
-   "category": "More Creative Colors",
-   "texture": "col276.png"
-  },
-  {
-   "name": "More Creativeblock (277)",
-   "code": "morecreativeblock-num-277",
-   "color": "#f9a3e6",
-   "category": "More Creative Colors",
-   "texture": "col277.png"
-  },
-  {
-   "name": "More Creativeblock (278)",
-   "code": "morecreativeblock-num-278",
-   "color": "#252e94",
-   "category": "More Creative Colors",
-   "texture": "col278.png"
-  },
-  {
-   "name": "More Creativeblock (279)",
-   "code": "morecreativeblock-num-279",
-   "color": "#5c5290",
-   "category": "More Creative Colors",
-   "texture": "col279.png"
-  },
-  {
-   "name": "More Creativeblock (280)",
-   "code": "morecreativeblock-num-280",
-   "color": "#6161de",
-   "category": "More Creative Colors",
-   "texture": "col280.png"
-  },
-  {
-   "name": "More Creativeblock (281)",
-   "code": "morecreativeblock-num-281",
-   "color": "#dcb200",
-   "category": "More Creative Colors",
-   "texture": "col281.png"
-  },
-  {
-   "name": "More Creativeblock (282)",
-   "code": "morecreativeblock-num-282",
-   "color": "#4984cb",
-   "category": "More Creative Colors",
-   "texture": "col282.png"
-  },
-  {
-   "name": "More Creativeblock (283)",
-   "code": "morecreativeblock-num-283",
-   "color": "#c1c4cd",
-   "category": "More Creative Colors",
-   "texture": "col283.png"
-  },
-  {
-   "name": "More Creativeblock (284)",
-   "code": "morecreativeblock-num-284",
-   "color": "#fe551f",
-   "category": "More Creative Colors",
-   "texture": "col284.png"
-  },
-  {
-   "name": "More Creativeblock (285)",
-   "code": "morecreativeblock-num-285",
-   "color": "#fde669",
-   "category": "More Creative Colors",
-   "texture": "col285.png"
-  },
-  {
-   "name": "More Creativeblock (286)",
-   "code": "morecreativeblock-num-286",
-   "color": "#ff7b28",
-   "category": "More Creative Colors",
-   "texture": "col286.png"
-  },
-  {
-   "name": "More Creativeblock (287)",
-   "code": "morecreativeblock-num-287",
-   "color": "#312b22",
-   "category": "More Creative Colors",
-   "texture": "col287.png"
-  },
-  {
-   "name": "More Creativeblock (288)",
-   "code": "morecreativeblock-num-288",
-   "color": "#8a7b78",
-   "category": "More Creative Colors",
-   "texture": "col288.png"
-  },
-  {
-   "name": "More Creativeblock (289)",
-   "code": "morecreativeblock-num-289",
-   "color": "#d2c6d8",
-   "category": "More Creative Colors",
-   "texture": "col289.png"
-  },
-  {
-   "name": "More Creativeblock (290)",
-   "code": "morecreativeblock-num-290",
-   "color": "#3a5fb1",
-   "category": "More Creative Colors",
-   "texture": "col290.png"
-  },
-  {
-   "name": "More Creativeblock (291)",
-   "code": "morecreativeblock-num-291",
-   "color": "#6097bf",
-   "category": "More Creative Colors",
-   "texture": "col291.png"
-  },
-  {
-   "name": "More Creativeblock (292)",
-   "code": "morecreativeblock-num-292",
-   "color": "#c7453c",
-   "category": "More Creative Colors",
-   "texture": "col292.png"
-  },
-  {
-   "name": "More Creativeblock (293)",
-   "code": "morecreativeblock-num-293",
-   "color": "#f6c041",
-   "category": "More Creative Colors",
-   "texture": "col293.png"
-  },
-  {
-   "name": "More Creativeblock (294)",
-   "code": "morecreativeblock-num-294",
-   "color": "#807d65",
-   "category": "More Creative Colors",
-   "texture": "col294.png"
-  },
-  {
-   "name": "More Creativeblock (295)",
-   "code": "morecreativeblock-num-295",
-   "color": "#c5a560",
-   "category": "More Creative Colors",
-   "texture": "col295.png"
-  },
-  {
-   "name": "More Creativeblock (296)",
-   "code": "morecreativeblock-num-296",
-   "color": "#3e6a67",
-   "category": "More Creative Colors",
-   "texture": "col296.png"
-  },
-  {
-   "name": "More Creativeblock (297)",
-   "code": "morecreativeblock-num-297",
-   "color": "#f80cf1",
-   "category": "More Creative Colors",
-   "texture": "col297.png"
-  },
-  {
-   "name": "More Creativeblock (298)",
-   "code": "morecreativeblock-num-298",
-   "color": "#97d7e8",
-   "category": "More Creative Colors",
-   "texture": "col298.png"
-  }
- ],
- "colorSource": "mean of mod block textures (noise textures average to the perceived in-game color); rebuilt by tools/build-mcbc-palette.py"
+  "version": "1.2",
+  "source": "More Creative Block Colors v4.0.0 mod (HumanTrashCan) - mods.vintagestory.at/show/mod/36358",
+  "optional": true,
+  "blocks": [
+    {
+      "name": "More Creativeblock (80)",
+      "code": "morecreativeblockcolors:morecreativeblock-80",
+      "color": "#380d09",
+      "category": "More Creative Colors",
+      "texture": "col80.png"
+    },
+    {
+      "name": "More Creativeblock (81)",
+      "code": "morecreativeblockcolors:morecreativeblock-81",
+      "color": "#823100",
+      "category": "More Creative Colors",
+      "texture": "col81.png"
+    },
+    {
+      "name": "More Creativeblock (82)",
+      "code": "morecreativeblockcolors:morecreativeblock-82",
+      "color": "#662701",
+      "category": "More Creative Colors",
+      "texture": "col82.png"
+    },
+    {
+      "name": "More Creativeblock (83)",
+      "code": "morecreativeblockcolors:morecreativeblock-83",
+      "color": "#471900",
+      "category": "More Creative Colors",
+      "texture": "col83.png"
+    },
+    {
+      "name": "More Creativeblock (84)",
+      "code": "morecreativeblockcolors:morecreativeblock-84",
+      "color": "#fbe6aa",
+      "category": "More Creative Colors",
+      "texture": "col84.png"
+    },
+    {
+      "name": "More Creativeblock (85)",
+      "code": "morecreativeblockcolors:morecreativeblock-85",
+      "color": "#162d66",
+      "category": "More Creative Colors",
+      "texture": "col85.png"
+    },
+    {
+      "name": "More Creativeblock (86) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-86",
+      "color": "#fbd601",
+      "category": "More Creative Colors (glow)",
+      "texture": "col86.png"
+    },
+    {
+      "name": "More Creativeblock (87) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-87",
+      "color": "#fef908",
+      "category": "More Creative Colors (glow)",
+      "texture": "col87.png"
+    },
+    {
+      "name": "More Creativeblock (88)",
+      "code": "morecreativeblockcolors:morecreativeblock-88",
+      "color": "#98f96e",
+      "category": "More Creative Colors",
+      "texture": "col88.png"
+    },
+    {
+      "name": "More Creativeblock (89)",
+      "code": "morecreativeblockcolors:morecreativeblock-89",
+      "color": "#f6f7d7",
+      "category": "More Creative Colors",
+      "texture": "col89.png"
+    },
+    {
+      "name": "More Creativeblock (90)",
+      "code": "morecreativeblockcolors:morecreativeblock-90",
+      "color": "#574242",
+      "category": "More Creative Colors",
+      "texture": "col90.png"
+    },
+    {
+      "name": "More Creativeblock (91)",
+      "code": "morecreativeblockcolors:morecreativeblock-91",
+      "color": "#926e6e",
+      "category": "More Creative Colors",
+      "texture": "col91.png"
+    },
+    {
+      "name": "More Creativeblock (92)",
+      "code": "morecreativeblockcolors:morecreativeblock-92",
+      "color": "#417ae4",
+      "category": "More Creative Colors",
+      "texture": "col92.png"
+    },
+    {
+      "name": "More Creativeblock (93)",
+      "code": "morecreativeblockcolors:morecreativeblock-93",
+      "color": "#56b5f4",
+      "category": "More Creative Colors",
+      "texture": "col93.png"
+    },
+    {
+      "name": "More Creativeblock (94)",
+      "code": "morecreativeblockcolors:morecreativeblock-94",
+      "color": "#c2f7fb",
+      "category": "More Creative Colors",
+      "texture": "col94.png"
+    },
+    {
+      "name": "More Creativeblock (95)",
+      "code": "morecreativeblockcolors:morecreativeblock-95",
+      "color": "#7c3001",
+      "category": "More Creative Colors",
+      "texture": "col95.png"
+    },
+    {
+      "name": "More Creativeblock (96)",
+      "code": "morecreativeblockcolors:morecreativeblock-96",
+      "color": "#fcc33b",
+      "category": "More Creative Colors",
+      "texture": "col96.png"
+    },
+    {
+      "name": "More Creativeblock (97)",
+      "code": "morecreativeblockcolors:morecreativeblock-97",
+      "color": "#2f0202",
+      "category": "More Creative Colors",
+      "texture": "col97.png"
+    },
+    {
+      "name": "More Creativeblock (98)",
+      "code": "morecreativeblockcolors:morecreativeblock-98",
+      "color": "#e83737",
+      "category": "More Creative Colors",
+      "texture": "col98.png"
+    },
+    {
+      "name": "More Creativeblock (99)",
+      "code": "morecreativeblockcolors:morecreativeblock-99",
+      "color": "#f1ebcf",
+      "category": "More Creative Colors",
+      "texture": "col99.png"
+    },
+    {
+      "name": "More Creativeblock (100)",
+      "code": "morecreativeblockcolors:morecreativeblock-100",
+      "color": "#e1433f",
+      "category": "More Creative Colors",
+      "texture": "col100.png"
+    },
+    {
+      "name": "More Creativeblock (101)",
+      "code": "morecreativeblockcolors:morecreativeblock-101",
+      "color": "#cdb7a9",
+      "category": "More Creative Colors",
+      "texture": "col101.png"
+    },
+    {
+      "name": "More Creativeblock (102)",
+      "code": "morecreativeblockcolors:morecreativeblock-102",
+      "color": "#a82b44",
+      "category": "More Creative Colors",
+      "texture": "col102.png"
+    },
+    {
+      "name": "More Creativeblock (103)",
+      "code": "morecreativeblockcolors:morecreativeblock-103",
+      "color": "#d09056",
+      "category": "More Creative Colors",
+      "texture": "col103.png"
+    },
+    {
+      "name": "More Creativeblock (104)",
+      "code": "morecreativeblockcolors:morecreativeblock-104",
+      "color": "#ebcd83",
+      "category": "More Creative Colors",
+      "texture": "col104.png"
+    },
+    {
+      "name": "More Creativeblock (105)",
+      "code": "morecreativeblockcolors:morecreativeblock-105",
+      "color": "#eb8a22",
+      "category": "More Creative Colors",
+      "texture": "col105.png"
+    },
+    {
+      "name": "More Creativeblock (106)",
+      "code": "morecreativeblockcolors:morecreativeblock-106",
+      "color": "#bc421f",
+      "category": "More Creative Colors",
+      "texture": "col106.png"
+    },
+    {
+      "name": "More Creativeblock (107)",
+      "code": "morecreativeblockcolors:morecreativeblock-107",
+      "color": "#fcd354",
+      "category": "More Creative Colors",
+      "texture": "col107.png"
+    },
+    {
+      "name": "More Creativeblock (108)",
+      "code": "morecreativeblockcolors:morecreativeblock-108",
+      "color": "#8b3101",
+      "category": "More Creative Colors",
+      "texture": "col108.png"
+    },
+    {
+      "name": "More Creativeblock (109)",
+      "code": "morecreativeblockcolors:morecreativeblock-109",
+      "color": "#2e0815",
+      "category": "More Creative Colors",
+      "texture": "col109.png"
+    },
+    {
+      "name": "More Creativeblock (110)",
+      "code": "morecreativeblockcolors:morecreativeblock-110",
+      "color": "#2d141b",
+      "category": "More Creative Colors",
+      "texture": "col110.png"
+    },
+    {
+      "name": "More Creativeblock (111)",
+      "code": "morecreativeblockcolors:morecreativeblock-111",
+      "color": "#392029",
+      "category": "More Creative Colors",
+      "texture": "col111.png"
+    },
+    {
+      "name": "More Creativeblock (112)",
+      "code": "morecreativeblockcolors:morecreativeblock-112",
+      "color": "#472b35",
+      "category": "More Creative Colors",
+      "texture": "col112.png"
+    },
+    {
+      "name": "More Creativeblock (113)",
+      "code": "morecreativeblockcolors:morecreativeblock-113",
+      "color": "#a56b52",
+      "category": "More Creative Colors",
+      "texture": "col113.png"
+    },
+    {
+      "name": "More Creativeblock (114)",
+      "code": "morecreativeblockcolors:morecreativeblock-114",
+      "color": "#c53d6a",
+      "category": "More Creative Colors",
+      "texture": "col114.png"
+    },
+    {
+      "name": "More Creativeblock (115)",
+      "code": "morecreativeblockcolors:morecreativeblock-115",
+      "color": "#f3edd1",
+      "category": "More Creative Colors",
+      "texture": "col115.png"
+    },
+    {
+      "name": "More Creativeblock (116)",
+      "code": "morecreativeblockcolors:morecreativeblock-116",
+      "color": "#841a3d",
+      "category": "More Creative Colors",
+      "texture": "col116.png"
+    },
+    {
+      "name": "More Creativeblock (117)",
+      "code": "morecreativeblockcolors:morecreativeblock-117",
+      "color": "#964753",
+      "category": "More Creative Colors",
+      "texture": "col117.png"
+    },
+    {
+      "name": "More Creativeblock (118)",
+      "code": "morecreativeblockcolors:morecreativeblock-118",
+      "color": "#c08060",
+      "category": "More Creative Colors",
+      "texture": "col118.png"
+    },
+    {
+      "name": "More Creativeblock (119)",
+      "code": "morecreativeblockcolors:morecreativeblock-119",
+      "color": "#f9d78e",
+      "category": "More Creative Colors",
+      "texture": "col119.png"
+    },
+    {
+      "name": "More Creativeblock (120)",
+      "code": "morecreativeblockcolors:morecreativeblock-120",
+      "color": "#6a6c77",
+      "category": "More Creative Colors",
+      "texture": "col120.png"
+    },
+    {
+      "name": "More Creativeblock (121)",
+      "code": "morecreativeblockcolors:morecreativeblock-121",
+      "color": "#352743",
+      "category": "More Creative Colors",
+      "texture": "col121.png"
+    },
+    {
+      "name": "More Creativeblock (122)",
+      "code": "morecreativeblockcolors:morecreativeblock-122",
+      "color": "#63527e",
+      "category": "More Creative Colors",
+      "texture": "col122.png"
+    },
+    {
+      "name": "More Creativeblock (123)",
+      "code": "morecreativeblockcolors:morecreativeblock-123",
+      "color": "#76549c",
+      "category": "More Creative Colors",
+      "texture": "col123.png"
+    },
+    {
+      "name": "More Creativeblock (124)",
+      "code": "morecreativeblockcolors:morecreativeblock-124",
+      "color": "#a58ada",
+      "category": "More Creative Colors",
+      "texture": "col124.png"
+    },
+    {
+      "name": "More Creativeblock (125)",
+      "code": "morecreativeblockcolors:morecreativeblock-125",
+      "color": "#4f2a30",
+      "category": "More Creative Colors",
+      "texture": "col125.png"
+    },
+    {
+      "name": "More Creativeblock (126)",
+      "code": "morecreativeblockcolors:morecreativeblock-126",
+      "color": "#106676",
+      "category": "More Creative Colors",
+      "texture": "col126.png"
+    },
+    {
+      "name": "More Creativeblock (127)",
+      "code": "morecreativeblockcolors:morecreativeblock-127",
+      "color": "#34b082",
+      "category": "More Creative Colors",
+      "texture": "col127.png"
+    },
+    {
+      "name": "More Creativeblock (128)",
+      "code": "morecreativeblockcolors:morecreativeblock-128",
+      "color": "#e3874b",
+      "category": "More Creative Colors",
+      "texture": "col128.png"
+    },
+    {
+      "name": "More Creativeblock (129)",
+      "code": "morecreativeblockcolors:morecreativeblock-129",
+      "color": "#f9d87e",
+      "category": "More Creative Colors",
+      "texture": "col129.png"
+    },
+    {
+      "name": "More Creativeblock (130)",
+      "code": "morecreativeblockcolors:morecreativeblock-130",
+      "color": "#b9e580",
+      "category": "More Creative Colors",
+      "texture": "col130.png"
+    },
+    {
+      "name": "More Creativeblock (131)",
+      "code": "morecreativeblockcolors:morecreativeblock-131",
+      "color": "#bea86b",
+      "category": "More Creative Colors",
+      "texture": "col131.png"
+    },
+    {
+      "name": "More Creativeblock (132)",
+      "code": "morecreativeblockcolors:morecreativeblock-132",
+      "color": "#14001c",
+      "category": "More Creative Colors",
+      "texture": "col132.png"
+    },
+    {
+      "name": "More Creativeblock (133)",
+      "code": "morecreativeblockcolors:morecreativeblock-133",
+      "color": "#504c71",
+      "category": "More Creative Colors",
+      "texture": "col133.png"
+    },
+    {
+      "name": "More Creativeblock (134)",
+      "code": "morecreativeblockcolors:morecreativeblock-134",
+      "color": "#816d8d",
+      "category": "More Creative Colors",
+      "texture": "col134.png"
+    },
+    {
+      "name": "More Creativeblock (135)",
+      "code": "morecreativeblockcolors:morecreativeblock-135",
+      "color": "#f4c198",
+      "category": "More Creative Colors",
+      "texture": "col135.png"
+    },
+    {
+      "name": "More Creativeblock (136)",
+      "code": "morecreativeblockcolors:morecreativeblock-136",
+      "color": "#e26daa",
+      "category": "More Creative Colors",
+      "texture": "col136.png"
+    },
+    {
+      "name": "More Creativeblock (137)",
+      "code": "morecreativeblockcolors:morecreativeblock-137",
+      "color": "#c843b6",
+      "category": "More Creative Colors",
+      "texture": "col137.png"
+    },
+    {
+      "name": "More Creativeblock (138)",
+      "code": "morecreativeblockcolors:morecreativeblock-138",
+      "color": "#321524",
+      "category": "More Creative Colors",
+      "texture": "col138.png"
+    },
+    {
+      "name": "More Creativeblock (139)",
+      "code": "morecreativeblockcolors:morecreativeblock-139",
+      "color": "#5a4249",
+      "category": "More Creative Colors",
+      "texture": "col139.png"
+    },
+    {
+      "name": "More Creativeblock (140)",
+      "code": "morecreativeblockcolors:morecreativeblock-140",
+      "color": "#5b3a43",
+      "category": "More Creative Colors",
+      "texture": "col140.png"
+    },
+    {
+      "name": "More Creativeblock (141)",
+      "code": "morecreativeblockcolors:morecreativeblock-141",
+      "color": "#905d58",
+      "category": "More Creative Colors",
+      "texture": "col141.png"
+    },
+    {
+      "name": "More Creativeblock (142)",
+      "code": "morecreativeblockcolors:morecreativeblock-142",
+      "color": "#be6b58",
+      "category": "More Creative Colors",
+      "texture": "col142.png"
+    },
+    {
+      "name": "More Creativeblock (143)",
+      "code": "morecreativeblockcolors:morecreativeblock-143",
+      "color": "#f4c35f",
+      "category": "More Creative Colors",
+      "texture": "col143.png"
+    },
+    {
+      "name": "More Creativeblock (144)",
+      "code": "morecreativeblockcolors:morecreativeblock-144",
+      "color": "#62ae9f",
+      "category": "More Creative Colors",
+      "texture": "col144.png"
+    },
+    {
+      "name": "More Creativeblock (145)",
+      "code": "morecreativeblockcolors:morecreativeblock-145",
+      "color": "#437d83",
+      "category": "More Creative Colors",
+      "texture": "col145.png"
+    },
+    {
+      "name": "More Creativeblock (146)",
+      "code": "morecreativeblockcolors:morecreativeblock-146",
+      "color": "#dee8ed",
+      "category": "More Creative Colors",
+      "texture": "col146.png"
+    },
+    {
+      "name": "More Creativeblock (147)",
+      "code": "morecreativeblockcolors:morecreativeblock-147",
+      "color": "#a85a20",
+      "category": "More Creative Colors",
+      "texture": "col147.png"
+    },
+    {
+      "name": "More Creativeblock (148)",
+      "code": "morecreativeblockcolors:morecreativeblock-148",
+      "color": "#8f071c",
+      "category": "More Creative Colors",
+      "texture": "col148.png"
+    },
+    {
+      "name": "More Creativeblock (149) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-149",
+      "color": "#07f9f7",
+      "category": "More Creative Colors (glow)",
+      "texture": "col149.png"
+    },
+    {
+      "name": "More Creativeblock (150) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-150",
+      "color": "#f7993d",
+      "category": "More Creative Colors (glow)",
+      "texture": "col150.png"
+    },
+    {
+      "name": "More Creativeblock (151) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-151",
+      "color": "#0000f3",
+      "category": "More Creative Colors (glow)",
+      "texture": "col151.png"
+    },
+    {
+      "name": "More Creativeblock (152) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-152",
+      "color": "#7f067e",
+      "category": "More Creative Colors (glow)",
+      "texture": "col152.png"
+    },
+    {
+      "name": "More Creativeblock (153) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-153",
+      "color": "#007400",
+      "category": "More Creative Colors (glow)",
+      "texture": "col153.png"
+    },
+    {
+      "name": "More Creativeblock (154) *glow*",
+      "code": "morecreativeblockcolors:morecreativeblock-154",
+      "color": "#fe0909",
+      "category": "More Creative Colors (glow)",
+      "texture": "col154.png"
+    },
+    {
+      "name": "More Creativeblock (155)",
+      "code": "morecreativeblockcolors:morecreativeblock-155",
+      "color": "#2d0f45",
+      "category": "More Creative Colors",
+      "texture": "col155.png"
+    },
+    {
+      "name": "More Creativeblock (156)",
+      "code": "morecreativeblockcolors:morecreativeblock-156",
+      "color": "#c597c5",
+      "category": "More Creative Colors",
+      "texture": "col156.png"
+    },
+    {
+      "name": "More Creativeblock (157)",
+      "code": "morecreativeblockcolors:morecreativeblock-157",
+      "color": "#6c3851",
+      "category": "More Creative Colors",
+      "texture": "col157.png"
+    },
+    {
+      "name": "More Creativeblock (158)",
+      "code": "morecreativeblockcolors:morecreativeblock-158",
+      "color": "#2e114c",
+      "category": "More Creative Colors",
+      "texture": "col158.png"
+    },
+    {
+      "name": "More Creativeblock (159)",
+      "code": "morecreativeblockcolors:morecreativeblock-159",
+      "color": "#83481b",
+      "category": "More Creative Colors",
+      "texture": "col159.png"
+    },
+    {
+      "name": "More Creativeblock (160)",
+      "code": "morecreativeblockcolors:morecreativeblock-160",
+      "color": "#b97b1f",
+      "category": "More Creative Colors",
+      "texture": "col160.png"
+    },
+    {
+      "name": "More Creativeblock (161)",
+      "code": "morecreativeblockcolors:morecreativeblock-161",
+      "color": "#2e190a",
+      "category": "More Creative Colors",
+      "texture": "col161.png"
+    },
+    {
+      "name": "More Creativeblock (162)",
+      "code": "morecreativeblockcolors:morecreativeblock-162",
+      "color": "#623012",
+      "category": "More Creative Colors",
+      "texture": "col162.png"
+    },
+    {
+      "name": "More Creativeblock (163)",
+      "code": "morecreativeblockcolors:morecreativeblock-163",
+      "color": "#452407",
+      "category": "More Creative Colors",
+      "texture": "col163.png"
+    },
+    {
+      "name": "More Creativeblock (164)",
+      "code": "morecreativeblockcolors:morecreativeblock-164",
+      "color": "#c5985b",
+      "category": "More Creative Colors",
+      "texture": "col164.png"
+    },
+    {
+      "name": "More Creativeblock (165)",
+      "code": "morecreativeblockcolors:morecreativeblock-165",
+      "color": "#f883d7",
+      "category": "More Creative Colors",
+      "texture": "col165.png"
+    },
+    {
+      "name": "More Creativeblock (166)",
+      "code": "morecreativeblockcolors:morecreativeblock-166",
+      "color": "#fbc4ed",
+      "category": "More Creative Colors",
+      "texture": "col166.png"
+    },
+    {
+      "name": "More Creativeblock (167)",
+      "code": "morecreativeblockcolors:morecreativeblock-167",
+      "color": "#132607",
+      "category": "More Creative Colors",
+      "texture": "col167.png"
+    },
+    {
+      "name": "More Creativeblock (168)",
+      "code": "morecreativeblockcolors:morecreativeblock-168",
+      "color": "#4e7353",
+      "category": "More Creative Colors",
+      "texture": "col168.png"
+    },
+    {
+      "name": "More Creativeblock (169)",
+      "code": "morecreativeblockcolors:morecreativeblock-169",
+      "color": "#82a297",
+      "category": "More Creative Colors",
+      "texture": "col169.png"
+    },
+    {
+      "name": "More Creativeblock (170)",
+      "code": "morecreativeblockcolors:morecreativeblock-170",
+      "color": "#06653f",
+      "category": "More Creative Colors",
+      "texture": "col170.png"
+    },
+    {
+      "name": "More Creativeblock (171)",
+      "code": "morecreativeblockcolors:morecreativeblock-171",
+      "color": "#02aa67",
+      "category": "More Creative Colors",
+      "texture": "col171.png"
+    },
+    {
+      "name": "More Creativeblock (172)",
+      "code": "morecreativeblockcolors:morecreativeblock-172",
+      "color": "#210605",
+      "category": "More Creative Colors",
+      "texture": "col172.png"
+    },
+    {
+      "name": "More Creativeblock (173)",
+      "code": "morecreativeblockcolors:morecreativeblock-173",
+      "color": "#553d34",
+      "category": "More Creative Colors",
+      "texture": "col173.png"
+    },
+    {
+      "name": "More Creativeblock (174)",
+      "code": "morecreativeblockcolors:morecreativeblock-174",
+      "color": "#8d7955",
+      "category": "More Creative Colors",
+      "texture": "col174.png"
+    },
+    {
+      "name": "More Creativeblock (175)",
+      "code": "morecreativeblockcolors:morecreativeblock-175",
+      "color": "#ebe88f",
+      "category": "More Creative Colors",
+      "texture": "col175.png"
+    },
+    {
+      "name": "More Creativeblock (176)",
+      "code": "morecreativeblockcolors:morecreativeblock-176",
+      "color": "#c8340f",
+      "category": "More Creative Colors",
+      "texture": "col176.png"
+    },
+    {
+      "name": "More Creativeblock (177)",
+      "code": "morecreativeblockcolors:morecreativeblock-177",
+      "color": "#7c0b1c",
+      "category": "More Creative Colors",
+      "texture": "col177.png"
+    },
+    {
+      "name": "More Creativeblock (178)",
+      "code": "morecreativeblockcolors:morecreativeblock-178",
+      "color": "#611837",
+      "category": "More Creative Colors",
+      "texture": "col178.png"
+    },
+    {
+      "name": "More Creativeblock (179)",
+      "code": "morecreativeblockcolors:morecreativeblock-179",
+      "color": "#f79613",
+      "category": "More Creative Colors",
+      "texture": "col179.png"
+    },
+    {
+      "name": "More Creativeblock (180)",
+      "code": "morecreativeblockcolors:morecreativeblock-180",
+      "color": "#fef365",
+      "category": "More Creative Colors",
+      "texture": "col180.png"
+    },
+    {
+      "name": "More Creativeblock (181)",
+      "code": "morecreativeblockcolors:morecreativeblock-181",
+      "color": "#1c3bbb",
+      "category": "More Creative Colors",
+      "texture": "col181.png"
+    },
+    {
+      "name": "More Creativeblock (182)",
+      "code": "morecreativeblockcolors:morecreativeblock-182",
+      "color": "#2a0f7b",
+      "category": "More Creative Colors",
+      "texture": "col182.png"
+    },
+    {
+      "name": "More Creativeblock (183)",
+      "code": "morecreativeblockcolors:morecreativeblock-183",
+      "color": "#ae246d",
+      "category": "More Creative Colors",
+      "texture": "col183.png"
+    },
+    {
+      "name": "More Creativeblock (184)",
+      "code": "morecreativeblockcolors:morecreativeblock-184",
+      "color": "#3cb726",
+      "category": "More Creative Colors",
+      "texture": "col184.png"
+    },
+    {
+      "name": "More Creativeblock (185)",
+      "code": "morecreativeblockcolors:morecreativeblock-185",
+      "color": "#fefefe",
+      "category": "More Creative Colors",
+      "texture": "col185.png"
+    },
+    {
+      "name": "More Creativeblock (186)",
+      "code": "morecreativeblockcolors:morecreativeblock-186",
+      "color": "#3d2a4b",
+      "category": "More Creative Colors",
+      "texture": "col186.png"
+    },
+    {
+      "name": "More Creativeblock (187)",
+      "code": "morecreativeblockcolors:morecreativeblock-187",
+      "color": "#9d6151",
+      "category": "More Creative Colors",
+      "texture": "col187.png"
+    },
+    {
+      "name": "More Creativeblock (188)",
+      "code": "morecreativeblockcolors:morecreativeblock-188",
+      "color": "#58343d",
+      "category": "More Creative Colors",
+      "texture": "col188.png"
+    },
+    {
+      "name": "More Creativeblock (189)",
+      "code": "morecreativeblockcolors:morecreativeblock-189",
+      "color": "#d17f6b",
+      "category": "More Creative Colors",
+      "texture": "col189.png"
+    },
+    {
+      "name": "More Creativeblock (190)",
+      "code": "morecreativeblockcolors:morecreativeblock-190",
+      "color": "#f9cb98",
+      "category": "More Creative Colors",
+      "texture": "col190.png"
+    },
+    {
+      "name": "More Creativeblock (191)",
+      "code": "morecreativeblockcolors:morecreativeblock-191",
+      "color": "#433f92",
+      "category": "More Creative Colors",
+      "texture": "col191.png"
+    },
+    {
+      "name": "More Creativeblock (192)",
+      "code": "morecreativeblockcolors:morecreativeblock-192",
+      "color": "#437fcf",
+      "category": "More Creative Colors",
+      "texture": "col192.png"
+    },
+    {
+      "name": "More Creativeblock (193)",
+      "code": "morecreativeblockcolors:morecreativeblock-193",
+      "color": "#605d78",
+      "category": "More Creative Colors",
+      "texture": "col193.png"
+    },
+    {
+      "name": "More Creativeblock (194)",
+      "code": "morecreativeblockcolors:morecreativeblock-194",
+      "color": "#b84c55",
+      "category": "More Creative Colors",
+      "texture": "col194.png"
+    },
+    {
+      "name": "More Creativeblock (195)",
+      "code": "morecreativeblockcolors:morecreativeblock-195",
+      "color": "#f3f3f1",
+      "category": "More Creative Colors",
+      "texture": "col195.png"
+    },
+    {
+      "name": "More Creativeblock (196)",
+      "code": "morecreativeblockcolors:morecreativeblock-196",
+      "color": "#b7f6fd",
+      "category": "More Creative Colors",
+      "texture": "col196.png"
+    },
+    {
+      "name": "More Creativeblock (197)",
+      "code": "morecreativeblockcolors:morecreativeblock-197",
+      "color": "#4a79c3",
+      "category": "More Creative Colors",
+      "texture": "col197.png"
+    },
+    {
+      "name": "More Creativeblock (198)",
+      "code": "morecreativeblockcolors:morecreativeblock-198",
+      "color": "#7a2e35",
+      "category": "More Creative Colors",
+      "texture": "col198.png"
+    },
+    {
+      "name": "More Creativeblock (199)",
+      "code": "morecreativeblockcolors:morecreativeblock-199",
+      "color": "#300e1b",
+      "category": "More Creative Colors",
+      "texture": "col199.png"
+    },
+    {
+      "name": "More Creativeblock (200)",
+      "code": "morecreativeblockcolors:morecreativeblock-200",
+      "color": "#3f1d20",
+      "category": "More Creative Colors",
+      "texture": "col200.png"
+    },
+    {
+      "name": "More Creativeblock (201)",
+      "code": "morecreativeblockcolors:morecreativeblock-201",
+      "color": "#98f5f9",
+      "category": "More Creative Colors",
+      "texture": "col201.png"
+    },
+    {
+      "name": "More Creativeblock (202)",
+      "code": "morecreativeblockcolors:morecreativeblock-202",
+      "color": "#9a99e0",
+      "category": "More Creative Colors",
+      "texture": "col202.png"
+    },
+    {
+      "name": "More Creativeblock (203)",
+      "code": "morecreativeblockcolors:morecreativeblock-203",
+      "color": "#6462b9",
+      "category": "More Creative Colors",
+      "texture": "col203.png"
+    },
+    {
+      "name": "More Creativeblock (204)",
+      "code": "morecreativeblockcolors:morecreativeblock-204",
+      "color": "#4c3f65",
+      "category": "More Creative Colors",
+      "texture": "col204.png"
+    },
+    {
+      "name": "More Creativeblock (205)",
+      "code": "morecreativeblockcolors:morecreativeblock-205",
+      "color": "#342252",
+      "category": "More Creative Colors",
+      "texture": "col205.png"
+    },
+    {
+      "name": "More Creativeblock (206)",
+      "code": "morecreativeblockcolors:morecreativeblock-206",
+      "color": "#7c95bd",
+      "category": "More Creative Colors",
+      "texture": "col206.png"
+    },
+    {
+      "name": "More Creativeblock (207)",
+      "code": "morecreativeblockcolors:morecreativeblock-207",
+      "color": "#3a38a9",
+      "category": "More Creative Colors",
+      "texture": "col207.png"
+    },
+    {
+      "name": "More Creativeblock (208)",
+      "code": "morecreativeblockcolors:morecreativeblock-208",
+      "color": "#22457f",
+      "category": "More Creative Colors",
+      "texture": "col208.png"
+    },
+    {
+      "name": "More Creativeblock (209)",
+      "code": "morecreativeblockcolors:morecreativeblock-209",
+      "color": "#6462d9",
+      "category": "More Creative Colors",
+      "texture": "col209.png"
+    },
+    {
+      "name": "More Creativeblock (210)",
+      "code": "morecreativeblockcolors:morecreativeblock-210",
+      "color": "#12106c",
+      "category": "More Creative Colors",
+      "texture": "col210.png"
+    },
+    {
+      "name": "More Creativeblock (211)",
+      "code": "morecreativeblockcolors:morecreativeblock-211",
+      "color": "#95eefb",
+      "category": "More Creative Colors",
+      "texture": "col211.png"
+    },
+    {
+      "name": "More Creativeblock (212)",
+      "code": "morecreativeblockcolors:morecreativeblock-212",
+      "color": "#21013c",
+      "category": "More Creative Colors",
+      "texture": "col212.png"
+    },
+    {
+      "name": "More Creativeblock (213)",
+      "code": "morecreativeblockcolors:morecreativeblock-213",
+      "color": "#463d5e",
+      "category": "More Creative Colors",
+      "texture": "col213.png"
+    },
+    {
+      "name": "More Creativeblock (214)",
+      "code": "morecreativeblockcolors:morecreativeblock-214",
+      "color": "#6a638c",
+      "category": "More Creative Colors",
+      "texture": "col214.png"
+    },
+    {
+      "name": "More Creativeblock (215)",
+      "code": "morecreativeblockcolors:morecreativeblock-215",
+      "color": "#4f3a5b",
+      "category": "More Creative Colors",
+      "texture": "col215.png"
+    },
+    {
+      "name": "More Creativeblock (216)",
+      "code": "morecreativeblockcolors:morecreativeblock-216",
+      "color": "#9680b1",
+      "category": "More Creative Colors",
+      "texture": "col216.png"
+    },
+    {
+      "name": "More Creativeblock (217)",
+      "code": "morecreativeblockcolors:morecreativeblock-217",
+      "color": "#3f2f48",
+      "category": "More Creative Colors",
+      "texture": "col217.png"
+    },
+    {
+      "name": "More Creativeblock (218)",
+      "code": "morecreativeblockcolors:morecreativeblock-218",
+      "color": "#617e99",
+      "category": "More Creative Colors",
+      "texture": "col218.png"
+    },
+    {
+      "name": "More Creativeblock (219)",
+      "code": "morecreativeblockcolors:morecreativeblock-219",
+      "color": "#c1ccdb",
+      "category": "More Creative Colors",
+      "texture": "col219.png"
+    },
+    {
+      "name": "More Creativeblock (220)",
+      "code": "morecreativeblockcolors:morecreativeblock-220",
+      "color": "#b6b8ba",
+      "category": "More Creative Colors",
+      "texture": "col220.png"
+    },
+    {
+      "name": "More Creativeblock (221)",
+      "code": "morecreativeblockcolors:morecreativeblock-221",
+      "color": "#8d8f91",
+      "category": "More Creative Colors",
+      "texture": "col221.png"
+    },
+    {
+      "name": "More Creativeblock (222)",
+      "code": "morecreativeblockcolors:morecreativeblock-222",
+      "color": "#33192f",
+      "category": "More Creative Colors",
+      "texture": "col222.png"
+    },
+    {
+      "name": "More Creativeblock (223)",
+      "code": "morecreativeblockcolors:morecreativeblock-223",
+      "color": "#533e5f",
+      "category": "More Creative Colors",
+      "texture": "col223.png"
+    },
+    {
+      "name": "More Creativeblock (224)",
+      "code": "morecreativeblockcolors:morecreativeblock-224",
+      "color": "#fc459f",
+      "category": "More Creative Colors",
+      "texture": "col224.png"
+    },
+    {
+      "name": "More Creativeblock (225)",
+      "code": "morecreativeblockcolors:morecreativeblock-225",
+      "color": "#654a97",
+      "category": "More Creative Colors",
+      "texture": "col225.png"
+    },
+    {
+      "name": "More Creativeblock (226)",
+      "code": "morecreativeblockcolors:morecreativeblock-226",
+      "color": "#a6b5b2",
+      "category": "More Creative Colors",
+      "texture": "col226.png"
+    },
+    {
+      "name": "More Creativeblock (227)",
+      "code": "morecreativeblockcolors:morecreativeblock-227",
+      "color": "#667e81",
+      "category": "More Creative Colors",
+      "texture": "col227.png"
+    },
+    {
+      "name": "More Creativeblock (228)",
+      "code": "morecreativeblockcolors:morecreativeblock-228",
+      "color": "#35666f",
+      "category": "More Creative Colors",
+      "texture": "col228.png"
+    },
+    {
+      "name": "More Creativeblock (229)",
+      "code": "morecreativeblockcolors:morecreativeblock-229",
+      "color": "#37917f",
+      "category": "More Creative Colors",
+      "texture": "col229.png"
+    },
+    {
+      "name": "More Creativeblock (230)",
+      "code": "morecreativeblockcolors:morecreativeblock-230",
+      "color": "#23484d",
+      "category": "More Creative Colors",
+      "texture": "col230.png"
+    },
+    {
+      "name": "More Creativeblock (231)",
+      "code": "morecreativeblockcolors:morecreativeblock-231",
+      "color": "#267668",
+      "category": "More Creative Colors",
+      "texture": "col231.png"
+    },
+    {
+      "name": "More Creativeblock (232)",
+      "code": "morecreativeblockcolors:morecreativeblock-232",
+      "color": "#2da35a",
+      "category": "More Creative Colors",
+      "texture": "col232.png"
+    },
+    {
+      "name": "More Creativeblock (233)",
+      "code": "morecreativeblockcolors:morecreativeblock-233",
+      "color": "#5c2996",
+      "category": "More Creative Colors",
+      "texture": "col233.png"
+    },
+    {
+      "name": "More Creativeblock (234)",
+      "code": "morecreativeblockcolors:morecreativeblock-234",
+      "color": "#6d4693",
+      "category": "More Creative Colors",
+      "texture": "col234.png"
+    },
+    {
+      "name": "More Creativeblock (235)",
+      "code": "morecreativeblockcolors:morecreativeblock-235",
+      "color": "#77f9f3",
+      "category": "More Creative Colors",
+      "texture": "col235.png"
+    },
+    {
+      "name": "More Creativeblock (236)",
+      "code": "morecreativeblockcolors:morecreativeblock-236",
+      "color": "#35b3c4",
+      "category": "More Creative Colors",
+      "texture": "col236.png"
+    },
+    {
+      "name": "More Creativeblock (237)",
+      "code": "morecreativeblockcolors:morecreativeblock-237",
+      "color": "#6d213b",
+      "category": "More Creative Colors",
+      "texture": "col237.png"
+    },
+    {
+      "name": "More Creativeblock (238)",
+      "code": "morecreativeblockcolors:morecreativeblock-238",
+      "color": "#871d40",
+      "category": "More Creative Colors",
+      "texture": "col238.png"
+    },
+    {
+      "name": "More Creativeblock (239)",
+      "code": "morecreativeblockcolors:morecreativeblock-239",
+      "color": "#d48190",
+      "category": "More Creative Colors",
+      "texture": "col239.png"
+    },
+    {
+      "name": "More Creativeblock (240)",
+      "code": "morecreativeblockcolors:morecreativeblock-240",
+      "color": "#eb647d",
+      "category": "More Creative Colors",
+      "texture": "col240.png"
+    },
+    {
+      "name": "More Creativeblock (241)",
+      "code": "morecreativeblockcolors:morecreativeblock-241",
+      "color": "#bf3c54",
+      "category": "More Creative Colors",
+      "texture": "col241.png"
+    },
+    {
+      "name": "More Creativeblock (242)",
+      "code": "morecreativeblockcolors:morecreativeblock-242",
+      "color": "#91424e",
+      "category": "More Creative Colors",
+      "texture": "col242.png"
+    },
+    {
+      "name": "More Creativeblock (243)",
+      "code": "morecreativeblockcolors:morecreativeblock-243",
+      "color": "#8f3503",
+      "category": "More Creative Colors",
+      "texture": "col243.png"
+    },
+    {
+      "name": "More Creativeblock (244)",
+      "code": "morecreativeblockcolors:morecreativeblock-244",
+      "color": "#c74d2a",
+      "category": "More Creative Colors",
+      "texture": "col244.png"
+    },
+    {
+      "name": "More Creativeblock (245)",
+      "code": "morecreativeblockcolors:morecreativeblock-245",
+      "color": "#a86e13",
+      "category": "More Creative Colors",
+      "texture": "col245.png"
+    },
+    {
+      "name": "More Creativeblock (246)",
+      "code": "morecreativeblockcolors:morecreativeblock-246",
+      "color": "#915f03",
+      "category": "More Creative Colors",
+      "texture": "col246.png"
+    },
+    {
+      "name": "More Creativeblock (247)",
+      "code": "morecreativeblockcolors:morecreativeblock-247",
+      "color": "#f7c107",
+      "category": "More Creative Colors",
+      "texture": "col247.png"
+    },
+    {
+      "name": "More Creativeblock (248)",
+      "code": "morecreativeblockcolors:morecreativeblock-248",
+      "color": "#e8a11f",
+      "category": "More Creative Colors",
+      "texture": "col248.png"
+    },
+    {
+      "name": "More Creativeblock (249)",
+      "code": "morecreativeblockcolors:morecreativeblock-249",
+      "color": "#fccb02",
+      "category": "More Creative Colors",
+      "texture": "col249.png"
+    },
+    {
+      "name": "More Creativeblock (250)",
+      "code": "morecreativeblockcolors:morecreativeblock-250",
+      "color": "#607149",
+      "category": "More Creative Colors",
+      "texture": "col250.png"
+    },
+    {
+      "name": "More Creativeblock (251)",
+      "code": "morecreativeblockcolors:morecreativeblock-251",
+      "color": "#8c8c8c",
+      "category": "More Creative Colors",
+      "texture": "col251.png"
+    },
+    {
+      "name": "More Creativeblock (252)",
+      "code": "morecreativeblockcolors:morecreativeblock-252",
+      "color": "#5d5e68",
+      "category": "More Creative Colors",
+      "texture": "col252.png"
+    },
+    {
+      "name": "More Creativeblock (253)",
+      "code": "morecreativeblockcolors:morecreativeblock-253",
+      "color": "#22021c",
+      "category": "More Creative Colors",
+      "texture": "col253.png"
+    },
+    {
+      "name": "More Creativeblock (254)",
+      "code": "morecreativeblockcolors:morecreativeblock-254",
+      "color": "#05013d",
+      "category": "More Creative Colors",
+      "texture": "col254.png"
+    },
+    {
+      "name": "More Creativeblock (255)",
+      "code": "morecreativeblockcolors:morecreativeblock-255",
+      "color": "#c15be8",
+      "category": "More Creative Colors",
+      "texture": "col255.png"
+    },
+    {
+      "name": "More Creativeblock (256)",
+      "code": "morecreativeblockcolors:morecreativeblock-256",
+      "color": "#e05298",
+      "category": "More Creative Colors",
+      "texture": "col256.png"
+    },
+    {
+      "name": "More Creativeblock (257)",
+      "code": "morecreativeblockcolors:morecreativeblock-257",
+      "color": "#fec99d",
+      "category": "More Creative Colors",
+      "texture": "col257.png"
+    },
+    {
+      "name": "More Creativeblock (258)",
+      "code": "morecreativeblockcolors:morecreativeblock-258",
+      "color": "#79416e",
+      "category": "More Creative Colors",
+      "texture": "col258.png"
+    },
+    {
+      "name": "More Creativeblock (259)",
+      "code": "morecreativeblockcolors:morecreativeblock-259",
+      "color": "#810202",
+      "category": "More Creative Colors",
+      "texture": "col259.png"
+    },
+    {
+      "name": "More Creativeblock (260)",
+      "code": "morecreativeblockcolors:morecreativeblock-260",
+      "color": "#fdfcb2",
+      "category": "More Creative Colors",
+      "texture": "col260.png"
+    },
+    {
+      "name": "More Creativeblock (261)",
+      "code": "morecreativeblockcolors:morecreativeblock-261",
+      "color": "#321544",
+      "category": "More Creative Colors",
+      "texture": "col261.png"
+    },
+    {
+      "name": "More Creativeblock (262)",
+      "code": "morecreativeblockcolors:morecreativeblock-262",
+      "color": "#533eb7",
+      "category": "More Creative Colors",
+      "texture": "col262.png"
+    },
+    {
+      "name": "More Creativeblock (263)",
+      "code": "morecreativeblockcolors:morecreativeblock-263",
+      "color": "#b393f5",
+      "category": "More Creative Colors",
+      "texture": "col263.png"
+    },
+    {
+      "name": "More Creativeblock (264)",
+      "code": "morecreativeblockcolors:morecreativeblock-264",
+      "color": "#ce79ea",
+      "category": "More Creative Colors",
+      "texture": "col264.png"
+    },
+    {
+      "name": "More Creativeblock (265)",
+      "code": "morecreativeblockcolors:morecreativeblock-265",
+      "color": "#763e6b",
+      "category": "More Creative Colors",
+      "texture": "col265.png"
+    },
+    {
+      "name": "More Creativeblock (266)",
+      "code": "morecreativeblockcolors:morecreativeblock-266",
+      "color": "#cdb77a",
+      "category": "More Creative Colors",
+      "texture": "col266.png"
+    },
+    {
+      "name": "More Creativeblock (267)",
+      "code": "morecreativeblockcolors:morecreativeblock-267",
+      "color": "#468c7f",
+      "category": "More Creative Colors",
+      "texture": "col267.png"
+    },
+    {
+      "name": "More Creativeblock (268)",
+      "code": "morecreativeblockcolors:morecreativeblock-268",
+      "color": "#386562",
+      "category": "More Creative Colors",
+      "texture": "col268.png"
+    },
+    {
+      "name": "More Creativeblock (269)",
+      "code": "morecreativeblockcolors:morecreativeblock-269",
+      "color": "#77f7d9",
+      "category": "More Creative Colors",
+      "texture": "col269.png"
+    },
+    {
+      "name": "More Creativeblock (270)",
+      "code": "morecreativeblockcolors:morecreativeblock-270",
+      "color": "#40b3a8",
+      "category": "More Creative Colors",
+      "texture": "col270.png"
+    },
+    {
+      "name": "More Creativeblock (271)",
+      "code": "morecreativeblockcolors:morecreativeblock-271",
+      "color": "#776969",
+      "category": "More Creative Colors",
+      "texture": "col271.png"
+    },
+    {
+      "name": "More Creativeblock (272)",
+      "code": "morecreativeblockcolors:morecreativeblock-272",
+      "color": "#6daae6",
+      "category": "More Creative Colors",
+      "texture": "col272.png"
+    },
+    {
+      "name": "More Creativeblock (273)",
+      "code": "morecreativeblockcolors:morecreativeblock-273",
+      "color": "#e406f6",
+      "category": "More Creative Colors",
+      "texture": "col273.png"
+    },
+    {
+      "name": "More Creativeblock (274)",
+      "code": "morecreativeblockcolors:morecreativeblock-274",
+      "color": "#76372f",
+      "category": "More Creative Colors",
+      "texture": "col274.png"
+    },
+    {
+      "name": "More Creativeblock (275)",
+      "code": "morecreativeblockcolors:morecreativeblock-275",
+      "color": "#39f839",
+      "category": "More Creative Colors",
+      "texture": "col275.png"
+    },
+    {
+      "name": "More Creativeblock (276)",
+      "code": "morecreativeblockcolors:morecreativeblock-276",
+      "color": "#f9e4ab",
+      "category": "More Creative Colors",
+      "texture": "col276.png"
+    },
+    {
+      "name": "More Creativeblock (277)",
+      "code": "morecreativeblockcolors:morecreativeblock-277",
+      "color": "#f9a3e6",
+      "category": "More Creative Colors",
+      "texture": "col277.png"
+    },
+    {
+      "name": "More Creativeblock (278)",
+      "code": "morecreativeblockcolors:morecreativeblock-278",
+      "color": "#252e94",
+      "category": "More Creative Colors",
+      "texture": "col278.png"
+    },
+    {
+      "name": "More Creativeblock (279)",
+      "code": "morecreativeblockcolors:morecreativeblock-279",
+      "color": "#5c5290",
+      "category": "More Creative Colors",
+      "texture": "col279.png"
+    },
+    {
+      "name": "More Creativeblock (280)",
+      "code": "morecreativeblockcolors:morecreativeblock-280",
+      "color": "#6161de",
+      "category": "More Creative Colors",
+      "texture": "col280.png"
+    },
+    {
+      "name": "More Creativeblock (281)",
+      "code": "morecreativeblockcolors:morecreativeblock-281",
+      "color": "#dcb200",
+      "category": "More Creative Colors",
+      "texture": "col281.png"
+    },
+    {
+      "name": "More Creativeblock (282)",
+      "code": "morecreativeblockcolors:morecreativeblock-282",
+      "color": "#4984cb",
+      "category": "More Creative Colors",
+      "texture": "col282.png"
+    },
+    {
+      "name": "More Creativeblock (283)",
+      "code": "morecreativeblockcolors:morecreativeblock-283",
+      "color": "#c1c4cd",
+      "category": "More Creative Colors",
+      "texture": "col283.png"
+    },
+    {
+      "name": "More Creativeblock (284)",
+      "code": "morecreativeblockcolors:morecreativeblock-284",
+      "color": "#fe551f",
+      "category": "More Creative Colors",
+      "texture": "col284.png"
+    },
+    {
+      "name": "More Creativeblock (285)",
+      "code": "morecreativeblockcolors:morecreativeblock-285",
+      "color": "#fde669",
+      "category": "More Creative Colors",
+      "texture": "col285.png"
+    },
+    {
+      "name": "More Creativeblock (286)",
+      "code": "morecreativeblockcolors:morecreativeblock-286",
+      "color": "#ff7b28",
+      "category": "More Creative Colors",
+      "texture": "col286.png"
+    },
+    {
+      "name": "More Creativeblock (287)",
+      "code": "morecreativeblockcolors:morecreativeblock-287",
+      "color": "#312b22",
+      "category": "More Creative Colors",
+      "texture": "col287.png"
+    },
+    {
+      "name": "More Creativeblock (288)",
+      "code": "morecreativeblockcolors:morecreativeblock-288",
+      "color": "#8a7b78",
+      "category": "More Creative Colors",
+      "texture": "col288.png"
+    },
+    {
+      "name": "More Creativeblock (289)",
+      "code": "morecreativeblockcolors:morecreativeblock-289",
+      "color": "#d2c6d8",
+      "category": "More Creative Colors",
+      "texture": "col289.png"
+    },
+    {
+      "name": "More Creativeblock (290)",
+      "code": "morecreativeblockcolors:morecreativeblock-290",
+      "color": "#3a5fb1",
+      "category": "More Creative Colors",
+      "texture": "col290.png"
+    },
+    {
+      "name": "More Creativeblock (291)",
+      "code": "morecreativeblockcolors:morecreativeblock-291",
+      "color": "#6097bf",
+      "category": "More Creative Colors",
+      "texture": "col291.png"
+    },
+    {
+      "name": "More Creativeblock (292)",
+      "code": "morecreativeblockcolors:morecreativeblock-292",
+      "color": "#c7453c",
+      "category": "More Creative Colors",
+      "texture": "col292.png"
+    },
+    {
+      "name": "More Creativeblock (293)",
+      "code": "morecreativeblockcolors:morecreativeblock-293",
+      "color": "#f6c041",
+      "category": "More Creative Colors",
+      "texture": "col293.png"
+    },
+    {
+      "name": "More Creativeblock (294)",
+      "code": "morecreativeblockcolors:morecreativeblock-294",
+      "color": "#807d65",
+      "category": "More Creative Colors",
+      "texture": "col294.png"
+    },
+    {
+      "name": "More Creativeblock (295)",
+      "code": "morecreativeblockcolors:morecreativeblock-295",
+      "color": "#c5a560",
+      "category": "More Creative Colors",
+      "texture": "col295.png"
+    },
+    {
+      "name": "More Creativeblock (296)",
+      "code": "morecreativeblockcolors:morecreativeblock-296",
+      "color": "#3e6a67",
+      "category": "More Creative Colors",
+      "texture": "col296.png"
+    },
+    {
+      "name": "More Creativeblock (297)",
+      "code": "morecreativeblockcolors:morecreativeblock-297",
+      "color": "#f80cf1",
+      "category": "More Creative Colors",
+      "texture": "col297.png"
+    },
+    {
+      "name": "More Creativeblock (298)",
+      "code": "morecreativeblockcolors:morecreativeblock-298",
+      "color": "#97d7e8",
+      "category": "More Creative Colors",
+      "texture": "col298.png"
+    }
+  ],
+  "colorSource": "mean of mod block textures (noise textures average to the perceived in-game color); rebuilt by tools/build-mcbc-palette.py",
+  "codeSource": "blocktype codes from VS 1.22.7 assets + in-game WorldEdit export ground truth (2026-12-02)"
 }
