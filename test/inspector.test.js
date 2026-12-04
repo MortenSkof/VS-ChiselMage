@@ -38,10 +38,20 @@ const CATS = ["Creative Colors", "More Creative Colors", "More Creative Colors (
 /* ---------- universes against the real shipped palettes ---------- */
 {
   const mk = spec => CM.presetUniverse(spec, spec.mcbc ? game.concat(mcbc) : game, CATS).length;
-  check("survival universe = 136 vanilla obtainable", mk({ mcbc: false, mode: "no-creative" }) === 136, String(mk({ mcbc: false, mode: "no-creative" })));
-  check("creative universe = 216 vanilla", mk({ mcbc: false, mode: "all" }) === 216, String(mk({ mcbc: false, mode: "all" })));
-  check("creative-mcbc universe = 435", mk({ mcbc: true, mode: "all" }) === 435, String(mk({ mcbc: true, mode: "all" })));
-  check("pop universe = 299 creative-only", mk({ mcbc: true, mode: "only-creative" }) === 299, String(mk({ mcbc: true, mode: "only-creative" })));
+  // counts are derived from the shipped palettes on purpose: the palette itself is
+  // rebuilt from the game's runtime block registry, so hard-coded totals go stale.
+  const CREATIVE_CATS = CATS;
+  const isCreative = e => CREATIVE_CATS.includes(e.category);
+  const vanillaSurvival = game.filter(e => !isCreative(e)).length;
+  check("survival universe = every non-creative vanilla block (" + vanillaSurvival + ")",
+    mk({ mcbc: false, mode: "no-creative" }) === vanillaSurvival, String(mk({ mcbc: false, mode: "no-creative" })));
+  check("creative universe = every vanilla block (" + game.length + ")",
+    mk({ mcbc: false, mode: "all" }) === game.length, String(mk({ mcbc: false, mode: "all" })));
+  check("creative-mcbc universe = vanilla + mcbc (" + (game.length + mcbc.length) + ")",
+    mk({ mcbc: true, mode: "all" }) === game.length + mcbc.length, String(mk({ mcbc: true, mode: "all" })));
+  const popCount = game.filter(isCreative).length + mcbc.filter(isCreative).length;
+  check("pop universe = creative-only entries (" + popCount + ")",
+    mk({ mcbc: true, mode: "only-creative" }) === popCount, String(mk({ mcbc: true, mode: "only-creative" })));
 }
 
 /* ---------- recommendPreset ---------- */

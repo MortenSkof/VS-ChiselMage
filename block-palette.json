@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "source": "Vintage Story 1.22+ assets (survival + creative)",
   "blocks": [
     {
@@ -178,13 +178,6 @@
       "texture": "stone/cobblestone/greenmarble1.png"
     },
     {
-      "name": "Halite",
-      "code": "cobblestone-halite",
-      "color": "#b59f95",
-      "category": "Cobblestone",
-      "texture": "stone/cobblestone/halite1.png"
-    },
-    {
       "name": "Kimberlite",
       "code": "cobblestone-kimberlite",
       "color": "#5c6963",
@@ -234,13 +227,6 @@
       "texture": "stone/cobblestone/sandstone1.png"
     },
     {
-      "name": "Scoria",
-      "code": "cobblestone-scoria",
-      "color": "#564d4b",
-      "category": "Cobblestone",
-      "texture": "stone/cobblestone/scoria1.png"
-    },
-    {
       "name": "Shale",
       "code": "cobblestone-shale",
       "color": "#4d4c4c",
@@ -260,13 +246,6 @@
       "color": "#6c6c64",
       "category": "Cobblestone",
       "texture": "stone/cobblestone/suevite1.png"
-    },
-    {
-      "name": "Tuff",
-      "code": "cobblestone-tuff",
-      "color": "#482e18",
-      "category": "Cobblestone",
-      "texture": "stone/cobblestone/tuff1.png"
     },
     {
       "name": "Whitemarble",
@@ -836,190 +815,106 @@
       "texture": "creative/col9.png"
     },
     {
-      "name": "Accessories",
-      "code": "log-accessories",
-      "color": "#715b47",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/accessories.png"
-    },
-    {
-      "name": "Aged Accessories",
-      "code": "log-aged-accessories",
-      "color": "#514536",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/aged-accessories.png"
-    },
-    {
-      "name": "Aged Lid",
-      "code": "log-aged-lid",
-      "color": "#3d3629",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/aged-lid.png"
-    },
-    {
-      "name": "Aged Sides",
-      "code": "log-aged-sides",
-      "color": "#3a2f22",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/aged-sides.png"
-    },
-    {
-      "name": "Left Side",
-      "code": "log-left-side",
-      "color": "#7e634c",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/left-side.png"
-    },
-    {
-      "name": "Lid",
-      "code": "log-lid",
-      "color": "#876649",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/lid.png"
-    },
-    {
-      "name": "Right Side",
-      "code": "log-right-side",
-      "color": "#7e634b",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/right-side.png"
-    },
-    {
-      "name": "Sides",
-      "code": "log-sides",
-      "color": "#7c624c",
-      "category": "Log/Trunk",
-      "texture": "wood/trunk/sides.png"
-    },
-    {
       "name": "Acacia",
-      "code": "planks-acacia",
+      "code": "planks-acacia-ud",
       "color": "#77432d",
       "category": "Planks",
       "texture": "wood/planks/acacia1.png"
     },
     {
       "name": "Aged",
-      "code": "planks-aged",
+      "code": "planks-aged-ud",
       "color": "#604d3e",
       "category": "Planks",
       "texture": "wood/planks/aged1.png"
     },
     {
       "name": "Baldcypress",
-      "code": "planks-baldcypress",
+      "code": "planks-baldcypress-ud",
       "color": "#b9ad91",
       "category": "Planks",
       "texture": "wood/planks/baldcypress1.png"
     },
     {
-      "name": "Bamboo Side",
-      "code": "planks-bamboo-side",
-      "color": "#736035",
-      "category": "Planks",
-      "texture": "wood/planks/bamboo-side.png"
-    },
-    {
-      "name": "Bamboo Top",
-      "code": "planks-bamboo-top",
-      "color": "#695732",
-      "category": "Planks",
-      "texture": "wood/planks/bamboo-top.png"
-    },
-    {
-      "name": "Bamboosmooth",
-      "code": "planks-bamboosmooth",
-      "color": "#8f7b47",
-      "category": "Planks",
-      "texture": "wood/planks/bamboosmooth.png"
-    },
-    {
       "name": "Birch",
-      "code": "planks-birch",
+      "code": "planks-birch-ud",
       "color": "#a88e65",
       "category": "Planks",
       "texture": "wood/planks/birch1.png"
     },
     {
       "name": "Ebony",
-      "code": "planks-ebony",
+      "code": "planks-ebony-ud",
       "color": "#4f3b2f",
       "category": "Planks",
       "texture": "wood/planks/ebony1.png"
     },
     {
-      "name": "Generic",
-      "code": "planks-generic",
-      "color": "#7e5e41",
-      "category": "Planks",
-      "texture": "wood/planks/generic.png"
-    },
-    {
       "name": "Kapok",
-      "code": "planks-kapok",
+      "code": "planks-kapok-ud",
       "color": "#8c6a3d",
       "category": "Planks",
       "texture": "wood/planks/kapok1.png"
     },
     {
       "name": "Larch",
-      "code": "planks-larch",
+      "code": "planks-larch-ud",
       "color": "#c2a385",
       "category": "Planks",
       "texture": "wood/planks/larch1.png"
     },
     {
       "name": "Maple",
-      "code": "planks-maple",
+      "code": "planks-maple-ud",
       "color": "#695625",
       "category": "Planks",
       "texture": "wood/planks/maple1.png"
     },
     {
       "name": "Oak",
-      "code": "planks-oak",
+      "code": "planks-oak-ud",
       "color": "#806246",
       "category": "Planks",
       "texture": "wood/planks/oak1.png"
     },
     {
       "name": "Pine",
-      "code": "planks-pine",
+      "code": "planks-pine-ud",
       "color": "#875a24",
       "category": "Planks",
       "texture": "wood/planks/pine1.png"
     },
     {
       "name": "Purpleheart",
-      "code": "planks-purpleheart",
+      "code": "planks-purpleheart-ud",
       "color": "#6f3e4c",
       "category": "Planks",
       "texture": "wood/planks/purpleheart1.png"
     },
     {
       "name": "Redwood",
-      "code": "planks-redwood",
+      "code": "planks-redwood-ud",
       "color": "#bf8162",
       "category": "Planks",
       "texture": "wood/planks/redwood1.png"
     },
     {
       "name": "Rottenebony",
-      "code": "planks-rottenebony",
+      "code": "planks-rottenebony-ud",
       "color": "#38322f",
       "category": "Planks",
       "texture": "wood/planks/rottenebony1.png"
     },
     {
       "name": "Walnut",
-      "code": "planks-walnut",
+      "code": "planks-walnut-ud",
       "color": "#725f58",
       "category": "Planks",
       "texture": "wood/planks/walnut1.png"
     },
     {
       "name": "Diagonal",
-      "code": "plaster-diagonal",
+      "code": "plaster-diagonal-ud",
       "color": "#6a665b",
       "category": "Plaster",
       "texture": "stone/plaster/diagonal.png"
@@ -1040,7 +935,7 @@
     },
     {
       "name": "Stripes",
-      "code": "plaster-stripes",
+      "code": "plaster-stripes-ud",
       "color": "#9f9d95",
       "category": "Plaster",
       "texture": "stone/plaster/stripes.png"
@@ -1053,25 +948,11 @@
       "texture": "stone/polishedrock/andesite.png"
     },
     {
-      "name": "Andesite Inside",
-      "code": "rockpolished-andesite",
-      "color": "#535d65",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/andesite-inside.png"
-    },
-    {
       "name": "Basalt",
       "code": "rockpolished-basalt",
       "color": "#272727",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/basalt.png"
-    },
-    {
-      "name": "Basalt Inside",
-      "code": "rockpolished-basalt",
-      "color": "#262626",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/basalt-inside.png"
     },
     {
       "name": "Bauxite",
@@ -1081,25 +962,11 @@
       "texture": "stone/polishedrock/bauxite.png"
     },
     {
-      "name": "Bauxite Inside",
-      "code": "rockpolished-bauxite",
-      "color": "#ac461c",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/bauxite-inside.png"
-    },
-    {
       "name": "Chalk",
       "code": "rockpolished-chalk",
       "color": "#b0afa7",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/chalk.png"
-    },
-    {
-      "name": "Chalk Inside",
-      "code": "rockpolished-chalk",
-      "color": "#b3b2ab",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/chalk-inside.png"
     },
     {
       "name": "Chert",
@@ -1109,25 +976,11 @@
       "texture": "stone/polishedrock/chert.png"
     },
     {
-      "name": "Chert Inside",
-      "code": "rockpolished-chert",
-      "color": "#4f3323",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/chert-inside.png"
-    },
-    {
       "name": "Claystone",
       "code": "rockpolished-claystone",
       "color": "#7d5b39",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/claystone.png"
-    },
-    {
-      "name": "Claystone Inside",
-      "code": "rockpolished-claystone",
-      "color": "#7e5a36",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/claystone-inside.png"
     },
     {
       "name": "Conglomerate",
@@ -1137,25 +990,11 @@
       "texture": "stone/polishedrock/conglomerate.png"
     },
     {
-      "name": "Conglomerate Inside",
-      "code": "rockpolished-conglomerate",
-      "color": "#68593d",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/conglomerate-inside.png"
-    },
-    {
       "name": "Granite",
       "code": "rockpolished-granite",
       "color": "#766f5e",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/granite.png"
-    },
-    {
-      "name": "Granite Inside",
-      "code": "rockpolished-granite",
-      "color": "#766e5d",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/granite-inside.png"
     },
     {
       "name": "Greenmarble",
@@ -1165,25 +1004,11 @@
       "texture": "stone/polishedrock/greenmarble.png"
     },
     {
-      "name": "Greenmarble Inside",
-      "code": "rockpolished-greenmarble",
-      "color": "#a4a58f",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/greenmarble-inside.png"
-    },
-    {
       "name": "Kimberlite",
       "code": "rockpolished-kimberlite",
       "color": "#505f57",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/kimberlite.png"
-    },
-    {
-      "name": "Kimberlite Inside",
-      "code": "rockpolished-kimberlite",
-      "color": "#4e5d55",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/kimberlite-inside.png"
     },
     {
       "name": "Limestone",
@@ -1193,25 +1018,11 @@
       "texture": "stone/polishedrock/limestone.png"
     },
     {
-      "name": "Limestone Inside",
-      "code": "rockpolished-limestone",
-      "color": "#ab9b74",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/limestone-inside.png"
-    },
-    {
       "name": "Peridotite",
       "code": "rockpolished-peridotite",
       "color": "#504c2e",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/peridotite.png"
-    },
-    {
-      "name": "Peridotite Inside",
-      "code": "rockpolished-peridotite",
-      "color": "#504b2c",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/peridotite-inside.png"
     },
     {
       "name": "Phyllite",
@@ -1221,25 +1032,11 @@
       "texture": "stone/polishedrock/phyllite.png"
     },
     {
-      "name": "Phyllite Inside",
-      "code": "rockpolished-phyllite",
-      "color": "#615552",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/phyllite-inside.png"
-    },
-    {
       "name": "Redmarble",
       "code": "rockpolished-redmarble",
       "color": "#b59677",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/redmarble.png"
-    },
-    {
-      "name": "Redmarble Inside",
-      "code": "rockpolished-redmarble",
-      "color": "#b99877",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/redmarble-inside.png"
     },
     {
       "name": "Sandstone",
@@ -1249,25 +1046,11 @@
       "texture": "stone/polishedrock/sandstone.png"
     },
     {
-      "name": "Sandstone Inside",
-      "code": "rockpolished-sandstone",
-      "color": "#ba8744",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/sandstone-inside.png"
-    },
-    {
       "name": "Shale",
       "code": "rockpolished-shale",
       "color": "#3d3d3d",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/shale.png"
-    },
-    {
-      "name": "Shale Inside",
-      "code": "rockpolished-shale",
-      "color": "#3b3b3b",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/shale-inside.png"
     },
     {
       "name": "Slate",
@@ -1277,13 +1060,6 @@
       "texture": "stone/polishedrock/slate.png"
     },
     {
-      "name": "Slate Inside",
-      "code": "rockpolished-slate",
-      "color": "#332924",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/slate-inside.png"
-    },
-    {
       "name": "Suevite",
       "code": "rockpolished-suevite",
       "color": "#595f55",
@@ -1291,39 +1067,11 @@
       "texture": "stone/polishedrock/suevite.png"
     },
     {
-      "name": "Suevite Inside",
-      "code": "rockpolished-suevite",
-      "color": "#575d53",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/suevite-inside.png"
-    },
-    {
-      "name": "Travertine",
-      "code": "rockpolished-travertine",
-      "color": "#c2a882",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/travertine.png"
-    },
-    {
-      "name": "Travertine Inside",
-      "code": "rockpolished-travertine",
-      "color": "#c6ab82",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/travertine-inside.png"
-    },
-    {
       "name": "Whitemarble",
       "code": "rockpolished-whitemarble",
       "color": "#b6bbbb",
       "category": "Polished Rock",
       "texture": "stone/polishedrock/whitemarble.png"
-    },
-    {
-      "name": "Whitemarble Inside",
-      "code": "rockpolished-whitemarble",
-      "color": "#babfbf",
-      "category": "Polished Rock",
-      "texture": "stone/polishedrock/whitemarble-inside.png"
     },
     {
       "name": "Andesite",
@@ -1411,7 +1159,7 @@
     },
     {
       "name": "Meteorite Iron",
-      "code": "rock-meteorite-iron",
+      "code": "meteorite-iron",
       "color": "#565751",
       "category": "Rock",
       "texture": "stone/rock/meteorite-iron1.png"
@@ -1480,13 +1228,6 @@
       "texture": "stone/rock/suevite1.png"
     },
     {
-      "name": "Sulfur",
-      "code": "rock-sulfur",
-      "color": "#d8b320",
-      "category": "Rock",
-      "texture": "stone/rock/sulfur1.png"
-    },
-    {
       "name": "Travertine",
       "code": "rock-travertine",
       "color": "#cdb799",
@@ -1513,6 +1254,62 @@
       "color": "#b9a487",
       "category": "Tiles",
       "texture": "stone/tiles/travertine1.png"
+    },
+    {
+      "name": "Oak Log",
+      "code": "log-grown-oak-ud",
+      "color": "#56453a",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/oak"
+    },
+    {
+      "name": "Aged Log",
+      "code": "log-grown-aged-ud",
+      "color": "#484039",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/aged"
+    },
+    {
+      "name": "Birch Log",
+      "code": "log-grown-birch-ud",
+      "color": "#bab49e",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/birch"
+    },
+    {
+      "name": "Maple Log",
+      "code": "log-grown-maple-ud",
+      "color": "#666067",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/maple"
+    },
+    {
+      "name": "Pine Log",
+      "code": "log-grown-pine-ud",
+      "color": "#8b6451",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/pine"
+    },
+    {
+      "name": "Acacia Log",
+      "code": "log-grown-acacia-ud",
+      "color": "#6f5856",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/acacia"
+    },
+    {
+      "name": "Kapok Log",
+      "code": "log-grown-kapok-ud",
+      "color": "#737351",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/kapok"
+    },
+    {
+      "name": "Larch Log",
+      "code": "log-grown-larch-ud",
+      "color": "#78726b",
+      "category": "Log/Trunk",
+      "texture": "block/wood/bark/larch"
     }
   ],
   "categories": [
@@ -1526,5 +1323,5 @@
     "Rock",
     "Tiles"
   ],
-  "codeSource": "blocktype codes from VS 1.22.7 assets + in-game WorldEdit export ground truth (2026-12-02)"
+  "codeSource": "VS 1.22.7 runtime block registry (RegistryDump mod, headless server, 14091 vanilla blocks) validated against in-game WorldEdit exports"
 }
