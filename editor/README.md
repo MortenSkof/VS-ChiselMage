@@ -30,6 +30,15 @@ Data model is the **final generator heights** (`heights.bin`, 1024×1024 columns
   tier L0..L7 = 4, 17, 30, 43, 56, 69, 82, 95 voxels. Painting a tier *flattens*
   the painted columns to that crisp terrace — human-read landforms, no ramps.
 - **Fine brush (F):** raw voxel height 0..104 (slider), for sub-tier nuance.
+- **Gradient (G):** drag a span; columns in the brush-radius capsule interpolate
+  from the height under the start point to the active brush value (tier or
+  fine). One undo step per gradient.
+- **Polygon (P):** click points to trace a form (dashed preview + translucent
+  fill while open); click the first vertex, right-click, or Enter to fill the
+  whole form with the active value in one undo step. Esc cancels. Crisp borders
+  for exactly following pixel/coastline edges at zoom.
+- **Zoom/pan:** wheel zooms at the cursor (3×–24×), middle/right-drag or
+  Alt+drag pans, arrows pan, `fit` resets; brush ring shows the footprint.
 - **Erase (E):** reverts columns to baseline (byte-identical).
 - **Artwork overlay:** opacity slider over the artwork (same orientation).
 - **Notes box per chunk:** the prose channel — *how the area reads*, what feels

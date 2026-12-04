@@ -39,6 +39,7 @@ const S = {
   view: { scale: 0, vx: 0, vy: 0 },   // chunk-canvas zoom/pan (0 = fit)
   cursor: null,                       // column coords under pointer (brush ring)
   grad: null,                         // gradient drag state {ax,ay,bx,by,a}
+  poly: null,                         // open polygon {pts:[[x,y],...]}
   dirHandle: null,              // FS Access API workspace dir
   dirty: new Set(),             // chunk keys needing save
   statusDirty: false,
@@ -433,7 +434,32 @@ function drawChunk() {
     chunkCtx.fillText(String(g.a), x0 + 6, y0 - 6);
     chunkCtx.fillText(String(gradEndVal()), x1 + 6, y1 - 6);
   }
-  if (S.cursor && !S.grad) {   // brush footprint ring
+  if (S.poly && S.poly.pts.length) {   // polygon preview: translucent fill + edges + vertices
+    const pts = S.poly.pts;
+    const toPx = (p) => [(p[0] + 0.5 - vx) * s, (p[1] + 0.5 - vy) * s];
+    chunkCtx.save();
+    chunkCtx.globalAlpha = 0.3;
+    chunkCtx.fillStyle = '#ffd23a';
+    chunkCtx.beginPath();
+    pts.forEach((p, i) => { const [px, py] = toPx(p); i ? chunkCtx.lineTo(px, py) : chunkCtx.moveTo(px, py); });
+    if (S.cursor) { const [px, py] = toPx(S.cursor); chunkCtx.lineTo(px, py); }
+    chunkCtx.closePath(); chunkCtx.fill();
+    chunkCtx.restore();
+    chunkCtx.strokeStyle = '#ffd23a';
+    chunkCtx.lineWidth = 1.5;
+    chunkCtx.setLineDash([5, 3]);
+    chunkCtx.beginPath();
+    pts.forEach((p, i) => { const [px, py] = toPx(p); i ? chunkCtx.lineTo(px, py) : chunkCtx.moveTo(px, py); });
+    if (S.cursor) { const [px, py] = toPx(S.cursor); chunkCtx.lineTo(px, py); }
+    chunkCtx.stroke();
+    chunkCtx.setLineDash([]);
+    pts.forEach((p, i) => {
+      const [px, py] = toPx(p);
+      chunkCtx.fillStyle = i === 0 ? '#ffffff' : '#ffd23a';
+      chunkCtx.beginPath(); chunkCtx.arc(px, py, 3.5, 0, 7); chunkCtx.fill();
+    });
+  }
+  if (S.cursor && !S.grad && !S.poly) {   // brush footprint ring
     const cx = (S.cursor[0] + 0.5 - vx) * s, cy = (S.cursor[1] + 0.5 - vy) * s;
     chunkCtx.strokeStyle = 'rgba(255,255,255,.85)';
     chunkCtx.lineWidth = 1;
@@ -541,6 +567,7 @@ function selectChunk(key) {
   ensureChunk(key);           // materialize from baseline if untouched
   document.getElementById('notes').value = chunkRec(key).notes;
   resetView();
+  S.poly = null;              // open polygon coords are chunk-local
   drawChunk(); renderIso(); updateBoard(); updateInspector();
 }
 
@@ -576,10 +603,22 @@ function gradEndVal() {
 }
 chunkCv.addEventListener('pointerdown', e => {
   if (!S.baseline) { toast('no baseline loaded'); return; }
-  if (e.button === 1 || e.button === 2 || e.altKey) {    // pan: middle/right/alt
+  if (e.button === 1 || (e.button === 2 && S.tool.mode !== 'poly') || e.altKey) {  // pan: middle/right/alt (right-click finishes a poly instead)
     panning = true; panLast = [e.clientX, e.clientY];
     chunkCv.setPointerCapture(e.pointerId);
     e.preventDefault();
+    return;
+  }
+  if (S.tool.mode === 'poly') {
+    const [x, y] = canvasPos(e);
+    if (e.button === 2) { closePolygon(); return; }   // right-click = fill
+    if (!S.poly) S.poly = { pts: [[x, y]] };
+    else {
+      const [fx, fy] = S.poly.pts[0];
+      if (Math.hypot(x - fx, y - fy) < Math.max(1.5, 8 / viewScale())) closePolygon();  // click on the first vertex = fill
+      else S.poly.pts.push([x, y]);
+    }
+    drawChunk();
     return;
   }
   if (S.tool.mode === 'grad') {
@@ -651,6 +690,39 @@ function strokeTo(e) {
   if (applyBrush(r, x, y)) touchChunk(S.cur);
   drawChunk();
 }
+/* polygon: scanline even-odd fill of the clicked form with the brush value */
+function closePolygon() {
+  const r = chunkRec(S.cur);
+  const pts = S.poly ? S.poly.pts : [];
+  S.poly = null;
+  if (pts.length < 3) { toast('a fillable form needs at least 3 points'); drawChunk(); return; }
+  const value = Math.max(1, Math.min(VMAX, Math.round(gradEndVal())));
+  pushUndo(r);
+  const minY = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1]))));
+  const maxY = Math.min(CH - 1, Math.ceil(Math.max(...pts.map(p => p[1]))));
+  const n = pts.length;
+  for (let y = minY; y <= maxY; y++) {
+    const yc = y + 0.5;
+    const xs = [];
+    for (let i = 0; i < n; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n];
+      if ((y1 <= yc && y2 > yc) || (y2 <= yc && y1 > yc))
+        xs.push(x1 + (yc - y1) / (y2 - y1) * (x2 - x1));
+    }
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x0 = Math.max(0, Math.round(xs[i]));
+      const x1 = Math.min(CH - 1, Math.round(xs[i + 1]) - 1);
+      for (let x = x0; x <= x1; x++) {
+        const k = y * CH + x;
+        r.heights[k] = value; r.mask[k] = 1;
+      }
+    }
+  }
+  touchChunk(r.key);
+  updateBoard(); updateInspector();
+  drawChunk(); drawIsoSoon();
+}
 /* gradient: capsule along the drag span interpolates start height → brush value */
 function applyGradient(r, g) {
   const endVal = gradEndVal();
@@ -695,6 +767,9 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'e') { setToolMode('erase'); }
   else if (e.key === 'f') { setToolMode('fine'); }
   else if (e.key === 'g') { setToolMode('grad'); }
+  else if (e.key === 'p') { setToolMode('poly'); }
+  else if (e.key === 'Enter' && S.poly) { closePolygon(); }
+  else if (e.key === 'Escape' && S.poly) { S.poly = null; drawChunk(); }
   else if (e.key === 'b') { setToolMode('tier'); }
   else if (e.key === '+' || e.key === '=') { zoomAt(1.25); }
   else if (e.key === '-') { zoomAt(1 / 1.25); }
@@ -709,7 +784,11 @@ document.addEventListener('keydown', e => {
 });
 
 /* -------------------------------------------------------------- tools UI */
-function setToolMode(m) { S.tool.mode = m; syncToolUI(); }
+function setToolMode(m) {
+  S.tool.mode = m;
+  if (m !== 'poly' && S.poly) { S.poly = null; }
+  syncToolUI();
+}
 function syncToolUI() {
   document.querySelectorAll('[data-mode]').forEach(b =>
     b.classList.toggle('on', b.dataset.mode === S.tool.mode));
