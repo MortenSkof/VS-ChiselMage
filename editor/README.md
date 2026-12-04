@@ -1,0 +1,77 @@
+# Terrain patch editor — local spike
+
+A browser-based editor for fine-tuning the ALttP terrain map topology. It is a
+**separate local tool** — not part of the ChiselMage GitHub Pages page.
+
+## Open it (from Windows)
+
+1. WSL side runs a static server: `python3 -m http.server 8765` in `~/VS-ChiselMage`
+   (already running as a background process in Hermes sessions when needed).
+2. Windows browser (Chrome/Edge — needs the File System Access API):
+   **http://localhost:8765/editor/terrain-editor.html**
+3. Click **📁 Open workspace folder** and pick
+   `\\wsl.localhost\<DistroName>\home\mskof\VS-ChiselMage\out\zelda-map`
+   (navigate there via the address bar in the folder dialog if needed).
+   Alternatively any Windows folder works — the editor looks for
+   `zelda-alttp-map-64-heights.bin` and `artwork-1024.png` in it, and writes
+   patches next to them. Tell Hermes which folder you picked so the merge pass
+   can find it.
+
+The editor remembers the folder permission across reloads. If folder access is
+unavailable/declined it falls back to IndexedDB + manual export/import buttons.
+
+## What it edits
+
+Data model is the **final generator heights** (`heights.bin`, 1024×1024 columns,
+1..104 voxels, build space = artwork-canonical orientation). Editing is per
+**chunk**: 4×4 grid of 16×16-block chunks (256×256 columns each).
+
+- **Tier brush (default, keys 1–8):** stamps the canonical terrace height of
+  tier L0..L7 = 4, 17, 30, 43, 56, 69, 82, 95 voxels. Painting a tier *flattens*
+  the painted columns to that crisp terrace — human-read landforms, no ramps.
+- **Fine brush (F):** raw voxel height 0..104 (slider), for sub-tier nuance.
+- **Erase (E):** reverts columns to baseline (byte-identical).
+- **Artwork overlay:** opacity slider over the artwork (same orientation).
+- **Notes box per chunk:** the prose channel — *how the area reads*, what feels
+  wrong, what the ledges should do. Hermes reads notes together with patches.
+- **¾ preview:** lightweight in-page iso render; painted columns get gold edges.
+- Auto-saves each edited chunk ~1 s after you stop painting, into
+  `patches/chunk-<row>-<col>.json` + `patches/status.json`. No export ritual.
+
+## Status board
+
+Each chunk has a state: `todo → painting → awaiting-render → merged`.
+- Starts as `painting` on first stroke.
+- Set **awaiting-render** when you're happy with the chunk — that's the signal
+  for Hermes to run a render pass and, after your sign-off, merge it.
+
+## Hermes-side loop (per pass)
+
+1. Read patches from `out/zelda-map/patches/`.
+2. `node tools/apply-patches.js out/zelda-map/zelda-alttp-map-64-heights.bin \
+   out/zelda-map/patches /tmp/working-heights.bin` → merged heights +
+   per-chunk report (incl. your notes) + border feather (one half-step, ≤12 vox,
+   on unpainted border columns — `--nofeather` for hard edges).
+3. `node tools/make-terrain-map.js <any> <outDir> --blocks 64 --vlevels 104 \
+   --heights-file /tmp/working-heights.bin --paint tools/zelda-paint24 \
+   --voxels --noparts --plain --name zelda-alttp-map-p<N>` → new schematic.
+4. Chunk-local previews for your sign-off, then merge the chunk state to
+   `merged` and continue with the next chunk.
+
+Untouched columns stay byte-identical to the confirmed baseline at every step.
+
+## Files
+
+- `terrain-editor.html` + `editor.js` + `editor.css` — the editor
+- `../tools/apply-patches.js` — patch merge (with feather) → working heights
+- `../tools/make-demo-patch.js` — synthetic demo patch for the lake chunk
+  (delete the generated `patches/chunk-2-2.json` before real sessions)
+- `../test/terrain-editor.test.js` — 17 node checks (tier model, base64,
+  merge+feather, generator heights-file mode)
+
+## Known limits (spike)
+
+- Chrome/Edge only for folder persistence (Firefox: fallback path only).
+- The ¾ preview is intentionally cheap: no greedy cuboids, no materials.
+- Tag channel (landform tags driving material choice) is **not implemented
+  yet** — notes are the meaning channel for now.

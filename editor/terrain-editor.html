@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALttP terrain patch editor (local spike)</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <button id="pickDir">📁 Open workspace folder</button>
+  <span class="hint">expects zelda-alttp-map-64-heights.bin (+ artwork-1024.png, preview/) — patches auto-save into patches/</button>
+  <button id="loadBaseline" title="fallback: load heights.bin manually">load heights.bin</button>
+  <button id="loadOverlay" title="fallback: load an overlay image manually">load overlay img</button>
+  <span id="baselineSrc" class="tag"></span>
+  <span class="spacer"></span>
+  <button id="flush">flush saves</button>
+  <button id="exportPatches" title="fallback when folder access is unavailable">export patches</button>
+  <button id="importPatches">import patches</button>
+</header>
+
+<main>
+  <aside id="left">
+    <h2>Chunks (4×4 · 16×16 blocks each)</h2>
+    <div id="board"></div>
+    <h2>Selected chunk</h2>
+    <div id="stateButtons"></div>
+    <textarea id="notes" rows="6" placeholder="How this area READS: landforms, ledges, waterfall steps, what feels wrong… I read this with the patch on every pass."></textarea>
+    <div id="inspector" class="hint"></div>
+    <div id="hover" class="hint"></div>
+  </aside>
+
+  <section id="center">
+    <canvas id="chunkCanvas" width="768" height="768"></canvas>
+    <div class="hint">tier brush: 1–8 · fine: F · erase: E · undo/redo: Ctrl+Z / Ctrl+Shift+Z</div>
+  </section>
+
+  <aside id="right">
+    <h2>Brush</h2>
+    <div class="toolrow">
+      <button data-mode="tier">tier</button>
+      <button data-mode="fine">fine</button>
+      <button data-mode="erase">erase</button>
+    </div>
+    <div id="tierButtons"></div>
+    <div id="fineRow" style="display:none">
+      <label>fine value <input type="range" id="fineValue" min="0" max="104" value="30">
+        <span id="fineVal">30</span></label>
+    </div>
+    <label>brush size <input type="range" id="brushSize" min="1" max="80" value="12">
+      <span id="sizeVal">12</span> cols</label>
+    <label>artwork overlay <input type="range" id="overlayAlpha" min="0" max="100" value="0">
+      <span id="ovVal">0%</span></label>
+    <label class="chk"><input type="checkbox" id="showBaseline" checked> dim unpainted (baseline)</label>
+    <div class="toolrow">
+      <button id="undo">undo</button>
+      <button id="redo">redo</button>
+    </div>
+    <h2>¾ preview (painted = gold edge)</h2>
+    <canvas id="isoCanvas" width="1536" height="934"></canvas>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="editor.js"></script>
+</body>
+</html>
