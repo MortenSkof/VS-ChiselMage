@@ -44,6 +44,8 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
 #chunkCanvas { width: 100%; max-width: 768px; aspect-ratio: 1;
                image-rendering: pixelated; border: 1px solid var(--line);
                border-radius: 6px; cursor: crosshair; touch-action: none; }
+.zoomrow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.zoomrow button { padding: 2px 9px; font-size: 12px; }
 .toolrow { display: flex; gap: 4px; margin: 6px 0; }
 #tierButtons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0; }
 #tierButtons button { font-size: 12px; }

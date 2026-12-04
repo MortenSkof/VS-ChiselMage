@@ -31,8 +31,15 @@
   </aside>
 
   <section id="center">
+    <div class="zoomrow">
+      <button id="zoomOut">−</button>
+      <button id="zoomFit">fit</button>
+      <button id="zoomIn">+</button>
+      <span id="zoomLabel" class="hint">100%</span>
+      <span class="hint">wheel = zoom at cursor · right/middle-drag = pan · arrows = pan</span>
+    </div>
     <canvas id="chunkCanvas" width="768" height="768"></canvas>
-    <div class="hint">tier brush: 1–8 · fine: F · erase: E · undo/redo: Ctrl+Z / Ctrl+Shift+Z</div>
+    <div class="hint">tier brush: 1–8 · fine: F · gradient: G (drag from start height to brush value) · erase: E · undo/redo: Ctrl+Z / Ctrl+Shift+Z</div>
   </section>
 
   <aside id="right">
@@ -40,6 +47,7 @@
     <div class="toolrow">
       <button data-mode="tier">tier</button>
       <button data-mode="fine">fine</button>
+      <button data-mode="grad">grad</button>
       <button data-mode="erase">erase</button>
     </div>
     <div id="tierButtons"></div>

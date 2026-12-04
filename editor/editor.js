@@ -35,7 +35,10 @@ const S = {
   cur: '0,0',                   // selected chunk key
   chunks: new Map(),            // key -> chunk record
   tool: { mode: 'tier', tier: 2, fineValue: 30, fineDelta: 0, fineMode: 'abs',
-          size: 12, tag: SENTINEL },
+          size: 12, tag: SENTINEL, value: TIER_H[2] },
+  view: { scale: 0, vx: 0, vy: 0 },   // chunk-canvas zoom/pan (0 = fit)
+  cursor: null,                       // column coords under pointer (brush ring)
+  grad: null,                         // gradient drag state {ax,ay,bx,by,a}
   dirHandle: null,              // FS Access API workspace dir
   dirty: new Set(),             // chunk keys needing save
   statusDirty: false,
@@ -357,6 +360,30 @@ const buf = document.createElement('canvas'); buf.width = buf.height = CH;
 const bufCtx = buf.getContext('2d', { alpha: false });
 const bufImg = bufCtx.createImageData(CH, CH);
 
+/* view transform: scale = device px per column (0 = fit); vx/vy = chunk-local
+ * column coords at the canvas top-left. Wheel zooms at the cursor, middle or
+ * right drag (or Alt+drag) pans, arrows pan, +/fit buttons in the UI. */
+function viewScale() { return S.view.scale || chunkCv.width / CH; }
+function viewW() { return chunkCv.width / viewScale(); }   // visible columns (square canvas)
+function clampView() {
+  const max = Math.max(0, CH - viewW());
+  S.view.vx = Math.max(0, Math.min(max, S.view.vx));
+  S.view.vy = Math.max(0, Math.min(max, S.view.vy));
+}
+function resetView() { S.view.scale = 0; S.view.vx = 0; S.view.vy = 0; }
+function zoomAt(factor, axCss, ayCss) {
+  const rect = chunkCv.getBoundingClientRect();
+  const old = viewScale();
+  const ns = Math.max(chunkCv.width / CH, Math.min(24, old * factor));
+  if (ns === old) { clampView(); drawChunk(); return; }
+  const ax = (axCss !== undefined ? axCss : rect.width / 2) / rect.width * viewW();
+  const ay = (ayCss !== undefined ? ayCss : rect.width / 2) / rect.width * viewW();
+  S.view.vx = ax - (ax - S.view.vx) * old / ns;
+  S.view.vy = ay - (ay - S.view.vy) * old / ns;
+  S.view.scale = ns;
+  clampView(); drawChunk();
+}
+
 function fillBuf(key) {
   const r = chunkRec(key);
   const base = baselineAt(key);
@@ -378,18 +405,44 @@ function fillBuf(key) {
 function drawChunk() {
   fillBuf(S.cur);
   chunkCtx.imageSmoothingEnabled = false;
+  const s = viewScale();
+  const vw = chunkCv.width / s, vx = S.view.vx, vy = S.view.vy;
   chunkCtx.clearRect(0, 0, chunkCv.width, chunkCv.height);
-  chunkCtx.drawImage(buf, 0, 0, CH, CH, 0, 0, chunkCv.width, chunkCv.height);
+  chunkCtx.drawImage(buf, vx, vy, vw, vw, 0, 0, chunkCv.width, chunkCv.height);
   if (S.overlayImg && S.overlayAlpha > 0.01) {
     const [ox, oy] = chunkOrigin(S.cur);
     const iw = S.overlayImg.naturalWidth, ih = S.overlayImg.naturalHeight;
     chunkCtx.save();
     chunkCtx.globalAlpha = S.overlayAlpha;
     chunkCtx.drawImage(S.overlayImg,
-      ox * iw / C, oy * ih / C, CH * iw / C, CH * ih / C,
+      (ox + vx) * iw / C, (oy + vy) * ih / C, vw * iw / C, vw * ih / C,
       0, 0, chunkCv.width, chunkCv.height);
     chunkCtx.restore();
   }
+  if (S.grad) {   // gradient preview: dashed span + end heights
+    const g = S.grad;
+    const x0 = (g.ax + 0.5 - vx) * s, y0 = (g.ay + 0.5 - vy) * s;
+    const x1 = (g.bx + 0.5 - vx) * s, y1 = (g.by + 0.5 - vy) * s;
+    chunkCtx.strokeStyle = '#ffd23a';
+    chunkCtx.lineWidth = 2;
+    chunkCtx.setLineDash([6, 4]);
+    chunkCtx.beginPath(); chunkCtx.moveTo(x0, y0); chunkCtx.lineTo(x1, y1); chunkCtx.stroke();
+    chunkCtx.setLineDash([]);
+    chunkCtx.fillStyle = '#ffd23a';
+    chunkCtx.font = '12px system-ui';
+    chunkCtx.fillText(String(g.a), x0 + 6, y0 - 6);
+    chunkCtx.fillText(String(gradEndVal()), x1 + 6, y1 - 6);
+  }
+  if (S.cursor && !S.grad) {   // brush footprint ring
+    const cx = (S.cursor[0] + 0.5 - vx) * s, cy = (S.cursor[1] + 0.5 - vy) * s;
+    chunkCtx.strokeStyle = 'rgba(255,255,255,.85)';
+    chunkCtx.lineWidth = 1;
+    chunkCtx.beginPath();
+    chunkCtx.arc(cx, cy, Math.max(2, S.tool.size / 2 * s), 0, 7);
+    chunkCtx.stroke();
+  }
+  const zl = document.getElementById('zoomLabel');
+  if (zl) zl.textContent = Math.round(100 * s / (chunkCv.width / CH)) + '%';
 }
 
 /* -------------------------------------------------------- iso preview */
@@ -487,6 +540,7 @@ function selectChunk(key) {
   S.cur = key;
   ensureChunk(key);           // materialize from baseline if untouched
   document.getElementById('notes').value = chunkRec(key).notes;
+  resetView();
   drawChunk(); renderIso(); updateBoard(); updateInspector();
 }
 
@@ -508,15 +562,37 @@ function updateInspector() {
 }
 
 /* ---------------------------------------------------------- interaction */
-let stroking = false;
+let stroking = false, panning = false, panLast = null;
 function canvasPos(e) {
   const rect = chunkCv.getBoundingClientRect();
-  const x = Math.floor((e.clientX - rect.left) / rect.width * CH);
-  const y = Math.floor((e.clientY - rect.top) / rect.height * CH);
-  return [Math.max(0, Math.min(CH - 1, x)), Math.max(0, Math.min(CH - 1, y))];
+  const vw = viewW();
+  const x = S.view.vx + (e.clientX - rect.left) / rect.width * vw;
+  const y = S.view.vy + (e.clientY - rect.top) / rect.height * vw;
+  return [Math.max(0, Math.min(CH - 1, Math.floor(x))),
+          Math.max(0, Math.min(CH - 1, Math.floor(y)))];
+}
+function gradEndVal() {
+  return S.tool.value !== undefined ? S.tool.value : TIER_H[S.tool.tier];
 }
 chunkCv.addEventListener('pointerdown', e => {
   if (!S.baseline) { toast('no baseline loaded'); return; }
+  if (e.button === 1 || e.button === 2 || e.altKey) {    // pan: middle/right/alt
+    panning = true; panLast = [e.clientX, e.clientY];
+    chunkCv.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
+  if (S.tool.mode === 'grad') {
+    const r = ensureChunk(S.cur);
+    const [x, y] = canvasPos(e);
+    const k = y * CH + x;
+    S.grad = { ax: x, ay: y, bx: x, by: y,
+               a: r.mask[k] ? r.heights[k] : baselineAt(r.key)[k] };
+    stroking = true;
+    chunkCv.setPointerCapture(e.pointerId);
+    drawChunk();
+    return;
+  }
   const r = ensureChunk(S.cur);
   pushUndo(r);
   stroking = true;
@@ -525,20 +601,81 @@ chunkCv.addEventListener('pointerdown', e => {
 });
 chunkCv.addEventListener('pointermove', e => {
   const [x, y] = canvasPos(e);
-  hoverInfo(x, y);
-  if (stroking) strokeTo(e);
+  S.cursor = [x, y];
+  if (panning) {
+    const rect = chunkCv.getBoundingClientRect();
+    const vw = viewW();
+    S.view.vx -= (e.clientX - panLast[0]) / rect.width * vw;
+    S.view.vy -= (e.clientY - panLast[1]) / rect.width * vw;
+    panLast = [e.clientX, e.clientY];
+    clampView();
+  }
+  if (stroking && S.grad) {
+    S.grad.bx = x; S.grad.by = y;
+    const r = chunkRec(S.cur), k = y * CH + x;
+    const h = r.mask[k] ? r.heights[k] : baselineAt(S.cur)[k];
+    document.getElementById('hover').textContent =
+      `gradient ${S.grad.a} → ${gradEndVal()} vox — release to apply (under cursor ${h})`;
+  } else if (stroking) {
+    strokeTo(e);
+  } else {
+    hoverInfo(x, y);
+  }
+  drawChunk();
 });
 window.addEventListener('pointerup', () => {
+  if (panning) { panning = false; return; }
   if (!stroking) return;
   stroking = false;
-  markDirty(S.cur);
+  const r = chunkRec(S.cur);
+  if (S.grad) {
+    const g = S.grad; S.grad = null;
+    pushUndo(r);
+    applyGradient(r, g);
+    touchChunk(r.key);
+  } else {
+    touchChunk(S.cur);
+  }
+  updateBoard(); updateInspector();
   drawChunk(); drawIsoSoon();
 });
+chunkCv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = chunkCv.getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - rect.left, e.clientY - rect.top);
+}, { passive: false });
+chunkCv.addEventListener('contextmenu', e => e.preventDefault());
 function strokeTo(e) {
   const r = chunkRec(S.cur);
   const [x, y] = canvasPos(e);
-  const n = applyBrush(r, x, y);
-  if (n) { fillBuf(S.cur); chunkCtx.drawImage(buf, 0, 0, CH, CH, 0, 0, chunkCv.width, chunkCv.height); }
+  if (applyBrush(r, x, y)) touchChunk(S.cur);
+  drawChunk();
+}
+/* gradient: capsule along the drag span interpolates start height → brush value */
+function applyGradient(r, g) {
+  const endVal = gradEndVal();
+  const rad = S.tool.size / 2;
+  const dx = g.bx - g.ax, dy = g.by - g.ay;
+  const len = Math.hypot(dx, dy);
+  const ux = len ? dx / len : 0, uy = len ? dy / len : 0;
+  const minX = Math.max(0, Math.floor(Math.min(g.ax, g.bx) - rad));
+  const maxX = Math.min(CH - 1, Math.ceil(Math.max(g.ax, g.bx) + rad));
+  const minY = Math.max(0, Math.floor(Math.min(g.ay, g.by) - rad));
+  const maxY = Math.min(CH - 1, Math.ceil(Math.max(g.ay, g.by) + rad));
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    const t = Math.max(0, Math.min(1, len ? ((x - g.ax) * ux + (y - g.ay) * uy) / len : 0));
+    const px = g.ax + t * dx, py = g.ay + t * dy;
+    if (Math.hypot(x - px, y - py) > rad) continue;
+    const k = y * CH + x;
+    r.heights[k] = Math.max(1, Math.min(VMAX, Math.round(g.a + (endVal - g.a) * t)));
+    r.mask[k] = 1;
+  }
+}
+/* lightweight dirty marker for per-move strokes (board refresh stays on pointerup) */
+function touchChunk(key) {
+  const r = chunkRec(key);
+  S.dirty.add(key);
+  if (r.state === 'todo') { r.state = 'painting'; S.statusDirty = true; }
 }
 function hoverInfo(x, y) {
   const r = chunkRec(S.cur);
@@ -552,10 +689,22 @@ function hoverInfo(x, y) {
 
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
-  if (e.key >= '1' && e.key <= '8') { setToolMode('tier'); S.tool.tier = +e.key - 1; syncToolUI(); }
+  if (e.key >= '1' && e.key <= '8') {
+    setToolMode('tier'); S.tool.tier = +e.key - 1; S.tool.value = TIER_H[S.tool.tier]; syncToolUI();
+  }
   else if (e.key === 'e') { setToolMode('erase'); }
   else if (e.key === 'f') { setToolMode('fine'); }
+  else if (e.key === 'g') { setToolMode('grad'); }
   else if (e.key === 'b') { setToolMode('tier'); }
+  else if (e.key === '+' || e.key === '=') { zoomAt(1.25); }
+  else if (e.key === '-') { zoomAt(1 / 1.25); }
+  else if (e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    const vw = viewW() / 8;
+    S.view.vx += (e.key === 'ArrowRight' ? vw : e.key === 'ArrowLeft' ? -vw : 0);
+    S.view.vy += (e.key === 'ArrowDown' ? vw : e.key === 'ArrowUp' ? -vw : 0);
+    clampView(); drawChunk();
+  }
   else if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
 });
 
@@ -573,11 +722,17 @@ function syncToolUI() {
 document.querySelectorAll('[data-mode]').forEach(b =>
   b.onclick = () => setToolMode(b.dataset.mode));
 document.querySelectorAll('[data-tier]').forEach(b =>
-  b.onclick = () => { S.tool.tier = +b.dataset.tier; setToolMode('tier'); });
+  b.onclick = () => {
+    S.tool.tier = +b.dataset.tier; S.tool.value = TIER_H[S.tool.tier]; setToolMode('tier');
+  });
+document.getElementById('zoomIn').onclick = () => zoomAt(1.25);
+document.getElementById('zoomOut').onclick = () => zoomAt(1 / 1.25);
+document.getElementById('zoomFit').onclick = () => { resetView(); drawChunk(); };
 {
   const sv = document.getElementById('fineValue');
   sv.oninput = () => {
     S.tool.fineValue = +sv.value;
+    S.tool.value = S.tool.fineValue;
     document.getElementById('fineVal').textContent = S.tool.fineValue;
   };
   const sz = document.getElementById('brushSize');
@@ -678,7 +833,7 @@ function buildTierButtons() {
     const [r, g, bl] = rampColor(h);
     b.style.borderColor = `rgb(${r | 0},${g | 0},${bl | 0})`;
     b.textContent = `L${t}`;
-    b.onclick = () => { S.tool.tier = t; setToolMode('tier'); };
+    b.onclick = () => { S.tool.tier = t; S.tool.value = TIER_H[t]; setToolMode('tier'); };
     row.appendChild(b);
   });
 }
