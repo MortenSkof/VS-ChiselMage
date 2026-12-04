@@ -371,13 +371,76 @@
     };
   }
 
+  /* ------------------------------------------------ schematic -> pixels
+   *
+   * Projects an imported schematic onto a per-pixel grid of block codes by
+   * taking, for each 16x16 cell column, the first non-air voxel seen from the
+   * front face (z=15 downwards). Works for relief art and for solid fills;
+   * z-layers behind that face are dropped, which is what a "redo this build in
+   * a different palette" workflow wants.
+   */
+  function projectFace(schem, fromFront) {
+    var sx = schem.SizeX | 0, sy = schem.SizeY | 0;
+    var w = sx * VOX, h = sy * VOX;
+    var pixels = new Array(w * h).fill(null);
+    var counts = {};
+    var ents = schem.BlockEntities || {};
+    for (var k in ents) {
+      if (!Object.prototype.hasOwnProperty.call(ents, k)) continue;
+      var key = parseInt(k, 10);
+      var x = key & 1023, y = (key >> 20) & 1023;
+      var t = treeDict(readTree(a85decode(ents[k])));
+      if (!t.cuboids || !t.cuboids.length) continue;
+      var vol = decodeVoxels(t.cuboids);
+      var mats = t.materials || [];
+      for (var iy = 0; iy < VOX; iy++) {
+        for (var ix = 0; ix < VOX; ix++) {
+          var m = AIR;
+          for (var n = 0; n < VOX; n++) {
+            var z = fromFront ? (VOX - 1 - n) : n;
+            m = vol[(iy * VOX + z) * VOX + ix];
+            if (m !== AIR) break;
+          }
+          if (m === AIR) continue;
+          var code = schem.BlockCodes ? schem.BlockCodes[String(mats[m])] : null;
+          if (!code) continue;
+          counts[code] = (counts[code] || 0) + 1;
+          var gy = y * VOX + iy;
+          pixels[(h - 1 - gy) * w + (x * VOX + ix)] = code;
+        }
+      }
+    }
+    return { w: w, h: h, blocksX: sx, blocksY: sy, pixels: pixels, codes: counts,
+             distinct: Object.keys(counts).length };
+  }
+
+  /* Project an imported schematic onto a per-pixel grid of block codes.
+   *
+   * For each 16x16 column take the first non-air voxel seen from a face. Real
+   * builds put the paint either on the front face or recessed behind a solid
+   * background (butchery-picture is entirely background from the front), so
+   * face:"auto" projects both and keeps whichever shows more distinct
+   * materials. Deeper z-layers are dropped -- this feeds the "redo this build
+   * in a different palette" workflow, not a world editor.
+   */
+  function schematicToPixels(schem, opts) {
+    var face = (opts && opts.face) || 'auto';
+    if (face === 'front') return projectFace(schem, true);
+    if (face === 'back') return projectFace(schem, false);
+    var front = projectFace(schem, true), back = projectFace(schem, false);
+    var best = back.distinct > front.distinct ? back : front;
+    best.face = best === front ? 'front' : 'back';
+    return best;
+  }
+
   var API = {
     VOX: VOX, AIR: AIR, ORDERS: ORDERS,
     a85encode: a85encode, a85decode: a85decode,
     writeTree: writeTree, readTree: readTree, treeDict: treeDict,
     packCuboid: packCuboid, unpackCuboid: unpackCuboid,
     decodeVoxels: decodeVoxels, encodeVoxels: encodeVoxels, mergeBest: mergeBest,
-    chiselBlockEntity: chiselBlockEntity, planToSchematic: planToSchematic
+    chiselBlockEntity: chiselBlockEntity, planToSchematic: planToSchematic,
+    schematicToPixels: schematicToPixels
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

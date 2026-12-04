@@ -142,6 +142,24 @@ check('merge total cuboids == 10068, got ' + totalCuboids, totalCuboids === 1006
 check('pipeline reproduced game volumes (' + pipelineExact + '/' + cleanSlab + ')',
   cleanSlab > 0 && pipelineExact === cleanSlab);
 
+// ---- schematicToPixels: import projection
+{
+  let checked = 0;
+  for (const f of files) {
+    const schem = readPlan(f);
+    if (!schem.BlockEntities) continue;
+    const proj = S.schematicToPixels(schem);
+    check('project ' + f + ' dimensions',
+      proj.w === schem.SizeX * 16 && proj.h === schem.SizeY * 16,
+      proj.w + 'x' + proj.h);
+    check('project ' + f + ' has materials', proj.distinct > 0, String(proj.distinct));
+    check('project ' + f + ' every pixel resolves',
+      proj.pixels.every(c => c === null || typeof c === 'string'));
+    checked++;
+  }
+  check('projection covered all ' + checked + ' exports', checked === files.length);
+}
+
 console.log(`files ${files.length}  payloads ${totalBe}  cuboids ${totalCuboids}`);
 console.log(`byte-identical ${totalBytesIdentical}/${totalBe}   voxel-exact merges ${totalVoxelExact}/${totalBe}`);
 console.log(`plan->schematic->decode reproduced ${pipelineExact}/${cleanSlab} extruded game blocks`);

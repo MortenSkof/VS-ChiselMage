@@ -44,6 +44,9 @@
       <label class="fl">Image file</label>
       <input type="file" id="fileInput" accept="image/*">
       <div class="hint">You can also drag &amp; drop an image in the crop step, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
+      <label class="fl" style="margin-top:12px">Import a Vintage Story build</label>
+      <input type="file" id="schemInput" accept=".json,application/json">
+      <div class="hint" id="schemImportHint">Open a <code>.json</code> schematic (a WorldEdit export, or a schematic this tool exported) and re-quantise it to a different palette — “redo this build in survival blocks”. The block grid is set to match the import 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel.</div>
     </div>
 
     <div id="textControls" style="display:none">

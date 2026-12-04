@@ -937,6 +937,82 @@ $("fileInput").onchange = e => {
   imageFileToImg(f);
 };
 
+/* ---------- schematic import (v2.12) ----------
+   Reads a VS schematic, projects the painted face to a per-pixel grid of block
+   codes, colourises it from the loaded palettes and feeds it through the normal
+   pipeline. From there the existing crop/grid/quantise steps re-target the art
+   at whatever palette the user picks. */
+function schematicColorMap() {
+  const m = new Map();
+  for (const e of [...(gamePalette || []), ...(typeof mcbcPalette !== "undefined" ? mcbcPalette : [])]) {
+    if (!e || !e.code || !e.color) continue;
+    m.set(e.code.includes(":") ? e.code : "game:" + e.code, e.color);
+  }
+  return m;
+}
+
+function loadSchematicObject(schem) {
+  if (!window.CMSchem) { alert("Schematic codec not loaded."); return false; }
+  let proj;
+  try {
+    proj = CMSchem.schematicToPixels(schem, {face: "auto"});
+  } catch (e) {
+    console.error(e);
+    alert("That file does not look like a Vintage Story schematic: " + e.message);
+    return false;
+  }
+  if (!proj.w || !proj.h) { alert("Schematic is empty."); return false; }
+
+  const colours = schematicColorMap();
+  const unknown = new Set();
+  const cv = document.createElement("canvas");
+  cv.width = proj.w; cv.height = proj.h;
+  const cx = cv.getContext("2d");
+  const im = cx.createImageData(proj.w, proj.h);
+  for (let i = 0; i < proj.pixels.length; i++) {
+    const code = proj.pixels[i];
+    if (!code) continue;                       // air stays transparent
+    let hex = colours.get(code);
+    if (!hex) { unknown.add(code); hex = "#ff00ff"; }
+    im.data[i * 4] = parseInt(hex.slice(1, 3), 16);
+    im.data[i * 4 + 1] = parseInt(hex.slice(3, 5), 16);
+    im.data[i * 4 + 2] = parseInt(hex.slice(5, 7), 16);
+    im.data[i * 4 + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0);
+
+  // 1 px == 1 voxel: match the grid to the import so nothing gets resampled
+  $("blocksX").value = String(proj.blocksX);
+  $("blocksY").value = String(proj.blocksY);
+
+  const hint = $("schemImportHint");
+  if (hint) {
+    const u = [...unknown];
+    hint.innerHTML = `Imported <b>${proj.blocksX}×${proj.blocksY} blocks</b> `
+      + `(${proj.w}×${proj.h} px, painted face: ${proj.face}), `
+      + `${Object.keys(proj.codes).length} materials`
+      + (u.length ? `, <span style="color:#e06c75">${u.length} unknown to the palette</span> (magenta)` : "")
+      + ". Pick a palette preset to re-target it.";
+  }
+  if (unknown.size) console.warn("schematic import: unknown materials", [...unknown]);
+
+  const img = new Image();
+  img.onload = () => loadFromImage(img);
+  img.src = cv.toDataURL();
+  return true;
+}
+
+$("schemInput").onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try { loadSchematicObject(JSON.parse(String(fr.result))); }
+    catch (err) { console.error(err); alert("Could not read that JSON: " + err.message); }
+  };
+  fr.readAsText(f);
+};
+
 function imageFileToImg(f) {
   const url = URL.createObjectURL(f);
   const im = new Image();
@@ -2134,7 +2210,7 @@ $("exportJson").onclick = () => {
     }
   }
   const json = {
-    version: "2.10.0",
+    version: "2.12.0",
     materialsPerBlock: MAX_MATERIALS,
     mcbcPalette: mcbcEnabled(),
     mcbcSurvivalExcluded: currentPreset === "survival",
