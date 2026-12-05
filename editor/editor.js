@@ -923,7 +923,12 @@ document.getElementById('undo').onclick = doUndo;
 document.getElementById('redo').onclick = doRedo;
 document.getElementById('notes').addEventListener('input', e => {
   chunkRec(S.cur, true).notes = e.target.value;
-  S.statusDirty = true; updateBoard();
+  S.statusDirty = true;
+  S.dirty.add(S.cur);            // the chunk patch file carries the notes too
+  updateBoard();
+});
+document.getElementById('notes').addEventListener('change', () => {
+  flushAll().then(() => toast('notes saved'));   // immediate, no debounce
 });
 document.getElementById('showBaseline').onchange = e => {
   S.showBaseline = e.target.checked; drawChunk();
@@ -959,12 +964,13 @@ document.getElementById('exportPatches').onclick = async () => {
     a.download = `chunk-${r}-${c}.json`;
     a.click();
   }
-  const st = await idb.get('kv', 'status');
-  if (st) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([st], { type: 'application/json' }));
-    a.download = 'status.json'; a.click();
-  }
+  // export the CURRENT in-memory status, not whatever idb last stored — a
+  // stale status file (savedAt hours older than the export) is worthless
+  const stNow = { version: 1, savedAt: new Date().toISOString(), chunks: {} };
+  for (const [key, r] of S.chunks) stNow.chunks[key] = { state: r.state, notes: r.notes };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(stNow, null, 1)], { type: 'application/json' }));
+  a.download = 'status.json'; a.click();
 };
 document.getElementById('importPatches').onclick = () => {
   const inp = document.createElement('input');
