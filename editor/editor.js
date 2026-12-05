@@ -1,5 +1,10 @@
 'use strict';
 /* editor.js — ALttP terrain patch editor (local spike, no GitHub dependency).
+ * Browser UI layer. Pure constants/helpers live in pure.js, loaded first as a
+ * plain script (C, CH, TIER_H, rampColor, b64… are globals from there) — this
+ * file has NO guard block: everything is top-level, so no strict-mode block
+ * scoping can hide a function from another function again (the bug class that
+ * produced "viewScale is not defined" inside magnetSnap).
  *
  * Data model (all in BUILD space = artwork-canonical, matches heights.bin):
  *   baseline  Uint8Array(1024*1024)  final generator heights, 1..104 voxels
@@ -7,25 +12,10 @@
  *   patch     absolute height override per painted column + notes;
  *             untouched columns stay byte-identical to baseline at merge.
  *
- * Brush units: tiers L0..L7 stamp the canonical terrace height
- *   TBASE=4, TSTEP=13  ->  4,17,30,43,56,69,82,95
- * fine brush paints raw voxel heights 0..104 (or +/- delta).
- *
  * Persistence: File System Access API writes into the picked workspace dir
  *   patches/chunk-<r>-<c>.json + patches/status.json   (debounced auto-save)
  * Fallback (no FS access / declined): IndexedDB + manual import/export.
  */
-const C = 1024;                 // full map columns per axis
-const CH = 256;                 // chunk columns per axis
-const NCHUNK = 4;               // 4x4 chunks
-const VMAX = 104;
-const TBASE = 4, TSTEP = 13;
-const TIER_H = [0, 1, 2, 3, 4, 5, 6, 7].map(t => TBASE + TSTEP * t);
-const TIER_NAMES = [
-  'L0 deep water', 'L1 swamp/shallow', 'L2 base valley', 'L3 plateaus',
-  'L4 desert basin', 'L5 Zora gorge', 'L6 lower Death Mtn', 'L7 summit'];
-const STATES = ['todo', 'painting', 'awaiting-render', 'merged'];
-const SENTINEL = 255;           // "no tag" in tag byte arrays
 
 /* ------------------------------------------------------------- state */
 const S = {
@@ -64,50 +54,22 @@ function chunkKeyOf(px, py) {   // px,py: full-map column coords
 }
 function chunkOrigin(key) { const [r, c] = key.split(',').map(Number); return [c * CH, r * CH]; }
 
-/* ------------------------------------------------------------- color ramp */
-/* hypsometric-ish ramp keyed by voxel height (0..104): deep water -> grass ->
-   field -> hills -> mountain -> snow. Matches the generator's band spirit. */
-const RAMP = [
-  [0.00, 24, 56, 120],   // deep water (L0=4 -> t=.038 stays blue)
-  [0.05, 36, 74, 138],   // water hold
-  [0.12, 58, 160, 92],   // shore
-  [0.18, 76, 156, 62],   // grass
-  [0.28, 109, 181, 38],  // field (L2=30 -> t=.29)
-  [0.45, 138, 122, 64],  // hills
-  [0.65, 125, 92, 49],   // high hills
-  [0.80, 109, 109, 109], // mountain
-  [0.92, 171, 171, 171], // grey peak
-  [1.00, 228, 228, 228], // snow
-];
-function rampColor(h) {
-  const t = Math.max(0, Math.min(1, h / VMAX));
-  for (let i = 1; i < RAMP.length; i++) {
-    if (t <= RAMP[i][0]) {
-      const a = RAMP[i - 1], b = RAMP[i];
-      const f = (t - a[0]) / (b[0] - a[0] || 1);
-      return [a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2]), a[3] + f * (b[3] - a[3])];
-    }
-  }
-  return RAMP[RAMP.length - 1].slice(1);
-}
-function tierOfHeight(h) {
-  let best = 0, bd = 1e9;
-  for (let t = 0; t < 8; t++) { const d = Math.abs(h - TIER_H[t]); if (d < bd) { bd = d; best = t; } }
-  return best;
-}
-
 /* --------------------------------------------------------- persistence */
-function b64enc(u8) {
-  let s = '';
-  for (let i = 0; i < u8.length; i += 0x8000)
-    s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-  return btoa(s);
+
+const CANVAS_W = 768;           // #chunkCanvas device width (fixed in the HTML)
+/* view transform: scale = device px per column (0 = fit); vx/vy = chunk-local
+ * column coords at the canvas top-left. Lives at TOP LEVEL because magnetSnap
+ * (also top level) needs it — strict-mode block functions don't leak, so a
+ * guard-internal viewScale was invisible here (the "viewScale is not defined"
+ * ReferenceError that killed poly whenever artwork was loaded). */
+function viewScale() { return S.view.scale || CANVAS_W / CH; }
+function viewW() { return CANVAS_W / viewScale(); }   // visible columns (square canvas)
+function clampView() {
+  const max = Math.max(0, CH - viewW());
+  S.view.vx = Math.max(0, Math.min(max, S.view.vx));
+  S.view.vy = Math.max(0, Math.min(max, S.view.vy));
 }
-function b64dec(str) {
-  const s = atob(str), u8 = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
-  return u8;
-}
+function resetView() { S.view.scale = 0; S.view.vx = 0; S.view.vy = 0; }
 
 const idb = {
   db: null,
@@ -327,6 +289,14 @@ function magnetSnap(fmx, fmy, excludeMap) {
   return best ? [best[0] / sx, best[1] / sy] : null;
 }
 
+/* toast at TOP LEVEL: savePatch (top level) reports failures through it — a
+ * guard-internal toast would throw ReferenceError exactly when a save fails */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.display = 'none', 4000);
+}
 /* auto-save loop: flush dirty chunk patches + status */
 if (typeof document !== 'undefined') setInterval(() => {
   const keys = [...S.dirty]; S.dirty.clear();
@@ -415,29 +385,13 @@ function applyBrush(r, cx, cy) {
   return changed.length;
 }
 
-/* ================= browser-only section (guarded for node tests) ========= */
-if (typeof document === 'undefined') {
-  module.exports = { C, CH, NCHUNK, VMAX, TIER_H, rampColor, tierOfHeight, b64enc, b64dec };
-} else {
-
-/* ------------------------------------------------------------- drawing */
+/* ================= browser UI (top level, no guard block) ================ */
 const chunkCv = document.getElementById('chunkCanvas');
 const chunkCtx = chunkCv.getContext('2d', { alpha: false });
 const buf = document.createElement('canvas'); buf.width = buf.height = CH;
 const bufCtx = buf.getContext('2d', { alpha: false });
 const bufImg = bufCtx.createImageData(CH, CH);
 
-/* view transform: scale = device px per column (0 = fit); vx/vy = chunk-local
- * column coords at the canvas top-left. Wheel zooms at the cursor, middle or
- * right drag (or Alt+drag) pans, arrows pan, +/fit buttons in the UI. */
-function viewScale() { return S.view.scale || chunkCv.width / CH; }
-function viewW() { return chunkCv.width / viewScale(); }   // visible columns (square canvas)
-function clampView() {
-  const max = Math.max(0, CH - viewW());
-  S.view.vx = Math.max(0, Math.min(max, S.view.vx));
-  S.view.vy = Math.max(0, Math.min(max, S.view.vy));
-}
-function resetView() { S.view.scale = 0; S.view.vx = 0; S.view.vy = 0; }
 function zoomAt(factor, axCss, ayCss) {
   const rect = chunkCv.getBoundingClientRect();
   const old = viewScale();
@@ -1010,12 +964,6 @@ async function flushAll() {
 document.getElementById('flush').onclick = () => flushAll().then(() => toast('flushed'));
 
 /* --------------------------------------------------------------- boot */
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.style.display = 'block';
-  clearTimeout(t._h);
-  t._h = setTimeout(() => t.style.display = 'none', 4000);
-}
 /* any uncaught JS error surfaces as a toast instead of silently killing the
  * handler chain — the spike has no devtools workflow for the player */
 window.addEventListener('error', ev =>
@@ -1064,5 +1012,3 @@ function buildTierButtons() {
   renderAll();
   if (!S.baseline) toast('open a workspace folder or load heights.bin to start');
 })();
-
-}   // end browser-only guard

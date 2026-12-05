@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const assert = require('assert');
-const E = require('../editor/editor.js');
+const E = require('../editor/pure.js');
 const { execFileSync } = require('child_process');
 
 let n = 0;
