@@ -51,6 +51,10 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
 #valueButtons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
                 margin: 6px 0; max-height: 168px; overflow-y: auto; }
 #valueButtons button { font-size: 12px; padding: 3px 4px; }
+/* v2.1 tag chips: the landform vocabulary (T) */
+#tagButtons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+              margin: 6px 0; }
+#tagButtons button { font-size: 11px; padding: 2px 3px; }
 .toolrow input[type=number] { width: 70px; background: #14161a; color: var(--fg);
                               border: 1px solid var(--line); border-radius: 5px;
                               padding: 3px 6px; }

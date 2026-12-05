@@ -58,6 +58,105 @@ ok('tierOfHeight(104) == 7', E.tierOfHeight(104) === 7);
     M('short', 'much longer disk note', null, null) === 'much longer disk note');
 }
 
+/* ---- v2.1 tag channel: shared vocabulary ---- */
+{
+  ok('TAGS: ids are dense array indices, names unique',
+    E.TAGS.every((t, i) => t.id === i) &&
+    new Set(E.TAGS.map(t => t.name)).size === E.TAGS.length);
+  ok('TAGS: tagByName/tagById round-trip',
+    E.tagById(E.tagByName('canopy').id).name === 'canopy' &&
+    E.tagByName('nope') === null && E.tagById(255) === null);
+  ok('TAGS: SENTINEL stays outside the vocabulary',
+    E.TAGS.every(t => t.id !== E.SENTINEL));
+  const [r, g, b] = E.tagRGB(E.tagByName('water').id);
+  ok('TAGS: tagRGB parses hex to bytes', r === 0x3a && g === 0x6e && b === 0xa8);
+}
+
+/* ---- apply-patches: tag merge -> <out>-tags.bin ---- */
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apt-'));
+  const pdir = path.join(dir, 'patches');
+  fs.mkdirSync(pdir);
+  const base = Buffer.alloc(E.C * E.C, 30);
+  const hp = path.join(dir, 'h.bin');
+  fs.writeFileSync(hp, base);
+  const CH = E.CH, mask = new Uint8Array(CH * CH), heights = new Uint8Array(CH * CH);
+  const tagMask = new Uint8Array(CH * CH), tags = new Uint8Array(CH * CH).fill(E.SENTINEL);
+  const canopy = E.tagByName('canopy').id, paths = E.tagByName('paths').id;
+  for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) {
+    const k = y * CH + x;
+    mask[k] = 1; heights[k] = 42;            // height paint without tag
+  }
+  for (let y = 10; y < 20; y++) for (let x = 10; x < 30; x++) {
+    const k = y * CH + x;
+    tagMask[k] = 1; tags[k] = canopy;        // tagged subset (height-painted too)
+  }
+  for (let y = 40; y < 44; y++) for (let x = 40; x < 44; x++) {
+    const k = y * CH + x;
+    tagMask[k] = 1; tags[k] = paths;         // tag WITHOUT height paint
+  }
+  const patch = {
+    version: 1, row: 0, col: 0, C: CH, VMAX: E.VMAX,
+    state: 'painting', notes: 'tag test', savedAt: new Date().toISOString(),
+    paintedColumns: 400, heights: E.b64enc(heights), mask: E.b64enc(mask),
+    taggedColumns: tagMask.reduce((n, v) => n + (v ? 1 : 0), 0),
+    tags: E.b64enc(tags), tagMask: E.b64enc(tagMask),
+  };
+  fs.writeFileSync(path.join(pdir, 'chunk-0-0.json'), JSON.stringify(patch));
+  const out = path.join(dir, 'out.bin');
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'apply-patches.js'), hp, pdir, out]);
+  const tg = new Uint8Array(fs.readFileSync(out.replace(/\.bin$/, '') + '-tags.bin'));
+  ok('tag map: tagged columns carry their tag id',
+    tg[15 * E.C + 15] === canopy && tg[41 * E.C + 41] === paths);
+  ok('tag map: untagged columns stay SENTINEL (including painted-but-untagged)',
+    tg[25 * E.C + 15] === E.SENTINEL && tg[500 * E.C + 500] === E.SENTINEL);
+  const rep = JSON.parse(fs.readFileSync(out.replace(/\.bin$/, '') + '-report.json'));
+  ok('report carries the tag histogram',
+    rep.files[0].tagged === tagMask.reduce((n, v) => n + (v ? 1 : 0), 0) &&
+    rep.files[0].tags.canopy === 200 && rep.files[0].tags.paths === 16);
+}
+
+/* ---- make-terrain-map --tags: material override per tagged column ---- */
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tgs-'));
+  const PB = 8, Cm = PB * 16;                       // --blocks 8 -> 128 columns
+  const MAT_A = 'game:rockpolished-whitemarble';    // paint-bin material (untagged)
+  const MAT_B = 'game:rockpolished-obsidian';       // tag-target material
+  fs.writeFileSync(path.join(dir, 'p.bin'), Buffer.alloc(Cm * Cm, 0));
+  fs.writeFileSync(path.join(dir, 'p.json'), JSON.stringify({
+    C: Cm, k: 2,
+    mats: [{ code: MAT_A, color: '#c8cdcd', rgb: [200, 205, 205] },
+           { code: MAT_B, color: '#3b2e52', rgb: [59, 46, 82] }],
+  }));
+  const heights = new Uint8Array(Cm * Cm).fill(30);
+  fs.writeFileSync(path.join(dir, 'h.bin'), Buffer.from(heights));
+  const tagBin = new Uint8Array(Cm * Cm).fill(255);
+  const water = E.tagByName('water').id;
+  for (let y = 60; y < 68; y++) for (let x = 60; x < 68; x++)
+    tagBin[y * Cm + x] = water;                     // one 8x8 tagged patch
+  fs.writeFileSync(path.join(dir, 'tags.bin'), Buffer.from(tagBin));
+  fs.writeFileSync(path.join(dir, 'tags.json'), JSON.stringify({
+    tags: [{ name: 'water', mat: MAT_B }],
+  }));
+  const outDir = path.join(dir, 'out');
+  execFileSync('node', [path.join(__dirname, '..', 'tools', 'make-terrain-map.js'),
+    'unused.stl', outDir, '--blocks', String(PB), '--vlevels', '104',
+    '--heights-file', path.join(dir, 'h.bin'),
+    '--paint', path.join(dir, 'p'), '--tags', path.join(dir, 'tags.bin'),
+    '--tags-config', path.join(dir, 'tags.json'),
+    '--voxels', '--noparts', '--plain', '--name', 'tgs-smoke']);
+  const vb = fs.readFileSync(path.join(outDir, 'tgs-smoke-8-voxels.bin'));
+  const at = (cx, cy) => vb[cx * Cm + cy];   // vy=0 layer: (vy*VX+vx)*VZ+vz, VX=VZ=Cm
+  ok('tag override: tagged column gets the tag material (+1 id 2)',
+    at(62, 62) === 2);
+  ok('tag override: untagged column keeps the paint material (+1 id 1)',
+    at(10, 10) === 1);
+  const schem = JSON.parse(fs.readFileSync(path.join(outDir, 'tgs-smoke-8.json')));
+  const codes = Object.values(schem.BlockCodes);
+  ok('schematic BlockCodes carry both materials',
+    codes.includes(MAT_A) && codes.includes(MAT_B));
+}
+
 /* ---- base64 round-trip ---- */
 {
   const u8 = new Uint8Array(4096);

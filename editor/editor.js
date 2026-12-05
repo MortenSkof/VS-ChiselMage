@@ -26,11 +26,14 @@ const S = {
   chunks: new Map(),            // key -> chunk record
   // v2: ONE height tool — brush value is an absolute height (0..104). Heights
   // are region-relative; meanings live in the player's head + chunk notes.
-  tool: { mode: 'height', size: 12, tag: SENTINEL, value: 30 },
+  // v2.1 tag channel: 'tag' mode paints a landform tag (TAGS ids) per column,
+  // independent of the height override; tags drive material choice at render.
+  tool: { mode: 'height', size: 12, tag: tagByName('canopy').id, value: 30 },
   view: { scale: 0, vx: 0, vy: 0 },   // chunk-canvas zoom/pan (0 = fit)
   cursor: null,                       // column coords under pointer (brush ring)
   grad: null,                         // gradient drag state {ax,ay,bx,by,a}
   poly: null,                         // open polygon {pts:[[x,y],...]}
+  polyChannel: 'height',              // what a poly fill stamps: heights | tags
   magnet: true,                       // snap poly vertices to artwork edges
   edgeMap: null,                      // Uint8Array edge px of the overlay (edgeW*edgeH)
   edgeW: 0, edgeH: 0,
@@ -44,7 +47,8 @@ const S = {
 function chunkRec(key, create) {
   let r = S.chunks.get(key);
   if (!r && create) {
-    r = { key, heights: null, mask: null, notes: '', state: 'todo',
+    r = { key, heights: null, mask: null, tags: null, tagMask: null,
+          notes: '', state: 'todo',
           undo: [], redo: [], loaded: false };
     S.chunks.set(key, r);
   }
@@ -122,6 +126,11 @@ async function savePatch(key) {
     paintedColumns: r.mask ? r.mask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0,
     heights: r.heights ? b64enc(r.heights) : null,   // absolute heights, build space
     mask: r.mask ? b64enc(r.mask) : null,            // 1 = painted (override)
+    // v2.1 tag channel: tags[k] = TAGS id, tagMask[k] = 1 = tagged. Additive
+    // fields — patch files without them load as untagged.
+    taggedColumns: r.tagMask ? r.tagMask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0,
+    tags: r.tags && r.tagMask && r.tagMask.some(v => v) ? b64enc(r.tags) : null,
+    tagMask: r.tagMask && r.tagMask.some(v => v) ? b64enc(r.tagMask) : null,
   };
   if (S.dirHandle) {
     try {
@@ -162,6 +171,12 @@ async function loadPatchFromObj(key, obj, merge) {
     const curPainted = cur.mask ? cur.mask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
     const objPainted = obj.paintedColumns || 0;
     if (objPainted < curPainted) return;                     // dir is older work
+    // tag regression guard: a dir patch with fewer tagged columns must not
+    // erase richer in-memory tags (same rule as painted heights)
+    const curTagged = cur.tagMask ? cur.tagMask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
+    if (cur.loaded && curTagged > (obj.taggedColumns || 0) && curTagged > 0)
+      obj = Object.assign({}, obj, { tags: b64enc(cur.tags), tagMask: b64enc(cur.tagMask),
+                                     taggedColumns: curTagged });
     const curNotes = cur.notes || '';
     const notes = mergePatchNotes(curNotes, obj.notes, cur.notesAt, obj.savedAt);
     if (notes !== (obj.notes || ''))          // memory note won -> its state too
@@ -170,8 +185,16 @@ async function loadPatchFromObj(key, obj, merge) {
   const r = chunkRec(key, true);
   r.heights = obj.heights ? b64dec(obj.heights) : null;
   r.mask = obj.mask ? b64dec(obj.mask) : null;
+  r.tags = obj.tags ? b64dec(obj.tags) : null;          // v2.1 tag channel
+  r.tagMask = obj.tagMask ? b64dec(obj.tagMask) : null;
   r.notes = obj.notes || '';
   r.notesAt = r.notes ? (obj.notesAt || obj.savedAt || null) : null;
+  // legacy patches have no tag bytes — normalize to untagged so every consumer
+  // can assume tags/tagMask exist whenever the chunk is loaded
+  if (r.heights && !r.tags) {
+    r.tags = new Uint8Array(CH * CH).fill(SENTINEL);
+    r.tagMask = new Uint8Array(CH * CH);
+  }
   r.state = obj.state || (r.mask && r.mask.some(v => v) ? 'painting' : 'todo');
   r.loaded = true;
   r.paintedFromDisk = obj.paintedColumns || 0;
@@ -317,6 +340,8 @@ function ensureChunk(key) {
   const [ox, oy] = chunkOrigin(key);
   r.heights = new Uint8Array(CH * CH);
   r.mask = new Uint8Array(CH * CH);
+  r.tags = new Uint8Array(CH * CH).fill(SENTINEL);
+  r.tagMask = new Uint8Array(CH * CH);
   for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++)
     r.heights[y * CH + x] = S.baseline[(oy + y) * C + ox + x];
   r.loaded = true;
@@ -334,24 +359,27 @@ function baselineAt(key) {
 }
 
 function pushUndo(r) {
-  r.undo.push({ heights: r.heights.slice(), mask: r.mask.slice() });
+  r.undo.push({ heights: r.heights.slice(), mask: r.mask.slice(),
+                tags: r.tags.slice(), tagMask: r.tagMask.slice() });
   if (r.undo.length > 40) r.undo.shift();
   r.redo.length = 0;
 }
 function doUndo() {
   const r = chunkRec(S.cur);
   if (!r || !r.undo.length) return;
-  r.redo.push({ heights: r.heights.slice(), mask: r.mask.slice() });
+  r.redo.push({ heights: r.heights.slice(), mask: r.mask.slice(),
+                tags: r.tags.slice(), tagMask: r.tagMask.slice() });
   const u = r.undo.pop();
-  r.heights = u.heights; r.mask = u.mask;
+  r.heights = u.heights; r.mask = u.mask; r.tags = u.tags; r.tagMask = u.tagMask;
   markDirty(r.key); drawChunk(); drawIsoSoon(); updateValueButtons();
 }
 function doRedo() {
   const r = chunkRec(S.cur);
   if (!r || !r.redo.length) return;
-  r.undo.push({ heights: r.heights.slice(), mask: r.mask.slice() });
+  r.undo.push({ heights: r.heights.slice(), mask: r.mask.slice(),
+                tags: r.tags.slice(), tagMask: r.tagMask.slice() });
   const u = r.redo.pop();
-  r.heights = u.heights; r.mask = u.mask;
+  r.heights = u.heights; r.mask = u.mask; r.tags = u.tags; r.tagMask = u.tagMask;
   markDirty(r.key); drawChunk(); drawIsoSoon(); updateValueButtons();
 }
 function markDirty(key) {
@@ -372,15 +400,20 @@ function applyBrush(r, cx, cy) {
     const x = cx + dx, y = cy + dy;
     if (x < 0 || y < 0 || x >= CH || y >= CH) continue;
     const k = y * CH + x;
-    const before = r.heights[k];
-    if (t.mode === 'erase') {
+    const before = r.heights[k], beforeTag = r.tags[k];
+    if (t.mode === 'erase') {   // revert BOTH channels to untouched
       r.mask[k] = 0;
       r.heights[k] = baselineAt(r.key)[k];
+      r.tagMask[k] = 0;
+      r.tags[k] = SENTINEL;
     } else if (t.mode === 'height') {
       r.heights[k] = gradEndVal();
       r.mask[k] = 1;
+    } else if (t.mode === 'tag') {
+      r.tags[k] = t.tag;
+      r.tagMask[k] = 1;
     }
-    if (r.heights[k] !== before) changed.push(k);
+    if (r.heights[k] !== before || r.tags[k] !== beforeTag) changed.push(k);
   }
   return changed.length;
 }
@@ -412,13 +445,19 @@ function fillBuf(key) {
   for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
     const k = y * CH + x;
     const h = r && r.loaded ? r.heights[k] : base[k];
-    const [cr, cg, cb] = rampColor(h);
-    let o = k * 4;
-    if (r && r.loaded && r.mask[k]) { d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 255; }
-    else {
+    let [cr, cg, cb] = rampColor(h);
+    if (!(r && r.loaded && r.mask[k])) {
       const dim = S.showBaseline ? 0.75 : 1;
-      d[o] = cr * dim; d[o + 1] = cg * dim; d[o + 2] = cb * dim; d[o + 3] = 255;
+      cr *= dim; cg *= dim; cb *= dim;
     }
+    // v2.1: tagged columns tint toward the tag color (50/50) so the tag
+    // channel is visible over both painted and baseline heights
+    if (r && r.loaded && r.tagMask[k]) {
+      const [tr, tg, tb] = tagRGB(r.tags[k]);
+      cr = (cr + tr) / 2; cg = (cg + tg) / 2; cb = (cb + tb) / 2;
+    }
+    const o = k * 4;
+    d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 255;
   }
   bufCtx.putImageData(bufImg, 0, 0);
 }
@@ -537,6 +576,11 @@ function renderIso() {
         isoCtx.strokeStyle = 'rgba(255,210,80,0.55)';
         isoCtx.lineWidth = 0.5;
         isoCtx.stroke();
+      } else if (r.tagMask[k]) {   // tagged but not height-painted: tag-colored edge
+        const [tr, tg, tb] = tagRGB(r.tags[k]);
+        isoCtx.strokeStyle = `rgba(${tr | 0},${tg | 0},${tb | 0},0.75)`;
+        isoCtx.lineWidth = 0.5;
+        isoCtx.stroke();
       }
       // side faces down to neighbour height (neighbours drawn later cover the rest)
       const nx = x + 1 < CH ? Hc[k + 1] : 0;        // face toward +x (screen right)
@@ -594,7 +638,8 @@ function selectChunk(key) {
   document.getElementById('notes').value = chunkRec(key).notes;
   resetView();
   S.poly = null; S.snap = null;   // open polygon coords are chunk-local
-  drawChunk(); renderIso(); updateBoard(); updateInspector(); updateValueButtons();
+  drawChunk(); renderIso(); updateBoard(); updateInspector();
+  updateValueButtons(); updateTagButtons();
 }
 
 /* --------------------------------------------- v2 dynamic value picker ---
@@ -625,12 +670,30 @@ function updateValueButtons() {
     row.appendChild(b);
   });
 }
+/* tag chips: the shared landform vocabulary; clicking one switches to tag mode */
+function updateTagButtons() {
+  const row = document.getElementById('tagButtons');
+  if (!row) return;
+  row.innerHTML = '';
+  TAGS.forEach(t => {
+    const b = document.createElement('button');
+    const [r, g, bl] = tagRGB(t.id);
+    b.style.borderColor = `rgb(${r},${g},${bl})`;
+    b.title = `${t.name} — tag ${t.id}${t.id < 9 ? ' — key ' + (t.id + 1) : ''}`;
+    b.textContent = t.name;
+    if (S.tool.mode === 'tag' && S.tool.tag === t.id) b.classList.add('on');
+    b.onclick = () => { S.tool.tag = t.id; setToolMode('tag'); };
+    row.appendChild(b);
+  });
+}
 
 function updateInspector() {
   const r = chunkRec(S.cur);
   const painted = r && r.mask ? r.mask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
+  const tagged = r && r.tagMask ? r.tagMask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
   document.getElementById('inspector').textContent =
-    `chunk ${S.cur} — ${painted} painted columns, ${r.undo.length} undo steps`;
+    `chunk ${S.cur} — ${painted} painted, ${tagged} tagged columns, ${r.undo.length} undo steps` +
+    (S.tool.mode === 'poly' ? ` — poly fills ${S.polyChannel}` : '');
   // state buttons
   const sb = document.getElementById('stateButtons');
   sb.innerHTML = '';
@@ -752,7 +815,7 @@ window.addEventListener('pointerup', () => {
   } else {
     touchChunk(S.cur);
   }
-  updateBoard(); updateInspector(); updateValueButtons();
+  updateBoard(); updateInspector(); updateValueButtons(); updateTagButtons();
   drawChunk(); drawIsoSoon();
 });
 chunkCv.addEventListener('wheel', e => {
@@ -767,7 +830,8 @@ function strokeTo(e) {
   if (applyBrush(r, x, y)) touchChunk(S.cur);
   drawChunk();
 }
-/* polygon: scanline even-odd fill of the clicked form with the brush value */
+/* polygon: scanline even-odd fill of the clicked form with the brush value;
+ * fills the channel the poly was entered FROM (S.polyChannel: heights or tags) */
 function closePolygon() {
   const r = chunkRec(S.cur);
   const pts = S.poly ? S.poly.pts : [];
@@ -776,7 +840,7 @@ function closePolygon() {
     drawChunk(); return;
   }
   S.poly = null; S.snap = null;
-  const value = Math.max(1, Math.min(VMAX, Math.round(gradEndVal())));
+  const fillTags = S.polyChannel === 'tag';
   pushUndo(r);
   const minY = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1]))));
   const maxY = Math.min(CH - 1, Math.ceil(Math.max(...pts.map(p => p[1]))));
@@ -795,12 +859,13 @@ function closePolygon() {
       const x1 = Math.min(CH - 1, Math.round(xs[i + 1]) - 1);
       for (let x = x0; x <= x1; x++) {
         const k = y * CH + x;
-        r.heights[k] = value; r.mask[k] = 1;
+        if (fillTags) { r.tags[k] = S.tool.tag; r.tagMask[k] = 1; }
+        else { r.heights[k] = gradEndVal(); r.mask[k] = 1; }
       }
     }
   }
   touchChunk(r.key);
-  updateBoard(); updateInspector(); updateValueButtons();
+  updateBoard(); updateInspector(); updateValueButtons(); updateTagButtons();
   drawChunk(); drawIsoSoon();
 }
 /* gradient: capsule along the drag span interpolates start height → brush value */
@@ -834,19 +899,28 @@ function hoverInfo(x, y) {
   const base = baselineAt(S.cur);
   const k = y * CH + x;
   const h = r && r.loaded ? r.heights[k] : base[k];
+  const tagStr = r && r.loaded && r.tagMask && r.tagMask[k]
+    ? `  tag ${TAGS[r.tags[k]] ? TAGS[r.tags[k]].name : r.tags[k]}` : '';
   const [ox, oy] = chunkOrigin(S.cur);
   document.getElementById('hover').textContent =
-    `col ${ox + x},${oy + y}  base ${base[k]}  now ${h}  ~L${tierOfHeight(h)}`;
+    `col ${ox + x},${oy + y}  base ${base[k]}  now ${h}  ~L${tierOfHeight(h)}${tagStr}`;
 }
 
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
-  if (e.key >= '1' && e.key <= '9') {   // pick the Nth value chip of this chunk
-    const pairs = currentValuePairs();
+  if (e.key >= '1' && e.key <= '9') {
+    if (S.tool.mode === 'tag') {   // digits pick the Nth tag of the vocabulary
+      const t = TAGS[+e.key - 1];
+      if (!t) { toast('no tag #' + e.key); return; }
+      S.tool.tag = t.id; syncToolUI();   // stay in tag mode
+      return;
+    }
+    const pairs = currentValuePairs();   // pick the Nth value chip of this chunk
     const p = pairs[+e.key - 1];
     if (!p) { toast('no value #' + e.key + ' in this chunk yet'); return; }
     S.tool.value = p[0]; setToolMode('height');
   }
+  else if (e.key === 't') { setToolMode('tag'); }
   else if (e.key === 'e') { setToolMode('erase'); }
   else if (e.key === 'f') {   // focus the custom-value box (Esc/click back out)
     const cv = document.getElementById('customValue');
@@ -854,9 +928,16 @@ document.addEventListener('keydown', e => {
   }
   else if (e.key === 'g') { setToolMode('grad'); }
   else if (e.key === 'p') { setToolMode('poly'); }
-  else if (e.key === 'i') {   // eyedropper: pick up the height under the cursor
+  else if (e.key === 'i') {   // eyedropper: pick up the height/tag under the cursor
     if (!S.cursor) { toast('move the cursor over the map first'); return; }
     const r = chunkRec(S.cur), k = S.cursor[1] * CH + S.cursor[0];
+    if (S.tool.mode === 'tag') {
+      if (r && r.loaded && r.tagMask[k]) {
+        S.tool.tag = r.tags[k]; syncToolUI();
+        toast('picked up tag ' + TAGS[S.tool.tag].name + ' — brush now stamps it');
+      } else toast('no tag under the cursor');
+      return;
+    }
     const h = r && r.loaded && r.mask[k] ? r.heights[k] : baselineAt(S.cur)[k];
     S.tool.value = Math.max(1, Math.min(VMAX, h));
     setToolMode('height');
@@ -883,6 +964,9 @@ document.addEventListener('keydown', e => {
 
 /* -------------------------------------------------------------- tools UI */
 function setToolMode(m) {
+  // entering poly keeps the channel you came from: 'p' from tag mode fills
+  // tags, from height/grad mode fills heights
+  if (m === 'poly') S.polyChannel = (S.tool.mode === 'tag') ? 'tag' : 'height';
   S.tool.mode = m;
   if (m !== 'poly' && S.poly) { S.poly = null; S.snap = null; }
   syncToolUI();
@@ -891,6 +975,7 @@ function syncToolUI() {
   document.querySelectorAll('[data-mode]').forEach(b =>
     b.classList.toggle('on', b.dataset.mode === S.tool.mode));
   updateValueButtons();
+  updateTagButtons();
 }
 document.querySelectorAll('[data-mode]').forEach(b =>
   b.onclick = () => setToolMode(b.dataset.mode));

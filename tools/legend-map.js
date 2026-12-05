@@ -38,10 +38,10 @@ const MASK = maskArg ? maskArg.split(',').map(Number) : null;
 if (maskArg && MASK.length !== 4) throw new Error('--mask needs x0,y0,x1,y1 map coords');
 
 const LEGEND = [
-  { name: 'paths',    rgb: [72, 152, 72],  h: 30 },
-  { name: 'step',     rgb: [64, 120, 64],  h: 34 },
-  { name: 'trunks',   rgb: [71, 72, 49],   h: 36 },
-  { name: 'canopy',   rgb: [40, 98, 56],   h: 42 },
+  { name: 'paths',    rgb: [72, 152, 72],  h: 30, tag: 'paths' },
+  { name: 'step',     rgb: [64, 120, 64],  h: 34, tag: 'step' },
+  { name: 'trunks',   rgb: [71, 72, 49],   h: 36, tag: 'trunks' },
+  { name: 'canopy',   rgb: [40, 98, 56],   h: 42, tag: 'canopy' },
 ];
 
 /* --- artwork sample: raw RGB file (PIL-decoded, no canvas dependency) --- */
@@ -91,12 +91,17 @@ const px = (x, y) => { const i = (y * E.C + x) * 3; return [raw[i], raw[i + 1], 
   }
   cls.set(cls2);
 
-  /* heights + mask */
+  /* heights + mask + v2.1 tag channel: every classified column also carries
+   * its landform TAG (material choice decouples from the height numbers) */
   const heights = new Uint8Array(CH * CH), mask = new Uint8Array(CH * CH);
+  const tags = new Uint8Array(CH * CH).fill(E.SENTINEL), tagMask = new Uint8Array(CH * CH);
   let kept = 0;
   for (let k = 0; k < CH * CH; k++) {
     if (cls[k] < 0) continue;
-    heights[k] = LEGEND[cls[k]].h; mask[k] = 1; kept++;
+    heights[k] = LEGEND[cls[k]].h; mask[k] = 1;
+    const t = E.tagByName(LEGEND[cls[k]].tag);
+    if (t) { tags[k] = t.id; tagMask[k] = 1; }
+    kept++;
   }
 
   /* merge an existing patch: the player's own strokes win on ties */
@@ -105,14 +110,19 @@ const px = (x, y) => { const i = (y * E.C + x) * 3; return [raw[i], raw[i + 1], 
   if (exPath) {
     const ex = JSON.parse(fs.readFileSync(exPath, 'utf8'));
     const eh = E.b64dec(ex.heights), em = E.b64dec(ex.mask);
-    let agree = 0, over = 0;
+    const etm = ex.tagMask ? E.b64dec(ex.tagMask) : null;
+    const etg = ex.tags ? E.b64dec(ex.tags) : null;
+    let agree = 0, over = 0, keptPlayerTags = 0;
     for (let k = 0; k < CH * CH; k++) {
       if (!em[k]) continue;
       if (!mask[k]) { heights[k] = eh[k]; mask[k] = 1; over++; }        // his stroke, no legend class -> keep
       else if (Math.abs(heights[k] - eh[k]) <= 2) { heights[k] = eh[k]; agree++; } // agreement -> keep his
       else over++;                                                     // disagreement -> legend wins (reported)
+      // tags: keep the player's tag wherever he has one the legend doesn't;
+      // legend tags win disagreements (same rule as heights)
+      if (etm && etm[k] && !tagMask[k]) { tags[k] = etg[k]; tagMask[k] = 1; keptPlayerTags++; }
     }
-    mergedFrom = { agree, overriddenByLegend: over };
+    mergedFrom = { agree, overriddenByLegend: over, keptPlayerTags };
   }
 
   /* class-map PPM preview: legend colors, untouched = dimmed baseline ramp */
@@ -141,6 +151,8 @@ const px = (x, y) => { const i = (y * E.C + x) * 3; return [raw[i], raw[i + 1], 
     savedAt: new Date().toISOString(),
     paintedColumns: kept,
     heights: E.b64enc(heights), mask: E.b64enc(mask),
+    taggedColumns: tagMask.reduce((n, v) => n + (v ? 1 : 0), 0),
+    tags: E.b64enc(tags), tagMask: E.b64enc(tagMask),
   };
   fs.writeFileSync(outPath, JSON.stringify(patch));
   console.log(`classified ${classified} cols (${(100 * classified / (CH * CH)).toFixed(1)}% of chunk), kept ${kept} after cleanup`);

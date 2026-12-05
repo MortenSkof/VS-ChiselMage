@@ -16,6 +16,37 @@ const TIER_NAMES = [
 const STATES = ['todo', 'painting', 'awaiting-render', 'merged'];
 const SENTINEL = 255;           // "no tag" in tag byte arrays
 
+/* Tag channel (v2.1): a per-column LANDFORM tag, independent of the height
+ * override — "this is canopy / a path / water" — that drives MATERIAL choice
+ * at render time (tools/zelda-tags.json maps tag name -> paint material code).
+ * Byte ids are fixed: never reorder, only append. Material defaults are just
+ * that — defaults; the player re-points any tag in the config without
+ * re-painting or re-classifying. */
+const TAGS = [
+  { id: 0,  name: 'water',  color: '#3a6ea8' },  // lakes, rivers (deep)
+  { id: 1,  name: 'shallow',color: '#34b082' },  // swamp, river shallows
+  { id: 2,  name: 'grass',  color: '#4c9c3e' },  // field / valley ground
+  { id: 3,  name: 'paths',  color: '#c08060' },  // dirt paths, walkways
+  { id: 4,  name: 'step',   color: '#4e7353' },  // unwalkable cliff step
+  { id: 5,  name: 'trunks', color: '#8d7955' },  // hollow trunks, crossable
+  { id: 6,  name: 'canopy', color: '#06653f' },  // tree canopy
+  { id: 7,  name: 'sand',   color: '#ebcd83' },  // desert basin
+  { id: 8,  name: 'rock',   color: '#8d8f91' },  // mountain / bare rock
+  { id: 9,  name: 'snow',   color: '#f3f3f1' },  // summit caps
+  { id: 10, name: 'walls',  color: '#c1c4cd' },  // structure stone
+  { id: 11, name: 'roofs',  color: '#c8340f' },  // structure roofs
+];
+function tagByName(name) {
+  return TAGS.find(t => t.name === name) || null;
+}
+function tagById(id) {
+  return TAGS[id] || null;   // ids are array indices by construction
+}
+function tagRGB(tag) {   // hex '#rrggbb' -> [r,g,b] for chips/tints
+  const c = TAGS[tag] ? TAGS[tag].color : '#808080';
+  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+}
+
 /* hypsometric-ish ramp keyed by voxel height (0..104): deep water -> grass ->
    field -> hills -> mountain -> snow. Matches the generator's band spirit. */
 const RAMP = [
@@ -82,7 +113,8 @@ function b64dec(str) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { C, CH, NCHUNK, VMAX, TIER_H, TIER_NAMES, STATES, SENTINEL,
+  module.exports = { C, CH, NCHUNK, VMAX, TIER_H, TIER_NAMES, STATES, SENTINEL, TAGS,
+                     tagByName, tagById, tagRGB,
                      rampColor, tierOfHeight, chunkValueCounts, mergePatchNotes,
                      b64enc, b64dec };
 }

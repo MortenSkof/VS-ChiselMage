@@ -6,8 +6,12 @@
  *
  * Patch format (editor/terrain-editor.html writes these):
  *   { version:1, row, col, C:256, heights: b64(256*256), mask: b64(256*256),
- *     notes, state, paintedColumns }
+ *     notes, state, paintedColumns,
+ *     tags: b64(256*256), tagMask: b64(256*256), taggedColumns }   // v2.1, optional
  * mask[k]=1 -> absolute override; mask=0 -> keep baseline byte.
+ * tagMask[k]=1 -> landform tag (TAGS id, 255=none) at that column; tags drive
+ * MATERIAL choice at render (make-terrain-map --tags). Written next to the
+ * heights as <out>-tags.bin (same grid, 255 = untagged).
  *
  * Feather (default on): a column just OUTSIDE the painted mask that borders an
  * override gets at most one TSTEP=13 half-step pulled toward the override —
@@ -16,6 +20,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const E = require('../editor/pure.js');   // shared TAGS vocabulary (names for the report)
 
 const [, , heightsPath, patchesDir, outPath] = process.argv;
 const FEATHER = !process.argv.includes('--nofeather');
@@ -33,6 +38,8 @@ const b64dec = (str) => {
 const base = new Uint8Array(fs.readFileSync(heightsPath));
 if (base.length !== C * C) throw new Error(`heights ${base.length} != ${C * C}`);
 const out = base.slice();
+const tagOut = new Uint8Array(C * C).fill(255);   // v2.1 tag channel (255 = none)
+let anyTags = false;
 
 const files = fs.readdirSync(patchesDir).filter(f => /^chunk-\d+-\d+\.json$/.test(f));
 if (!files.length) { console.log('no patches found — output == baseline'); }
@@ -57,11 +64,29 @@ for (const f of files.sort()) {
     }
     painted++;
   }
+  // v2.1 tag channel: merge tagged columns into the map-wide tag grid
+  let tagged = 0;
+  const tagHist = {};
+  if (p.tagMask) {
+    const tm = b64dec(p.tagMask), tg = b64dec(p.tags);
+    if (tm.length !== CH * CH || tg.length !== CH * CH)
+      throw new Error(`${f}: tag payload ${tm.length}/${tg.length} != ${CH * CH}`);
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
+      const k = y * CH + x;
+      if (!tm[k]) continue;
+      tagOut[(oy + y) * C + ox + x] = tg[k];
+      const name = E.tagById(tg[k]) ? E.tagById(tg[k]).name : 'tag' + tg[k];
+      tagHist[name] = (tagHist[name] || 0) + 1;
+      tagged++; anyTags = true;
+    }
+  }
   report.push({ file: f, chunk: `${row},${col}`, painted, changed,
+                tagged, tags: tagHist,
                 state: p.state, notes: (p.notes || '').trim(),
                 notesLen: (p.notes || '').trim().length });
   console.log(`${f}: chunk ${row},${col} painted=${painted} changed=${changed}` +
     (changed ? ` delta ${dmin}..${dmax} vox` : ' (no-op)') +
+    (tagged ? ` tagged=${tagged} (${Object.entries(tagHist).map(([n, c]) => n + ':' + c).join(' ')})` : '') +
     (p.notes && p.notes.trim() ? `\n  notes: ${p.notes.trim()}` : ''));
 }
 
@@ -100,6 +125,12 @@ if (FEATHER) {
 } else console.log('feather: off (--nofeather)');
 
 fs.writeFileSync(outPath, Buffer.from(out));
+if (anyTags) {
+  const tagPath = outPath.replace(/\.bin$/, '') + '-tags.bin';
+  fs.writeFileSync(tagPath, Buffer.from(tagOut));
+  const tagCols = tagOut.reduce((n, v) => n + (v !== 255 ? 1 : 0), 0);
+  console.log(`tags: ${tagCols} tagged columns -> ${path.basename(tagPath)}`);
+}
 const diff = out.reduce((n, v, i) => n + (v !== base[i] ? 1 : 0), 0);
 console.log(`${path.basename(outPath)}: ${diff} columns differ from baseline ` +
   `(${(100 * diff / (C * C)).toFixed(2)}%)`);

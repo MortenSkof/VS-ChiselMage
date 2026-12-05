@@ -87,8 +87,41 @@ Untouched columns stay byte-identical to the confirmed baseline at every step.
 - `../tools/apply-patches.js` — patch merge (with feather) → working heights
 - `../tools/make-demo-patch.js` — synthetic demo patch for the lake chunk
   (delete the generated `patches/chunk-2-2.json` before real sessions)
-- `../test/terrain-editor.test.js` — 27 node checks (tier model, value chips,
-  notes merge, base64, merge+feather, generator heights-file mode)
+- `../test/terrain-editor.test.js` — 37 node checks (tier model, value chips,
+  notes merge, tag channel, base64, merge+feather, heights-file render)
+
+## Tag channel (v2.1, done)
+
+A per-column **landform tag** — "this is canopy / a path / water" — independent
+of the height override. Tags drive **material choice** at render; heights stay
+the explicit geometry channel.
+
+- **Vocabulary** (`editor/pure.js` `TAGS`, 12 starter tags, byte ids fixed —
+  append-only): water, shallow, grass, paths, step, trunks, canopy, sand,
+  rock, snow, walls, roofs. SENTINEL 255 = untagged.
+- **Editor:** `tag` tool mode (**T**) paints tags with the same brush mechanics;
+  tag chips row (keys 1–9 pick tags in tag mode); tagged columns tint toward
+  the tag color on the chunk canvas and get a tag-colored edge in the ¾
+  preview; eyedropper (I) picks up tags in tag mode; **erase (E) clears both
+  channels**; poly (**P**) fills the channel you entered it from — `p` from
+  tag mode = tag fill (the inspector shows what poly will fill).
+- **Persistence:** patches carry additive `tags`/`tagMask` b64 fields
+  (version stays 1 — files without them load untagged); undo covers both
+  channels; the dir-vs-memory regression guard protects tags like heights.
+- **Merge:** `apply-patches.js` emits `<out>-tags.bin` (map-wide, build space,
+  255=none) + a per-chunk tag histogram in the report.
+- **Render:** `make-terrain-map.js --tags <bin>` (--tags-config, default
+  `tools/zelda-tags.json`) — tagged columns take the tag's material (tag name
+  → paint material code) instead of the artwork-derived one. Tag grid is
+  BUILD space: no mirror, even where heights/paint flip.
+- **Legend pass:** `legend-map.js` writes a tag per classified column; player
+  tags win where the legend has none, legend wins disagreements (same rule as
+  heights). The four woods chunks were retro-tagged from their class-map PPMs
+  via `tools/add-ppm-tags.js` (cross-checks tag counts against the patch
+  notes before writing).
+- Verified: 37 node checks; live merge = 117,797 tagged columns (11.2%),
+  heights output byte-identical; full render shows tag materials at their
+  exact configured colors (trunks 19.5%, canopy 5.2%, paths 3.1%, step 1.8%).
 
 ## Editor v2 (done)
 
@@ -108,8 +141,8 @@ Untouched columns stay byte-identical to the confirmed baseline at every step.
 
 - Unresolved map question: unclassified spots in chunk 0,1 woods
   (map x≈440–480, y≈140–160) — colors outside the legend palette.
-- Tag channel (landform tags driving material choice) still not implemented —
-  notes are the meaning channel for now.
+- First tag-driven render pass for player sign-off (woods chunks already
+  tagged; the render above was a scratch run to /tmp).
 
 ## Known limits (spike)
 

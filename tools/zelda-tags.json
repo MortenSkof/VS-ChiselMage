@@ -1,0 +1,24 @@
+{
+  "_doc": [
+    "Tag channel render config: maps landform tag names (editor TAGS vocabulary",
+    "in editor/pure.js) to paint material CODES from the --paint palette",
+    "(tools/zelda-paint24.json). Tagged columns get this material instead of",
+    "the artwork-derived one; untagged columns are untouched. Re-point any tag",
+    "here and re-render — no re-painting, no re-classifying.",
+    "Codes below are exact-color matches for the TAGS chip colors."
+  ],
+  "tags": [
+    { "name": "water",   "mat": "morecreativeblockcolors:morecreativeblock-290" },
+    { "name": "shallow", "mat": "morecreativeblockcolors:morecreativeblock-127" },
+    { "name": "grass",   "mat": "morecreativeblockcolors:morecreativeblock-184" },
+    { "name": "paths",   "mat": "morecreativeblockcolors:morecreativeblock-118" },
+    { "name": "step",    "mat": "morecreativeblockcolors:morecreativeblock-168" },
+    { "name": "trunks",  "mat": "morecreativeblockcolors:morecreativeblock-174" },
+    { "name": "canopy",  "mat": "morecreativeblockcolors:morecreativeblock-170" },
+    { "name": "sand",    "mat": "morecreativeblockcolors:morecreativeblock-104" },
+    { "name": "rock",    "mat": "morecreativeblockcolors:morecreativeblock-221" },
+    { "name": "snow",    "mat": "morecreativeblockcolors:morecreativeblock-195" },
+    { "name": "walls",   "mat": "morecreativeblockcolors:morecreativeblock-283" },
+    { "name": "roofs",   "mat": "morecreativeblockcolors:morecreativeblock-176" }
+  ]
+}

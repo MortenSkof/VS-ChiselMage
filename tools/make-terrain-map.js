@@ -21,6 +21,10 @@
  *                      (paint-<C>.bin/.json from paint-map.py); per block the
  *                      <=16-material limit is enforced by keeping the top 15
  *                      materials and remapping the rest to the nearest kept.
+ *   --tags <bin>       v2.1 landform tags (apply-patches.js <out>-tags.bin,
+ *                      BUILD space, 255=none): tagged columns take their
+ *                      material from tools/zelda-tags.json instead of the
+ *                      artwork paint. Overrides --paint per column.
  *   --mono             single material (marble)
  *
  * Geometry facts measured on the ALTTP panel (see SKILL notes):
@@ -59,9 +63,11 @@ const MX = has('--mirrorx');     // OFF by default: player-confirmed in-game
                                  // needs the other chirality.
 const PAINT = str('--paint', null);
 const HF = str('--heights-file', null);   // pre-computed heights (build space) from apply-patches.js
+const TAGS_BIN = str('--tags', null);     // v2.1 tag channel: map-wide tag grid (BUILD space, 255=none)
+const TAGS_CFG = str('--tags-config', 'tools/zelda-tags.json');
 const NAME = str('--name', 'terrain-map');
 if ((!stlPath || !outDir) && !(HF && outDir)) {
-  console.error('usage: node tools/make-terrain-map.js <panel.stl|any> <outDir> [--blocks N] [--vlevels V] [--mono] [--noparts] [--voxels] [--name str] [--paint prefix] [--heights-file bin]');
+  console.error('usage: node tools/make-terrain-map.js <panel.stl|any> <outDir> [--blocks N] [--vlevels V] [--mono] [--noparts] [--voxels] [--name str] [--paint prefix] [--heights-file bin] [--tags bin] [--tags-config json]');
   process.exit(2);
 }
 
@@ -237,7 +243,45 @@ if (PAINT) {
     paintBinRef = pm;
   }
 }
-const colMat = (k) => PAINT ? paintBinRef[k] : (MONO ? 0 : bandOfLevel[levelOf[k]]);
+const colMatBase = (k) => PAINT ? paintBinRef[k] : (MONO ? 0 : bandOfLevel[levelOf[k]]);
+
+/* --tags (v2.1): landform tags from the editor / legend pass override the
+ * artwork-derived material per column. The tag grid is BUILD space (written
+ * by apply-patches.js next to the merged heights) so it needs NO mirror, even
+ * where heights/paint get flipped. Unmapped or unknown tag ids fall back to
+ * the base material with a warning count. */
+const ED = require('../editor/pure.js');
+let tagBinRef = null, tagMatOf = null;
+if (TAGS_BIN) {
+  if (!PAINT) throw new Error('--tags needs --paint (tag materials resolve against the paint palette)');
+  tagBinRef = new Uint8Array(fs.readFileSync(TAGS_BIN));
+  if (tagBinRef.length !== C * C) throw new Error(`tags file ${TAGS_BIN}: ${tagBinRef.length} != ${C * C}`);
+  const tagCfg = JSON.parse(fs.readFileSync(TAGS_CFG, 'utf8'));
+  tagMatOf = new Int16Array(ED.TAGS.length).fill(-1);
+  for (const t of ED.TAGS) {
+    const e = (tagCfg.tags || []).find(x => x.name === t.name);
+    if (!e) { console.log(`  tags: '${t.name}' has no material in ${TAGS_CFG} — falls back to paint bin`); continue; }
+    const idx = MATS.findIndex(m => m.code === e.mat);
+    if (idx < 0) throw new Error(`tags config: material '${e.mat}' for tag '${t.name}' is not in the paint palette`);
+    tagMatOf[t.id] = idx;
+  }
+  const hist = {};
+  let tot = 0;
+  for (const v of tagBinRef) if (v !== 255) {
+    tot++;
+    const t = ED.tagById(v);
+    hist[t ? t.name : 'tag' + v] = (hist[t ? t.name : 'tag' + v] || 0) + 1;
+  }
+  console.log(`tags: ${TAGS_BIN} — ${tot} tagged columns (${(100 * tot / (C * C)).toFixed(1)}%): ` +
+    Object.entries(hist).map(([n, c]) => `${n}:${c}`).join(' '));
+}
+const colMat = (k) => {
+  if (tagBinRef) {
+    const t = tagBinRef[k];
+    if (t !== 255 && tagMatOf[t] >= 0) return tagMatOf[t];
+  }
+  return colMatBase(k);
+};
 
 /* --refine: semantic height re-model driven by artwork terrain classes.
  * The STL relief is a coarse brightness-ish classification (22 terraces,
