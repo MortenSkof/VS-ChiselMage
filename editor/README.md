@@ -26,13 +26,21 @@ Data model is the **final generator heights** (`heights.bin`, 1024×1024 columns
 1..104 voxels, build space = artwork-canonical orientation). Editing is per
 **chunk**: 4×4 grid of 16×16-block chunks (256×256 columns each).
 
-- **Tier brush (default, keys 1–8):** stamps the canonical terrace height of
-  tier L0..L7 = 4, 17, 30, 43, 56, 69, 82, 95 voxels. Painting a tier *flattens*
-  the painted columns to that crisp terrace — human-read landforms, no ramps.
-- **Fine brush (F):** raw voxel height 0..104 (slider), for sub-tier nuance.
+**v2 brush model — one height tool, no tier/fine split.** Heights are
+region-relative; the player defines what a height *means* (via chunk notes),
+so the editor only deals in absolute voxel heights.
+
+- **Value chips (dynamic):** a short grid of chips, one per height value
+  actually used in the current chunk (painted columns), auto-extending as new
+  values appear; each chip shows its painted-column count in the tooltip.
+  Click a chip → it becomes the brush value. Keys **1–9** pick the Nth chip.
+- **Custom value:** type any height 1..104 in the number box and press Enter
+  or **use** (key **F** focuses the box). Stamping a new value adds its chip
+  automatically.
+- **Eyedropper (I):** stamps the height under the cursor as the brush value.
 - **Gradient (G):** drag a span; columns in the brush-radius capsule interpolate
-  from the height under the start point to the active brush value (tier or
-  fine). One undo step per gradient.
+  from the height under the start point to the active brush value. One undo
+  step per gradient.
 - **Polygon (P):** click points to trace a form (dashed preview + translucent
   fill while open); click the first vertex, right-click, or Enter to fill the
   whole form with the active value in one undo step. Esc cancels. Crisp borders
@@ -79,20 +87,29 @@ Untouched columns stay byte-identical to the confirmed baseline at every step.
 - `../tools/apply-patches.js` — patch merge (with feather) → working heights
 - `../tools/make-demo-patch.js` — synthetic demo patch for the lake chunk
   (delete the generated `patches/chunk-2-2.json` before real sessions)
-- `../test/terrain-editor.test.js` — 17 node checks (tier model, base64,
-  merge+feather, generator heights-file mode)
+- `../test/terrain-editor.test.js` — 27 node checks (tier model, value chips,
+  notes merge, base64, merge+feather, generator heights-file mode)
 
-## TODO — editor v2 (next session, player-requested)
+## Editor v2 (done)
 
-- **One height tool instead of tier/fine split:** paint a chosen absolute
-  height directly (heights are region-relative; the player defines meanings).
-- **Dynamic value picker:** a short field per height value actually used in the
-  current chunk, auto-extending as new values appear (replaces the L0–L7
-  ladder buttons + fine slider).
-- Known broken: the notes textarea silently drops text (cause unknown —
-  chat-notes are the working meaning channel for now).
+- **One height tool** (replaces the tier/fine split): brush stamps an absolute
+  height; the L0–L7 ladder and the fine slider are gone.
+- **Dynamic value chips** per chunk, auto-extending (replaces the ladder +
+  slider); keys 1–9 pick chips, F = custom value box, I = eyedropper.
+- **Notes drop root-caused and fixed:** at load, `loadPatchFromObj` used to
+  overwrite status-restored notes with the patch file's (empty or older) note
+  text — the boot path ran without merge protection and the dir path skipped
+  the merge while the chunk was only status-loaded. Now `mergePatchNotes`
+  (pure.js, tested) picks the winner: non-empty beats empty; both non-empty →
+  newer wins (`notesAt` timestamp vs the patch's `savedAt`; legacy files fall
+  back to longer-wins). Notes also flush on tab-hide and page close.
+
+## TODO — next
+
 - Unresolved map question: unclassified spots in chunk 0,1 woods
   (map x≈440–480, y≈140–160) — colors outside the legend palette.
+- Tag channel (landform tags driving material choice) still not implemented —
+  notes are the meaning channel for now.
 
 ## Known limits (spike)
 

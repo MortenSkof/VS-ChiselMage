@@ -46,6 +46,29 @@ function tierOfHeight(h) {
   for (let t = 0; t < 8; t++) { const d = Math.abs(h - TIER_H[t]); if (d < bd) { bd = d; best = t; } }
   return best;
 }
+/* v2 value picker: distinct heights actually used in a chunk (painted columns
+ * only), ascending, each with its painted-column count. Heights are
+ * region-relative — the player defines meanings, the ladder is just a hint. */
+function chunkValueCounts(heights, mask) {
+  if (!heights) return [];
+  const m = new Map();
+  for (let i = 0; i < heights.length; i++)
+    if (mask && mask[i]) m.set(heights[i], (m.get(heights[i]) || 0) + 1);
+  return [...m.entries()].sort((a, b) => a[0] - b[0]);
+}
+/* notes merge across status.json <-> chunk patch files: a non-empty note beats
+ * an empty one; when both are non-empty the NEWER one wins (notesAt vs the
+ * patch's savedAt), falling back to the longer text when timestamps are
+ * missing (legacy files). This is the fix for "notes silently drop text": the
+ * patch load used to overwrite status-loaded notes with the patch's empty or
+ * older note text. */
+function mergePatchNotes(curNotes, objNotes, curAt, objAt) {
+  curNotes = curNotes || ''; objNotes = objNotes || '';
+  if (!curNotes.trim()) return objNotes;
+  if (!objNotes.trim()) return curNotes;
+  if (curAt && objAt) return curAt > objAt ? curNotes : objNotes;
+  return curNotes.length >= objNotes.length ? curNotes : objNotes;
+}
 function b64enc(u8) {
   let s = '';
   for (let i = 0; i < u8.length; i += 0x8000)
@@ -60,5 +83,6 @@ function b64dec(str) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { C, CH, NCHUNK, VMAX, TIER_H, TIER_NAMES, STATES, SENTINEL,
-                     rampColor, tierOfHeight, b64enc, b64dec };
+                     rampColor, tierOfHeight, chunkValueCounts, mergePatchNotes,
+                     b64enc, b64dec };
 }

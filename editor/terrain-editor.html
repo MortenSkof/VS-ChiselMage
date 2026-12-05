@@ -9,7 +9,7 @@
 <body>
 <header>
   <button id="pickDir">📁 Open workspace folder</button>
-  <span class="hint">expects zelda-alttp-map-64-heights.bin (+ artwork-1024.png, preview/) — patches auto-save into patches/</button>
+  <span class="hint">expects zelda-alttp-map-64-heights.bin (+ artwork-1024.png, preview/) — patches auto-save into patches/</span>
   <button id="loadBaseline" title="fallback: load heights.bin manually">load heights.bin</button>
   <button id="loadOverlay" title="fallback: load an overlay image manually">load overlay img</button>
   <span id="baselineSrc" class="tag"></span>
@@ -39,25 +39,24 @@
       <span class="hint">wheel = zoom at cursor · right/middle-drag = pan · arrows = pan</span>
     </div>
     <canvas id="chunkCanvas" width="768" height="768"></canvas>
-    <div class="hint">tier: 1–8 · fine: F · gradient: G (drag start→brush value) · poly: P (click points, click 1st point or right-click = fill, Esc cancels) · eyedropper: I (stamps the height under the cursor) · erase: E · undo/redo: Ctrl+Z / Ctrl+Shift+Z</div>
+    <div class="hint">values: click a chip or keys 1–9 · grad: G (drag start→brush value) · poly: P (click points, click 1st point or right-click = fill, Esc cancels) · eyedropper: I (stamps the height under the cursor) · erase: E · undo/redo: Ctrl+Z / Ctrl+Shift+Z</div>
   </section>
 
   <aside id="right">
     <h2>Brush</h2>
     <div class="toolrow">
-      <button data-mode="tier">tier</button>
-      <button data-mode="fine">fine</button>
+      <button data-mode="height" class="on">height</button>
       <button data-mode="grad">grad</button>
       <button data-mode="poly">poly</button>
       <button data-mode="erase">erase</button>
     </div>
-    <div id="tierButtons"></div>
+    <div id="valueButtons"></div>
+    <div class="toolrow">
+      <input type="number" id="customValue" min="1" max="104" value="30" title="any height 1..104 (F)">
+      <button id="useValue" title="make this the brush height (or press Enter)">use</button>
+    </div>
     <label class="chk"><input type="checkbox" id="magnet" checked>
       magnet — snap poly vertices to artwork edges (M)</label>
-    <div id="fineRow" style="display:none">
-      <label>fine value <input type="range" id="fineValue" min="0" max="104" value="30">
-        <span id="fineVal">30</span></label>
-    </div>
     <label>brush size <input type="range" id="brushSize" min="1" max="80" value="12">
       <span id="sizeVal">12</span> cols</label>
     <label>artwork overlay <input type="range" id="overlayAlpha" min="0" max="100" value="0">
@@ -72,7 +71,7 @@
   </aside>
 </main>
 <div id="toast"></div>
-<script src="pure.js?v=1"></script>
-<script src="editor.js?v=11"></script>
+<script src="pure.js?v=2"></script>
+<script src="editor.js?v=12"></script>
 </body>
 </html>

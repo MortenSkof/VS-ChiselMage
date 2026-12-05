@@ -25,6 +25,39 @@ ok('rampColor summit is near-white', (() => {
 ok('tierOfHeight(43) == 3', E.tierOfHeight(43) === 3);
 ok('tierOfHeight(104) == 7', E.tierOfHeight(104) === 7);
 
+/* ---- v2 value picker: distinct heights used in a chunk ---- */
+{
+  const CHs = E.CH, heights = new Uint8Array(CHs * CHs), mask = new Uint8Array(CHs * CHs);
+  const put = (x, y, h) => { heights[y * CHs + x] = h; mask[y * CHs + x] = 1; };
+  put(0, 0, 30); put(1, 0, 30); put(2, 0, 95); put(3, 0, 4);
+  heights[1 * CHs + 5] = 17;          // painted=false -> must be ignored
+  const pairs = E.chunkValueCounts(heights, mask);
+  ok('chunkValueCounts: distinct ascending painted values',
+    JSON.stringify(pairs.map(p => p[0])) === JSON.stringify([4, 30, 95]));
+  ok('chunkValueCounts: counts per value',
+    JSON.stringify(pairs.map(p => p[1])) === JSON.stringify([1, 2, 1]));
+  ok('chunkValueCounts: unpainted heights invisible',
+    !pairs.some(p => p[0] === 17));
+  ok('chunkValueCounts: no heights -> empty (fresh chunk)',
+    E.chunkValueCounts(null, null).length === 0);
+}
+
+/* ---- v2 notes merge: never drop a typed note at load time ---- */
+{
+  const M = E.mergePatchNotes;
+  ok('notes: patch empty -> memory note survives',
+    M('my note', '', null, null) === 'my note');
+  ok('notes: memory empty -> patch note wins',
+    M('', 'disk note', null, null) === 'disk note');
+  ok('notes: both empty -> empty', M('', '', null, null) === '');
+  ok('notes: memory typed after the patch save -> memory wins',
+    M('newer', 'older', '2026-12-05T18:00:00Z', '2026-12-05T17:00:00Z') === 'newer');
+  ok('notes: patch saved after the last typing -> patch wins',
+    M('older', 'newer', '2026-12-05T17:00:00Z', '2026-12-05T18:00:00Z') === 'newer');
+  ok('notes: no timestamps (legacy) -> longer text wins',
+    M('short', 'much longer disk note', null, null) === 'much longer disk note');
+}
+
 /* ---- base64 round-trip ---- */
 {
   const u8 = new Uint8Array(4096);

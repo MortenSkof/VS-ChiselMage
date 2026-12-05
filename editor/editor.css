@@ -47,8 +47,13 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
 .zoomrow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .zoomrow button { padding: 2px 9px; font-size: 12px; }
 .toolrow { display: flex; gap: 4px; margin: 6px 0; }
-#tierButtons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0; }
-#tierButtons button { font-size: 12px; }
+/* v2 value chips: one per height used in the chunk, auto-extending */
+#valueButtons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+                margin: 6px 0; max-height: 168px; overflow-y: auto; }
+#valueButtons button { font-size: 12px; padding: 3px 4px; }
+.toolrow input[type=number] { width: 70px; background: #14161a; color: var(--fg);
+                              border: 1px solid var(--line); border-radius: 5px;
+                              padding: 3px 6px; }
 label { display: block; margin: 8px 0; font-size: 12px; color: var(--dim); }
 label input[type=range] { width: 180px; vertical-align: middle; }
 label.chk input { vertical-align: middle; }

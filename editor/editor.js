@@ -24,8 +24,9 @@ const S = {
   overlayAlpha: 0,
   cur: '0,0',                   // selected chunk key
   chunks: new Map(),            // key -> chunk record
-  tool: { mode: 'tier', tier: 2, fineValue: 30, fineDelta: 0, fineMode: 'abs',
-          size: 12, tag: SENTINEL, value: TIER_H[2] },
+  // v2: ONE height tool — brush value is an absolute height (0..104). Heights
+  // are region-relative; meanings live in the player's head + chunk notes.
+  tool: { mode: 'height', size: 12, tag: SENTINEL, value: 30 },
   view: { scale: 0, vx: 0, vy: 0 },   // chunk-canvas zoom/pan (0 = fit)
   cursor: null,                       // column coords under pointer (brush ring)
   grad: null,                         // gradient drag state {ax,ay,bx,by,a}
@@ -138,7 +139,7 @@ async function savePatch(key) {
 async function saveStatus() {
   const st = { version: 1, savedAt: new Date().toISOString(), chunks: {} };
   for (const [key, r] of S.chunks)
-    st.chunks[key] = { state: r.state, notes: r.notes };
+    st.chunks[key] = { state: r.state, notes: r.notes, notesAt: r.notesAt || null };
   const txt = JSON.stringify(st, null, 1);
   if (S.dirHandle) {
     try {
@@ -154,19 +155,23 @@ async function saveStatus() {
 
 async function loadPatchFromObj(key, obj, merge) {
   const cur = S.chunks.get(key);
-  if (merge && cur && cur.loaded) {
-    // never regress: the dir must not silently overwrite richer in-memory work
+  if (merge && cur) {
+    // never regress: the dir must not silently overwrite richer in-memory work.
+    // Notes-aware even for records that are only status-loaded (not materialized):
+    // an empty/older patch note must never erase a typed note (the drop bug).
     const curPainted = cur.mask ? cur.mask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
     const objPainted = obj.paintedColumns || 0;
     if (objPainted < curPainted) return;                     // dir is older work
-    if (objPainted <= curPainted && !(obj.notes || '').trim() && (cur.notes || '').trim()) {
-      obj = Object.assign({}, obj, { notes: cur.notes, state: cur.state });  // keep memory notes
-    }
+    const curNotes = cur.notes || '';
+    const notes = mergePatchNotes(curNotes, obj.notes, cur.notesAt, obj.savedAt);
+    if (notes !== (obj.notes || ''))          // memory note won -> its state too
+      obj = Object.assign({}, obj, { notes, state: cur.state, notesAt: cur.notesAt });
   }
   const r = chunkRec(key, true);
   r.heights = obj.heights ? b64dec(obj.heights) : null;
   r.mask = obj.mask ? b64dec(obj.mask) : null;
   r.notes = obj.notes || '';
+  r.notesAt = r.notes ? (obj.notesAt || obj.savedAt || null) : null;
   r.state = obj.state || (r.mask && r.mask.some(v => v) ? 'painting' : 'todo');
   r.loaded = true;
   r.paintedFromDisk = obj.paintedColumns || 0;
@@ -181,6 +186,7 @@ async function loadStatusObj(obj, merge) {
     const r = chunkRec(key, true);
     r.state = st.state || 'todo';
     r.notes = st.notes || '';
+    r.notesAt = r.notes ? (st.notesAt || null) : null;
   }
 }
 
@@ -338,7 +344,7 @@ function doUndo() {
   r.redo.push({ heights: r.heights.slice(), mask: r.mask.slice() });
   const u = r.undo.pop();
   r.heights = u.heights; r.mask = u.mask;
-  markDirty(r.key); drawChunk(); drawIsoSoon();
+  markDirty(r.key); drawChunk(); drawIsoSoon(); updateValueButtons();
 }
 function doRedo() {
   const r = chunkRec(S.cur);
@@ -346,7 +352,7 @@ function doRedo() {
   r.undo.push({ heights: r.heights.slice(), mask: r.mask.slice() });
   const u = r.redo.pop();
   r.heights = u.heights; r.mask = u.mask;
-  markDirty(r.key); drawChunk(); drawIsoSoon();
+  markDirty(r.key); drawChunk(); drawIsoSoon(); updateValueButtons();
 }
 function markDirty(key) {
   const r = chunkRec(key);
@@ -370,14 +376,8 @@ function applyBrush(r, cx, cy) {
     if (t.mode === 'erase') {
       r.mask[k] = 0;
       r.heights[k] = baselineAt(r.key)[k];
-    } else if (t.mode === 'tier') {
-      r.heights[k] = TIER_H[t.tier];
-      r.mask[k] = 1;
-    } else if (t.mode === 'fine') {
-      const base = baselineAt(r.key)[k];
-      r.heights[k] = t.fineMode === 'abs'
-        ? t.fineValue
-        : Math.max(1, Math.min(VMAX, (r.mask[k] ? before : base) + t.fineDelta));
+    } else if (t.mode === 'height') {
+      r.heights[k] = gradEndVal();
       r.mask[k] = 1;
     }
     if (r.heights[k] !== before) changed.push(k);
@@ -594,7 +594,36 @@ function selectChunk(key) {
   document.getElementById('notes').value = chunkRec(key).notes;
   resetView();
   S.poly = null; S.snap = null;   // open polygon coords are chunk-local
-  drawChunk(); renderIso(); updateBoard(); updateInspector();
+  drawChunk(); renderIso(); updateBoard(); updateInspector(); updateValueButtons();
+}
+
+/* --------------------------------------------- v2 dynamic value picker ---
+ * A short row of chips, one per height value ACTUALLY USED in the current
+ * chunk (painted columns), auto-extending as new values appear. Clicking a
+ * chip makes it the brush value. The active brush value always has a chip
+ * (even before its first stamp) so keys 1–9 and the chip row agree. */
+function currentValuePairs() {
+  const r = chunkRec(S.cur);
+  const pairs = chunkValueCounts(r && r.loaded ? r.heights : null,
+                                 r && r.loaded ? r.mask : null);
+  if (!pairs.some(p => p[0] === S.tool.value)) pairs.push([gradEndVal(), 0]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  return pairs;
+}
+function updateValueButtons() {
+  const row = document.getElementById('valueButtons');
+  if (!row) return;
+  row.innerHTML = '';
+  currentValuePairs().forEach(([v, n], i) => {
+    const b = document.createElement('button');
+    const [cr, cg, cb] = rampColor(v);
+    b.style.borderColor = `rgb(${cr | 0},${cg | 0},${cb | 0})`;
+    b.title = `${v} voxels (~L${tierOfHeight(v)}) — ${n} painted cols — key ${i + 1}`;
+    b.textContent = v;
+    if (S.tool.value === v && S.tool.mode === 'height') b.classList.add('on');
+    b.onclick = () => { S.tool.value = v; setToolMode('height'); };
+    row.appendChild(b);
+  });
 }
 
 function updateInspector() {
@@ -624,8 +653,8 @@ function canvasPos(e) {
   return [Math.max(0, Math.min(CH - 1, Math.floor(x))),
           Math.max(0, Math.min(CH - 1, Math.floor(y)))];
 }
-function gradEndVal() {
-  return S.tool.value !== undefined ? S.tool.value : TIER_H[S.tool.tier];
+function gradEndVal() {   // the brush's absolute stamp height, clamped 1..VMAX
+  return Math.max(1, Math.min(VMAX, Math.round(S.tool.value)));
 }
 chunkCv.addEventListener('pointerdown', e => {
   if (!S.baseline) { toast('no baseline loaded'); return; }
@@ -723,7 +752,7 @@ window.addEventListener('pointerup', () => {
   } else {
     touchChunk(S.cur);
   }
-  updateBoard(); updateInspector();
+  updateBoard(); updateInspector(); updateValueButtons();
   drawChunk(); drawIsoSoon();
 });
 chunkCv.addEventListener('wheel', e => {
@@ -771,7 +800,7 @@ function closePolygon() {
     }
   }
   touchChunk(r.key);
-  updateBoard(); updateInspector();
+  updateBoard(); updateInspector(); updateValueButtons();
   drawChunk(); drawIsoSoon();
 }
 /* gradient: capsule along the drag span interpolates start height → brush value */
@@ -812,22 +841,26 @@ function hoverInfo(x, y) {
 
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
-  if (e.key >= '1' && e.key <= '8') {
-    setToolMode('tier'); S.tool.tier = +e.key - 1; S.tool.value = TIER_H[S.tool.tier]; syncToolUI();
+  if (e.key >= '1' && e.key <= '9') {   // pick the Nth value chip of this chunk
+    const pairs = currentValuePairs();
+    const p = pairs[+e.key - 1];
+    if (!p) { toast('no value #' + e.key + ' in this chunk yet'); return; }
+    S.tool.value = p[0]; setToolMode('height');
   }
   else if (e.key === 'e') { setToolMode('erase'); }
-  else if (e.key === 'f') { setToolMode('fine'); }
+  else if (e.key === 'f') {   // focus the custom-value box (Esc/click back out)
+    const cv = document.getElementById('customValue');
+    cv.focus(); cv.select();
+  }
   else if (e.key === 'g') { setToolMode('grad'); }
   else if (e.key === 'p') { setToolMode('poly'); }
   else if (e.key === 'i') {   // eyedropper: pick up the height under the cursor
     if (!S.cursor) { toast('move the cursor over the map first'); return; }
     const r = chunkRec(S.cur), k = S.cursor[1] * CH + S.cursor[0];
     const h = r && r.loaded && r.mask[k] ? r.heights[k] : baselineAt(S.cur)[k];
-    S.tool.fineValue = h; S.tool.value = h;
-    document.getElementById('fineValue').value = h;
-    document.getElementById('fineVal').textContent = h;
-    setToolMode('fine');
-    toast('picked up height ' + h + ' — fine brush now stamps it');
+    S.tool.value = Math.max(1, Math.min(VMAX, h));
+    setToolMode('height');
+    toast('picked up height ' + S.tool.value + ' — brush now stamps it');
   }
   else if (e.key === 'm') {
     const mg = document.getElementById('magnet');
@@ -835,7 +868,7 @@ document.addEventListener('keydown', e => {
   }
   else if (e.key === 'Enter' && S.poly) { closePolygon(); }
   else if (e.key === 'Escape' && S.poly) { S.poly = null; S.snap = null; drawChunk(); }
-  else if (e.key === 'b') { setToolMode('tier'); }
+  else if (e.key === 'b') { setToolMode('height'); }
   else if (e.key === '+' || e.key === '=') { zoomAt(1.25); }
   else if (e.key === '-') { zoomAt(1 / 1.25); }
   else if (e.key.startsWith('Arrow')) {
@@ -857,29 +890,28 @@ function setToolMode(m) {
 function syncToolUI() {
   document.querySelectorAll('[data-mode]').forEach(b =>
     b.classList.toggle('on', b.dataset.mode === S.tool.mode));
-  document.querySelectorAll('[data-tier]').forEach(b =>
-    b.classList.toggle('on', S.tool.mode === 'tier' && +b.dataset.tier === S.tool.tier));
-  document.getElementById('fineRow').style.display =
-    S.tool.mode === 'fine' ? 'block' : 'none';
-  document.getElementById('fineVal').textContent = S.tool.fineValue;
+  updateValueButtons();
 }
 document.querySelectorAll('[data-mode]').forEach(b =>
   b.onclick = () => setToolMode(b.dataset.mode));
-document.querySelectorAll('[data-tier]').forEach(b =>
-  b.onclick = () => {
-    S.tool.tier = +b.dataset.tier; S.tool.value = TIER_H[S.tool.tier]; setToolMode('tier');
-  });
+{   // custom value entry: any height 1..VMAX, becomes the brush value; using it
+  // in a stroke adds it to the chunk's chip row automatically (painted = used)
+  const cv = document.getElementById('customValue');
+  const applyCustom = () => {
+    const v = Math.round(+cv.value);
+    if (!(v >= 1) || v > VMAX) { toast('height must be 1..' + VMAX); return; }
+    S.tool.value = v;
+    setToolMode('height');
+    toast('brush height ' + v);
+  };
+  document.getElementById('useValue').onclick = applyCustom;
+  cv.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCustom(); } });
+}
 document.getElementById('zoomIn').onclick = () => zoomAt(1.25);
 document.getElementById('zoomOut').onclick = () => zoomAt(1 / 1.25);
 document.getElementById('zoomFit').onclick = () => { resetView(); drawChunk(); };
 document.getElementById('magnet').onchange = e => { S.magnet = e.target.checked; drawChunk(); };
 {
-  const sv = document.getElementById('fineValue');
-  sv.oninput = () => {
-    S.tool.fineValue = +sv.value;
-    S.tool.value = S.tool.fineValue;
-    document.getElementById('fineVal').textContent = S.tool.fineValue;
-  };
   const sz = document.getElementById('brushSize');
   sz.oninput = () => { S.tool.size = +sz.value; document.getElementById('sizeVal').textContent = sz.value; };
   const ov = document.getElementById('overlayAlpha');
@@ -892,7 +924,9 @@ document.getElementById('magnet').onchange = e => { S.magnet = e.target.checked;
 document.getElementById('undo').onclick = doUndo;
 document.getElementById('redo').onclick = doRedo;
 document.getElementById('notes').addEventListener('input', e => {
-  chunkRec(S.cur, true).notes = e.target.value;
+  const r = chunkRec(S.cur, true);
+  r.notes = e.target.value;
+  r.notesAt = new Date().toISOString();   // lets load-time merge pick the newer text
   S.statusDirty = true;
   S.dirty.add(S.cur);            // the chunk patch file carries the notes too
   updateBoard();
@@ -922,6 +956,11 @@ document.getElementById('loadOverlay').onclick = () => {
   };
   inp.click();
 };
+/* notes + strokes survive a tab switch or close: flush everything that's dirty */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushAll().catch(console.error);
+});
+window.addEventListener('beforeunload', () => { flushAll().catch(console.error); });
 /* fallback import/export (no FS Access API or declined) */
 document.getElementById('exportPatches').onclick = async () => {
   await flushAll();
@@ -937,7 +976,8 @@ document.getElementById('exportPatches').onclick = async () => {
   // export the CURRENT in-memory status, not whatever idb last stored — a
   // stale status file (savedAt hours older than the export) is worthless
   const stNow = { version: 1, savedAt: new Date().toISOString(), chunks: {} };
-  for (const [key, r] of S.chunks) stNow.chunks[key] = { state: r.state, notes: r.notes };
+  for (const [key, r] of S.chunks) stNow.chunks[key] =
+    { state: r.state, notes: r.notes, notesAt: r.notesAt || null };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(stNow, null, 1)], { type: 'application/json' }));
   a.download = 'status.json'; a.click();
@@ -969,25 +1009,10 @@ document.getElementById('flush').onclick = () => flushAll().then(() => toast('fl
 window.addEventListener('error', ev =>
   toast('JS error: ' + ev.message + ' (line ' + ev.lineno + ')'));
 function renderAll() {
-  buildTierButtons();
   selectChunk(S.cur);
 }
-function buildTierButtons() {
-  const row = document.getElementById('tierButtons');
-  row.innerHTML = '';
-  TIER_H.forEach((h, t) => {
-    const b = document.createElement('button');
-    b.dataset.tier = t;
-    b.title = `${TIER_NAMES[t]} = ${h} voxels`;
-    const [r, g, bl] = rampColor(h);
-    b.style.borderColor = `rgb(${r | 0},${g | 0},${bl | 0})`;
-    b.textContent = `L${t}`;
-    b.onclick = () => { S.tool.tier = t; S.tool.value = TIER_H[t]; setToolMode('tier'); };
-    row.appendChild(b);
-  });
-}
 (async function boot() {
-  buildTierButtons(); syncToolUI();
+  syncToolUI();
   // reconnect FS handle or restore idb fallback
   try {
     const h = await idb.get('kv', 'dirHandle');
