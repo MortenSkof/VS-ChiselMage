@@ -284,25 +284,31 @@ function computeEdgeMap() {
   }
   S.edgeMap = m; S.edgeW = iw; S.edgeH = ih;
 }
-/* nearest artwork edge within radius (full-map col coords) -> snapped col or null.
- * exclude: existing poly vertices — a new vertex must never snap ONTO one,
- * otherwise two consecutive clicks collapse onto the same edge pixel and the
- * polygon instantly self-closes. */
-function magnetSnap(fx, fy, exclude) {
+/* nearest artwork edge within ~10 px screen radius -> snapped col (full-map
+ * coords, float) or null. Works for ANY overlay size: map coords are converted
+ * to image px (the overlay's whole image spans the full map, same as the
+ * drawChunk source-rect convention) and back — so the 4096x4352 original snaps
+ * identically to artwork-1024.png instead of teleporting vertices off-chunk.
+ * excludeMap: existing poly vertices in FULL-MAP coords (a new vertex must
+ * never snap onto one — two clicks collapsing onto the same edge pixel
+ * instantly self-close the polygon). */
+function magnetSnap(fmx, fmy, excludeMap) {
   if (!S.magnet || !S.edgeMap) return null;
-  // screen-constant radius (~10 px): magnet is a precision helper for zoomed-in
-  // tracing, not a teleporter — at fit zoom it barely reaches, at 8x it's ~1 col
-  const rad = Math.max(1, Math.round(10 / viewScale()));
-  let best = null, bd = rad * rad;
-  const x0 = Math.max(0, Math.floor(fx - rad)), x1 = Math.min(S.edgeW - 1, Math.ceil(fx + rad));
-  const y0 = Math.max(0, Math.floor(fy - rad)), y1 = Math.min(S.edgeH - 1, Math.ceil(fy + rad));
+  const sx = S.edgeW / C, sy = S.edgeH / C;
+  const radMap = Math.max(1, Math.round(10 / viewScale()));
+  const ix = fmx * sx, iy = fmy * sy;
+  const irad = Math.max(1, Math.round(radMap * sx));
+  const exImg = excludeMap ? excludeMap.map(p => [p[0] * sx, p[1] * sy]) : null;
+  let best = null, bd = irad * irad;
+  const x0 = Math.max(0, Math.floor(ix - irad)), x1 = Math.min(S.edgeW - 1, Math.ceil(ix + irad));
+  const y0 = Math.max(0, Math.floor(iy - irad)), y1 = Math.min(S.edgeH - 1, Math.ceil(iy + irad));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!S.edgeMap[y * S.edgeW + x]) continue;
-    if (exclude && exclude.some(p => Math.abs(p[0] - x) < 2 && Math.abs(p[1] - y) < 2)) continue;
-    const d = (x - fx) * (x - fx) + (y - fy) * (y - fy);
-    if (d < bd) { bd = d; best = [x, y]; }
+    if (exImg && exImg.some(p => Math.abs(p[0] - x) < 2 * sx && Math.abs(p[1] - y) < 2 * sy)) continue;
+    const d = (x - ix) * (x - ix) + (y - iy) * (y - iy);
+    if (d <= bd) { bd = d; best = [x, y]; }   // <= : an edge at exactly the radius counts
   }
-  return best;
+  return best ? [best[0] / sx, best[1] / sy] : null;
 }
 
 /* auto-save loop: flush dirty chunk patches + status */
@@ -668,7 +674,10 @@ chunkCv.addEventListener('pointerdown', e => {
       const [ox, oy] = chunkOrigin(S.cur);
       const exclude = S.poly ? S.poly.pts.map(p => [p[0] + ox, p[1] + oy]) : null;
       const snap = magnetSnap(ox + x, oy + y, exclude);
-      if (snap) { x = snap[0] - ox; y = snap[1] - oy; }
+      if (snap) {
+        x = Math.max(0, Math.min(CH - 1, Math.round(snap[0] - ox)));
+        y = Math.max(0, Math.min(CH - 1, Math.round(snap[1] - oy)));
+      }
       S.snap = snap ? [x, y] : null;
     }
     if (!S.poly) S.poly = { pts: [[x, y]] };
@@ -715,7 +724,8 @@ chunkCv.addEventListener('pointermove', e => {
     const [ox, oy] = chunkOrigin(S.cur);
     const exclude = S.poly ? S.poly.pts.map(p => [p[0] + ox, p[1] + oy]) : null;
     const snap = magnetSnap(ox + x, oy + y, exclude);
-    S.snap = snap ? [snap[0] - ox, snap[1] - oy] : null;
+    S.snap = snap ? [Math.max(0, Math.min(CH - 1, Math.round(snap[0] - ox))),
+                    Math.max(0, Math.min(CH - 1, Math.round(snap[1] - oy)))] : null;
   }
   if (stroking && S.grad) {
     S.grad.bx = x; S.grad.by = y;
@@ -984,6 +994,10 @@ function toast(msg) {
   clearTimeout(t._h);
   t._h = setTimeout(() => t.style.display = 'none', 4000);
 }
+/* any uncaught JS error surfaces as a toast instead of silently killing the
+ * handler chain — the spike has no devtools workflow for the player */
+window.addEventListener('error', ev =>
+  toast('JS error: ' + ev.message + ' (line ' + ev.lineno + ')'));
 function renderAll() {
   buildTierButtons();
   selectChunk(S.cur);

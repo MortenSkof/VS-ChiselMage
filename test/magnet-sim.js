@@ -71,3 +71,54 @@ simulate('trace at 8x zoom', 0, 768, 8, [
 simulate('interior feature at fit zoom (3x)', 0, 768, 3, [
   sim(500, 850), sim(510, 852), sim(520, 850), sim(515, 858),
 ]);
+
+/* oversized overlay (the 4096x4352 original): the C*C map is embedded 4x-ish,
+ * with junk edge pixels OUTSIDE the map region — a scaled snap must never
+ * return map coords >= C or land on the junk strip */
+{
+  const EW = 4352, EH = 4096, SX = EW / C, SY = EH / C;
+  /* the browser edge-detects at the overlay's OWN resolution — so sample the
+   * luminance up to EWxEH first, then edge-detect (per-px density stays ~2%) */
+  const lum2 = new Uint8Array(EW * EH);
+  for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++)
+    lum2[y * EW + x] = lum[(Math.min(C - 1, y / SY | 0)) * C + Math.min(C - 1, x / SX | 0)];
+  const m2 = new Uint8Array(EW * EH);
+  for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) {
+    const i = y * EW + x;
+    if ((x && Math.abs(lum2[i] - lum2[i - 1]) > TH) || (y && Math.abs(lum2[i] - lum2[i - EW]) > TH)) m2[i] = 1;
+  }
+  for (let y = 700; y < 900; y += 2) m2[y * EW + 4200] = 1;   // legend-strip edges (map x ~988)
+  function snapScaled(fmx, fmy, excludeMap, viewScale) {
+    const sx = SX, sy = SY;
+    const radMap = Math.max(1, Math.round(10 / viewScale));
+    const ix = fmx * sx, iy = fmy * sy;
+    const irad = Math.max(1, Math.round(radMap * sx));
+    const exImg = excludeMap ? excludeMap.map(p => [p[0] * sx, p[1] * sy]) : null;
+    let best = null, bd = irad * irad;
+    const x0 = Math.max(0, Math.floor(ix - irad)), x1 = Math.min(EW - 1, Math.ceil(ix + irad));
+    const y0 = Math.max(0, Math.floor(iy - irad)), y1 = Math.min(EH - 1, Math.ceil(iy + irad));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!m2[y * EW + x]) continue;
+      if (exImg && exImg.some(p => Math.abs(p[0] - x) < 2 * sx && Math.abs(p[1] - y) < 2 * sy)) continue;
+      const d = (x - ix) * (x - ix) + (y - iy) * (y - iy);
+      if (d <= bd) { bd = d; best = [x, y]; }   // <= : edge at exactly the radius counts
+    }
+    return best ? [best[0] / sx, best[1] / sy] : null;
+  }
+  const pts = [];
+  let bad = 0;
+  const radMap = Math.max(1, Math.round(10 / 3));
+  for (const [cx, cy] of [[440, 800], [450, 801], [460, 800]]) {
+    const exclude = pts.map(p => [p[0], p[1]]);   // full-map already
+    const s = snapScaled(cx, cy, exclude, 3);
+    // regression property: null (free click) is fine; a snap must stay in the
+    // map AND within the snap radius of the cursor — never teleport
+    const ok = !s || (s[0] >= 0 && s[0] < C && s[1] >= 0 && s[1] < C &&
+                      Math.hypot(s[0] - cx, s[1] - cy) <= radMap + 1e-9);
+    if (!ok) bad++;
+    if (s && ok && !pts.some(p => p[0] === Math.round(s[0]) && p[1] === Math.round(s[1]))) pts.push(s.map(Math.round));
+    console.log(`oversized overlay: click(${cx},${cy}) -> snap=${s ? s.map(v => v.toFixed(1)).join(',') : 'null (free click)'} -> ` +
+      (ok ? 'ok' : 'TELEPORTED (BUG)'));
+  }
+  console.log('oversized overlay: ' + (bad === 0 ? 'PASS — no teleporting, free clicks where no edge is near' : 'FAIL'));
+}
