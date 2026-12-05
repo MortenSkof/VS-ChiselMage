@@ -284,8 +284,11 @@ function computeEdgeMap() {
   }
   S.edgeMap = m; S.edgeW = iw; S.edgeH = ih;
 }
-/* nearest artwork edge within radius (full-map col coords) -> snapped col or null */
-function magnetSnap(fx, fy) {
+/* nearest artwork edge within radius (full-map col coords) -> snapped col or null.
+ * exclude: existing poly vertices — a new vertex must never snap ONTO one,
+ * otherwise two consecutive clicks collapse onto the same edge pixel and the
+ * polygon instantly self-closes. */
+function magnetSnap(fx, fy, exclude) {
   if (!S.magnet || !S.edgeMap) return null;
   const rad = Math.max(4, Math.min(30, Math.round(36 / viewScale())));
   let best = null, bd = rad * rad;
@@ -293,6 +296,7 @@ function magnetSnap(fx, fy) {
   const y0 = Math.max(0, Math.floor(fy - rad)), y1 = Math.min(S.edgeH - 1, Math.ceil(fy + rad));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!S.edgeMap[y * S.edgeW + x]) continue;
+    if (exclude && exclude.some(p => Math.abs(p[0] - x) < 2 && Math.abs(p[1] - y) < 2)) continue;
     const d = (x - fx) * (x - fx) + (y - fy) * (y - fy);
     if (d < bd) { bd = d; best = [x, y]; }
   }
@@ -656,16 +660,20 @@ chunkCv.addEventListener('pointerdown', e => {
   if (S.tool.mode === 'poly') {
     let [x, y] = canvasPos(e);
     if (e.button === 2) { closePolygon(); return; }   // right-click = fill
-    {   // magnet: snap this vertex to the nearest artwork edge (if any)
+    {   // magnet: snap this vertex to the nearest artwork edge (if any),
+      // never onto an existing vertex
       const [ox, oy] = chunkOrigin(S.cur);
-      const snap = magnetSnap(ox + x, oy + y);
+      const snap = magnetSnap(ox + x, oy + y, S.poly ? S.poly.pts : null);
       if (snap) { x = snap[0] - ox; y = snap[1] - oy; }
       S.snap = snap ? [x, y] : null;
     }
     if (!S.poly) S.poly = { pts: [[x, y]] };
     else {
       const [fx, fy] = S.poly.pts[0];
-      if (Math.hypot(x - fx, y - fy) < Math.max(1.5, 8 / viewScale())) closePolygon();  // click on the first vertex = fill
+      // click on the first vertex (screen-space ~6 px = the white dot) = fill;
+      // screen-space so the target stays constant across zoom levels
+      if (S.poly.pts.length >= 3 &&
+          Math.hypot(x - fx, y - fy) * viewScale() < 6) closePolygon();
       else S.poly.pts.push([x, y]);
     }
     drawChunk();
@@ -699,9 +707,9 @@ chunkCv.addEventListener('pointermove', e => {
     panLast = [e.clientX, e.clientY];
     clampView();
   }
-  if (S.tool.mode === 'poly' && !panning) {   // live magnet preview
+  if (S.tool.mode === 'poly' && !panning) {   // live magnet preview (same exclusion as the click)
     const [ox, oy] = chunkOrigin(S.cur);
-    const snap = magnetSnap(ox + x, oy + y);
+    const snap = magnetSnap(ox + x, oy + y, S.poly ? S.poly.pts : null);
     S.snap = snap ? [snap[0] - ox, snap[1] - oy] : null;
   }
   if (stroking && S.grad) {
@@ -749,8 +757,11 @@ function strokeTo(e) {
 function closePolygon() {
   const r = chunkRec(S.cur);
   const pts = S.poly ? S.poly.pts : [];
+  if (pts.length < 3) {   // keep the work — a premature close must not wipe the form
+    toast('a fillable form needs at least 3 points — kept ' + pts.length);
+    drawChunk(); return;
+  }
   S.poly = null; S.snap = null;
-  if (pts.length < 3) { toast('a fillable form needs at least 3 points'); drawChunk(); return; }
   const value = Math.max(1, Math.min(VMAX, Math.round(gradEndVal())));
   pushUndo(r);
   const minY = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1]))));
