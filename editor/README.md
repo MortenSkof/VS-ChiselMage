@@ -36,7 +36,11 @@ Data model is the **final generator heights** (`heights.bin`, 1024×1024 columns
 - **Polygon (P):** click points to trace a form (dashed preview + translucent
   fill while open); click the first vertex, right-click, or Enter to fill the
   whole form with the active value in one undo step. Esc cancels. Crisp borders
-  for exactly following pixel/coastline edges at zoom.
+  for exactly following pixel/coastline edges at zoom. **Magnet (M):** with the
+  artwork overlay loaded, vertices snap to the nearest artwork edge (luminance
+  gradient map, computed once at overlay load; ~2.6% edge density at
+  threshold 30) within a screen-scaled radius — a white circle marks the snap
+  target while you move. Toggle off for free placement.
 - **Zoom/pan:** wheel zooms at the cursor (3×–24×), middle/right-drag or
   Alt+drag pans, arrows pan, `fit` resets; brush ring shows the footprint.
 - **Erase (E):** reverts columns to baseline (byte-identical).

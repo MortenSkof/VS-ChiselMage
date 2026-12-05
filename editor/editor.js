@@ -40,6 +40,9 @@ const S = {
   cursor: null,                       // column coords under pointer (brush ring)
   grad: null,                         // gradient drag state {ax,ay,bx,by,a}
   poly: null,                         // open polygon {pts:[[x,y],...]}
+  magnet: true,                       // snap poly vertices to artwork edges
+  edgeMap: null,                      // Uint8Array edge px of the overlay (edgeW*edgeH)
+  edgeW: 0, edgeH: 0,
   dirHandle: null,              // FS Access API workspace dir
   dirty: new Set(),             // chunk keys needing save
   statusDirty: false,
@@ -259,6 +262,41 @@ async function setOverlay(url) {
   const img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
   S.overlayImg = img;
+  computeEdgeMap();
+}
+/* edge map: luminance gradient > threshold, once per overlay load. Snap targets
+ * for the poly magnet (coastlines, region borders — any strong artwork edge). */
+function computeEdgeMap() {
+  const img = S.overlayImg;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const cv = document.createElement('canvas'); cv.width = iw; cv.height = ih;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+  const d = cx.getImageData(0, 0, iw, ih).data;
+  const lum = new Float32Array(iw * ih);
+  for (let i = 0, j = 0; i < lum.length; i++, j += 4)
+    lum[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+  const m = new Uint8Array(iw * ih);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+    const i = y * iw + x;
+    if (x && Math.abs(lum[i] - lum[i - 1]) > 30) m[i] = 1;
+    else if (y && Math.abs(lum[i] - lum[i - iw]) > 30) m[i] = 1;
+  }
+  S.edgeMap = m; S.edgeW = iw; S.edgeH = ih;
+}
+/* nearest artwork edge within radius (full-map col coords) -> snapped col or null */
+function magnetSnap(fx, fy) {
+  if (!S.magnet || !S.edgeMap) return null;
+  const rad = Math.max(4, Math.min(30, Math.round(36 / viewScale())));
+  let best = null, bd = rad * rad;
+  const x0 = Math.max(0, Math.floor(fx - rad)), x1 = Math.min(S.edgeW - 1, Math.ceil(fx + rad));
+  const y0 = Math.max(0, Math.floor(fy - rad)), y1 = Math.min(S.edgeH - 1, Math.ceil(fy + rad));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!S.edgeMap[y * S.edgeW + x]) continue;
+    const d = (x - fx) * (x - fx) + (y - fy) * (y - fy);
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  return best;
 }
 
 /* auto-save loop: flush dirty chunk patches + status */
@@ -442,7 +480,7 @@ function drawChunk() {
     chunkCtx.fillStyle = '#ffd23a';
     chunkCtx.beginPath();
     pts.forEach((p, i) => { const [px, py] = toPx(p); i ? chunkCtx.lineTo(px, py) : chunkCtx.moveTo(px, py); });
-    if (S.cursor) { const [px, py] = toPx(S.cursor); chunkCtx.lineTo(px, py); }
+    if (S.cursor) { const [px, py] = toPx(S.magnet && S.snap ? S.snap : S.cursor); chunkCtx.lineTo(px, py); }
     chunkCtx.closePath(); chunkCtx.fill();
     chunkCtx.restore();
     chunkCtx.strokeStyle = '#ffd23a';
@@ -450,9 +488,15 @@ function drawChunk() {
     chunkCtx.setLineDash([5, 3]);
     chunkCtx.beginPath();
     pts.forEach((p, i) => { const [px, py] = toPx(p); i ? chunkCtx.lineTo(px, py) : chunkCtx.moveTo(px, py); });
-    if (S.cursor) { const [px, py] = toPx(S.cursor); chunkCtx.lineTo(px, py); }
+    if (S.cursor) { const [px, py] = toPx(S.magnet && S.snap ? S.snap : S.cursor); chunkCtx.lineTo(px, py); }
     chunkCtx.stroke();
     chunkCtx.setLineDash([]);
+    if (S.magnet && S.snap) {   // snap target marker: white circle at the edge point
+      const [sx, sy] = toPx(S.snap);
+      chunkCtx.strokeStyle = '#ffffff';
+      chunkCtx.lineWidth = 1.5;
+      chunkCtx.beginPath(); chunkCtx.arc(sx, sy, 5, 0, 7); chunkCtx.stroke();
+    }
     pts.forEach((p, i) => {
       const [px, py] = toPx(p);
       chunkCtx.fillStyle = i === 0 ? '#ffffff' : '#ffd23a';
@@ -567,7 +611,7 @@ function selectChunk(key) {
   ensureChunk(key);           // materialize from baseline if untouched
   document.getElementById('notes').value = chunkRec(key).notes;
   resetView();
-  S.poly = null;              // open polygon coords are chunk-local
+  S.poly = null; S.snap = null;   // open polygon coords are chunk-local
   drawChunk(); renderIso(); updateBoard(); updateInspector();
 }
 
@@ -610,8 +654,14 @@ chunkCv.addEventListener('pointerdown', e => {
     return;
   }
   if (S.tool.mode === 'poly') {
-    const [x, y] = canvasPos(e);
+    let [x, y] = canvasPos(e);
     if (e.button === 2) { closePolygon(); return; }   // right-click = fill
+    {   // magnet: snap this vertex to the nearest artwork edge (if any)
+      const [ox, oy] = chunkOrigin(S.cur);
+      const snap = magnetSnap(ox + x, oy + y);
+      if (snap) { x = snap[0] - ox; y = snap[1] - oy; }
+      S.snap = snap ? [x, y] : null;
+    }
     if (!S.poly) S.poly = { pts: [[x, y]] };
     else {
       const [fx, fy] = S.poly.pts[0];
@@ -648,6 +698,11 @@ chunkCv.addEventListener('pointermove', e => {
     S.view.vy -= (e.clientY - panLast[1]) / rect.width * vw;
     panLast = [e.clientX, e.clientY];
     clampView();
+  }
+  if (S.tool.mode === 'poly' && !panning) {   // live magnet preview
+    const [ox, oy] = chunkOrigin(S.cur);
+    const snap = magnetSnap(ox + x, oy + y);
+    S.snap = snap ? [snap[0] - ox, snap[1] - oy] : null;
   }
   if (stroking && S.grad) {
     S.grad.bx = x; S.grad.by = y;
@@ -694,7 +749,7 @@ function strokeTo(e) {
 function closePolygon() {
   const r = chunkRec(S.cur);
   const pts = S.poly ? S.poly.pts : [];
-  S.poly = null;
+  S.poly = null; S.snap = null;
   if (pts.length < 3) { toast('a fillable form needs at least 3 points'); drawChunk(); return; }
   const value = Math.max(1, Math.min(VMAX, Math.round(gradEndVal())));
   pushUndo(r);
@@ -768,8 +823,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'f') { setToolMode('fine'); }
   else if (e.key === 'g') { setToolMode('grad'); }
   else if (e.key === 'p') { setToolMode('poly'); }
+  else if (e.key === 'm') {
+    const mg = document.getElementById('magnet');
+    mg.checked = !mg.checked; S.magnet = mg.checked; drawChunk();
+  }
   else if (e.key === 'Enter' && S.poly) { closePolygon(); }
-  else if (e.key === 'Escape' && S.poly) { S.poly = null; drawChunk(); }
+  else if (e.key === 'Escape' && S.poly) { S.poly = null; S.snap = null; drawChunk(); }
   else if (e.key === 'b') { setToolMode('tier'); }
   else if (e.key === '+' || e.key === '=') { zoomAt(1.25); }
   else if (e.key === '-') { zoomAt(1 / 1.25); }
@@ -786,7 +845,7 @@ document.addEventListener('keydown', e => {
 /* -------------------------------------------------------------- tools UI */
 function setToolMode(m) {
   S.tool.mode = m;
-  if (m !== 'poly' && S.poly) { S.poly = null; }
+  if (m !== 'poly' && S.poly) { S.poly = null; S.snap = null; }
   syncToolUI();
 }
 function syncToolUI() {
@@ -807,6 +866,7 @@ document.querySelectorAll('[data-tier]').forEach(b =>
 document.getElementById('zoomIn').onclick = () => zoomAt(1.25);
 document.getElementById('zoomOut').onclick = () => zoomAt(1 / 1.25);
 document.getElementById('zoomFit').onclick = () => { resetView(); drawChunk(); };
+document.getElementById('magnet').onchange = e => { S.magnet = e.target.checked; drawChunk(); };
 {
   const sv = document.getElementById('fineValue');
   sv.oninput = () => {
