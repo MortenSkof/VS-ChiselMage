@@ -82,6 +82,18 @@ Untouched columns stay byte-identical to the confirmed baseline at every step.
 - `../test/terrain-editor.test.js` — 17 node checks (tier model, base64,
   merge+feather, generator heights-file mode)
 
+## TODO — editor v2 (next session, player-requested)
+
+- **One height tool instead of tier/fine split:** paint a chosen absolute
+  height directly (heights are region-relative; the player defines meanings).
+- **Dynamic value picker:** a short field per height value actually used in the
+  current chunk, auto-extending as new values appear (replaces the L0–L7
+  ladder buttons + fine slider).
+- Known broken: the notes textarea silently drops text (cause unknown —
+  chat-notes are the working meaning channel for now).
+- Unresolved map question: unclassified spots in chunk 0,1 woods
+  (map x≈440–480, y≈140–160) — colors outside the legend palette.
+
 ## Known limits (spike)
 
 - `editor.js` is loaded with a cache-buster query (`editor.js?v=N`) — bump `v`
