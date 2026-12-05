@@ -823,6 +823,16 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'f') { setToolMode('fine'); }
   else if (e.key === 'g') { setToolMode('grad'); }
   else if (e.key === 'p') { setToolMode('poly'); }
+  else if (e.key === 'i') {   // eyedropper: pick up the height under the cursor
+    if (!S.cursor) { toast('move the cursor over the map first'); return; }
+    const r = chunkRec(S.cur), k = S.cursor[1] * CH + S.cursor[0];
+    const h = r && r.loaded && r.mask[k] ? r.heights[k] : baselineAt(S.cur)[k];
+    S.tool.fineValue = h; S.tool.value = h;
+    document.getElementById('fineValue').value = h;
+    document.getElementById('fineVal').textContent = h;
+    setToolMode('fine');
+    toast('picked up height ' + h + ' — fine brush now stamps it');
+  }
   else if (e.key === 'm') {
     const mg = document.getElementById('magnet');
     mg.checked = !mg.checked; S.magnet = mg.checked; drawChunk();
