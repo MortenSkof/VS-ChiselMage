@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "savedAt": "2026-12-05T16:09:11.544Z",
+ "chunks": {
+  "0,0": {
+   "state": "painting",
+   "notes": "legend-refined: canopy=30699, trunks=10460, step=9922, paths=14152"
+  },
+  "0,1": {
+   "state": "painting",
+   "notes": "legend-refined: trunks=4181, canopy=8350, step=661, paths=9687"
+  },
+  "0,2": {
+   "state": "painting",
+   "notes": ""
+  },
+  "1,0": {
+   "state": "painting",
+   "notes": "legend-refined: canopy=13669, trunks=3206, step=917, paths=4877"
+  },
+  "1,1": {
+   "state": "painting",
+   "notes": "legend-refined: canopy=1519, trunks=1789, paths=3477, step=231"
+  },
+  "3,0": {
+   "state": "painting",
+   "notes": ""
+  },
+  "3,3": {
+   "state": "painting",
+   "notes": ""
+  }
+ }
+}
