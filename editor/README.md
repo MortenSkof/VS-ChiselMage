@@ -84,6 +84,10 @@ Untouched columns stay byte-identical to the confirmed baseline at every step.
 
 ## Known limits (spike)
 
+- `editor.js` is loaded with a cache-buster query (`editor.js?v=N`) — bump `v`
+  in `terrain-editor.html` whenever editor.js changes, or browsers may pair
+  stale cached JS with fresh HTML (or vice versa). Ctrl+F5 always works too.
+
 - Chrome/Edge only for folder persistence (Firefox: fallback path only).
 - The ¾ preview is intentionally cheap: no greedy cuboids, no materials.
 - Tag channel (landform tags driving material choice) is **not implemented
