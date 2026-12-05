@@ -279,8 +279,8 @@ function computeEdgeMap() {
   const m = new Uint8Array(iw * ih);
   for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
     const i = y * iw + x;
-    if (x && Math.abs(lum[i] - lum[i - 1]) > 30) m[i] = 1;
-    else if (y && Math.abs(lum[i] - lum[i - iw]) > 30) m[i] = 1;
+    if (x && Math.abs(lum[i] - lum[i - 1]) > 60) m[i] = 1;
+    else if (y && Math.abs(lum[i] - lum[i - iw]) > 60) m[i] = 1;
   }
   S.edgeMap = m; S.edgeW = iw; S.edgeH = ih;
 }
@@ -290,7 +290,9 @@ function computeEdgeMap() {
  * polygon instantly self-closes. */
 function magnetSnap(fx, fy, exclude) {
   if (!S.magnet || !S.edgeMap) return null;
-  const rad = Math.max(4, Math.min(30, Math.round(36 / viewScale())));
+  // screen-constant radius (~10 px): magnet is a precision helper for zoomed-in
+  // tracing, not a teleporter — at fit zoom it barely reaches, at 8x it's ~1 col
+  const rad = Math.max(1, Math.round(10 / viewScale()));
   let best = null, bd = rad * rad;
   const x0 = Math.max(0, Math.floor(fx - rad)), x1 = Math.min(S.edgeW - 1, Math.ceil(fx + rad));
   const y0 = Math.max(0, Math.floor(fy - rad)), y1 = Math.min(S.edgeH - 1, Math.ceil(fy + rad));
@@ -661,9 +663,11 @@ chunkCv.addEventListener('pointerdown', e => {
     let [x, y] = canvasPos(e);
     if (e.button === 2) { closePolygon(); return; }   // right-click = fill
     {   // magnet: snap this vertex to the nearest artwork edge (if any),
-      // never onto an existing vertex
+      // never onto an existing vertex — exclusion in FULL-MAP coords
+      // (S.poly.pts are chunk-local, the edge scan is full-map)
       const [ox, oy] = chunkOrigin(S.cur);
-      const snap = magnetSnap(ox + x, oy + y, S.poly ? S.poly.pts : null);
+      const exclude = S.poly ? S.poly.pts.map(p => [p[0] + ox, p[1] + oy]) : null;
+      const snap = magnetSnap(ox + x, oy + y, exclude);
       if (snap) { x = snap[0] - ox; y = snap[1] - oy; }
       S.snap = snap ? [x, y] : null;
     }
@@ -709,7 +713,8 @@ chunkCv.addEventListener('pointermove', e => {
   }
   if (S.tool.mode === 'poly' && !panning) {   // live magnet preview (same exclusion as the click)
     const [ox, oy] = chunkOrigin(S.cur);
-    const snap = magnetSnap(ox + x, oy + y, S.poly ? S.poly.pts : null);
+    const exclude = S.poly ? S.poly.pts.map(p => [p[0] + ox, p[1] + oy]) : null;
+    const snap = magnetSnap(ox + x, oy + y, exclude);
     S.snap = snap ? [snap[0] - ox, snap[1] - oy] : null;
   }
   if (stroking && S.grad) {
