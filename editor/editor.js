@@ -190,7 +190,17 @@ async function saveStatus() {
   S.statusDirty = false;
 }
 
-async function loadPatchFromObj(key, obj) {
+async function loadPatchFromObj(key, obj, merge) {
+  const cur = S.chunks.get(key);
+  if (merge && cur && cur.loaded) {
+    // never regress: the dir must not silently overwrite richer in-memory work
+    const curPainted = cur.mask ? cur.mask.reduce((n, v) => n + (v ? 1 : 0), 0) : 0;
+    const objPainted = obj.paintedColumns || 0;
+    if (objPainted < curPainted) return;                     // dir is older work
+    if (objPainted <= curPainted && !(obj.notes || '').trim() && (cur.notes || '').trim()) {
+      obj = Object.assign({}, obj, { notes: cur.notes, state: cur.state });  // keep memory notes
+    }
+  }
   const r = chunkRec(key, true);
   r.heights = obj.heights ? b64dec(obj.heights) : null;
   r.mask = obj.mask ? b64dec(obj.mask) : null;
@@ -200,9 +210,12 @@ async function loadPatchFromObj(key, obj) {
   r.paintedFromDisk = obj.paintedColumns || 0;
 }
 
-async function loadStatusObj(obj) {
+async function loadStatusObj(obj, merge) {
   if (!obj || !obj.chunks) return;
   for (const [key, st] of Object.entries(obj.chunks)) {
+    const cur = S.chunks.get(key);
+    // a note typed in memory beats an empty note from disk, always
+    if (merge && cur && (cur.notes || '').trim() && !(st.notes || '').trim()) continue;
     const r = chunkRec(key, true);
     r.state = st.state || 'todo';
     r.notes = st.notes || '';
@@ -220,6 +233,9 @@ async function pickWorkspace() {
 }
 
 async function loadWorkspaceFromDir() {
+  // persist current memory to IndexedDB BEFORE the dir read — a folder pick
+  // must never be able to destroy unsaved work (notes typed moments ago)
+  await flushAll();
   let baseline = null;
   try {
     const fh = await S.dirHandle.getFileHandle('zelda-alttp-map-64-heights.bin');
@@ -236,14 +252,14 @@ async function loadWorkspaceFromDir() {
     const pdir = await S.dirHandle.getDirectoryHandle('patches');
     try {
       const fh = await pdir.getFileHandle('status.json');
-      await loadStatusObj(JSON.parse(await (await fh.getFile()).text()));
+      await loadStatusObj(JSON.parse(await (await fh.getFile()).text()), true);
     } catch (e) { /* fresh */ }
     for (let r = 0; r < NCHUNK; r++) for (let c = 0; c < NCHUNK; c++) {
       const key = r + ',' + c;
       try {
         const fh = await pdir.getFileHandle(`chunk-${r}-${c}.json`);
         const obj = JSON.parse(await (await fh.getFile()).text());
-        if (obj.version === 1) await loadPatchFromObj(key, obj);
+        if (obj.version === 1) await loadPatchFromObj(key, obj, true);
       } catch (e) { /* chunk not saved yet */ }
     }
   } catch (e) { /* no patches dir yet */ }
