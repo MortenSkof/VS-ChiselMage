@@ -2,7 +2,8 @@
 <html>
 <head><meta charset="UTF-8"><title>MC SMOKE</title></head>
 <body>
-<canvas id="v1" width="640" height="480"></canvas>
+<canvas id="v1" width="640" height="480" style="width:884px;height:420px;display:block"></canvas>
+<canvas id="v2" width="640" height="480" style="width:884px;height:420px;display:block"></canvas>
 <pre id="res">running…</pre>
 <script src="../js/core.js"></script>
 <script src="../js/mcnbt.js"></script>
@@ -56,10 +57,20 @@ function fail(s) { log("FAIL " + s); document.title = "SMOKE FAIL"; }
     const total = await MCView.show("v1", {
       size: parsed.size, blocks: parsed.blocks, colors: viewColors,
       airSet: new Set([parsed.airIndex]),
+      crop: { x: 0, y: 0, z: 0, sx: parsed.size[0], sy: parsed.size[1], sz: parsed.size[2] }
+    });
+    log("view: " + total + " cells drawn (whole build, no dim)");
+    await new Promise(r => setTimeout(r, 1200));
+    // second canvas: the crop-dim path
+    await MCView.show("v2", {
+      size: parsed.size, blocks: parsed.blocks, colors: viewColors,
+      airSet: new Set([parsed.airIndex]),
       crop: { x: 4, y: 10, z: 5, sx: 16, sy: 24, sz: 12 }
     });
-    log("view: " + total + " cells drawn (crop dim visible)");
-    await new Promise(r => setTimeout(r, 1500));
+    log("crop-dim view drawn");
+    const rc = document.getElementById("v1").getBoundingClientRect();
+    log("canvas rect: " + Math.round(rc.left) + "," + Math.round(rc.top) + " " + Math.round(rc.width) + "x" + Math.round(rc.height) + " dpr " + (window.devicePixelRatio || 1));
+    await new Promise(r => setTimeout(r, 800));
 
     const ex = MCExport.toVSSchematic(parsed, mapping, { allowUnmapped: true });
     log("export: " + ex.stats.blocks + " blocks, " + ex.stats.materials + " materials, " +

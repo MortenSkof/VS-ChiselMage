@@ -29,8 +29,10 @@
         controls.enableDamping = true;
         controls.dampingFactor = 0.12;
 
-        scene.add(new THREE.HemisphereLight(0xdfe6f0, 0x2a2630, 1.05));
-        var sun = new THREE.DirectionalLight(0xffffff, 1.25);
+        // three r155+ physical light units: legacy-intensity values read ~pi
+        // times too dark — the first render came out as a near-black silhouette
+        scene.add(new THREE.HemisphereLight(0xdfe6f0, 0x2a2630, 3.3));
+        var sun = new THREE.DirectionalLight(0xffffff, 3.9);
         sun.position.set(1.4, 2.0, 0.9);
         scene.add(sun);
         var grid = new THREE.GridHelper(1, 1, 0x4a4458, 0x302b3d);
