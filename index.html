@@ -10,8 +10,8 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.10.0</span></h1>
-  <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · local processing · 1 block = <b>16×16 voxels</b></div>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.13.0</span></h1>
+  <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks · local processing</div>
 </header>
 
 <nav class="wiz-rail" id="wizRail" aria-label="Wizard steps"></nav>
@@ -37,6 +37,11 @@
         <span class="icon">🎲</span>
         <span class="ttl">Eye sore</span>
         <span class="dsc">Random repeating pattern — tune how ugly, reroll until it hurts</span>
+      </div>
+      <div class="choice" id="choiceMinecraft">
+        <span class="icon">🧱</span>
+        <span class="ttl">Minecraft build</span>
+        <span class="dsc">Import a .litematic or .schem build — view in 3D, crop, remap materials, place it in VS</span>
       </div>
     </div>
 
@@ -154,9 +159,17 @@
       </div>
     </div>
 
+    <div id="mcControls" style="display:none">
+      <label class="fl">Minecraft schematic file</label>
+      <input type="file" id="mcFileInput" accept=".litematic,.schem,.schematic,application/gzip,application/x-gzip">
+      <div class="hint">Litematica <code>.litematic</code>, Sponge/WorldEdit <code>.schem</code> and legacy MCEdit <code>.schematic</code>. Everything is parsed locally in your browser — nothing is uploaded.</div>
+      <div class="hint" id="mcFileInfo" style="display:none"></div>
+      <div class="hint warn" id="mcParseError" style="display:none"></div>
+    </div>
+
     <div class="wiz-nav">
       <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Grid →</button>
+      <button type="button" data-nav="next" id="srcNextBtn">Next: Grid →</button>
     </div>
   </section>
 
@@ -468,6 +481,121 @@
     </div>
   </section>
 
+  <!-- ============ MC STEP 2 · 3D VIEW & CROP ============ -->
+  <section class="card wiz-step" data-step="6">
+    <h2><span class="num">2</span> View &amp; crop <span class="tag" id="mcViewTag">drag to orbit · wheel to zoom</span></h2>
+
+    <div class="editor-shell mc3d-shell" id="mc3dShell" tabindex="0" aria-label="3D build viewer — drag to orbit, wheel to zoom">
+      <div class="editor-empty" id="mc3dEmpty">
+        <div class="big">🧱</div>
+        Choose a .litematic or .schem file in step 1<br>
+        <span style="font-size:.75rem">The build renders here in 3D with its Minecraft materials.</span>
+      </div>
+      <div id="mc3dHost" style="display:none; position:relative; width:100%">
+        <canvas id="mc3d" style="display:block; width:100%; height:420px"></canvas>
+        <div class="mc3d-hud" id="mc3dHud"></div>
+      </div>
+    </div>
+
+    <div class="crop-toolbar" id="mcCropToolbar" style="display:none">
+      <div class="fld"><label>X</label><input type="number" id="mcCropX" min="0" step="1"></div>
+      <div class="fld"><label>Y</label><input type="number" id="mcCropY" min="0" step="1"></div>
+      <div class="fld"><label>Z</label><input type="number" id="mcCropZ" min="0" step="1"></div>
+      <div class="fld"><label>W (X)</label><input type="number" id="mcCropW" min="1" step="1"></div>
+      <div class="fld"><label>H (Y)</label><input type="number" id="mcCropH" min="1" step="1"></div>
+      <div class="fld"><label>D (Z)</label><input type="number" id="mcCropD" min="1" step="1"></div>
+      <button type="button" class="ghost small" id="mcFullCrop" title="Reset crop to the whole build">⛶ Whole build</button>
+      <button type="button" class="secondary small" id="mcFitView" title="Frame the crop box in the view">⟲ Fit</button>
+    </div>
+    <div class="hint" id="mcCropInfo" style="display:none"></div>
+
+    <div class="row" style="margin-top:10px">
+      <div class="grow"><label class="fl">Size adjustment <span style="color:var(--dim)">(optional, lossy)</span></label>
+        <select id="mcScale">
+          <option value="1" selected>Keep original size</option>
+          <option value="0.5">Halve — nearest, majority of each 2×2×2 (lossy)</option>
+          <option value="0.25">Quarter — nearest, majority of each 4×4×4 (lossy)</option>
+          <option value="2">Double — 2× nearest replicate (lossy)</option>
+        </select>
+      </div>
+      <div class="grow"><label class="fl">Crop volume</label>
+        <div class="hint" id="mcCropVol" style="margin-top:10px">—</div>
+      </div>
+    </div>
+    <div class="hint">The dimmed grey area is <b>outside</b> the crop — it will be cut from the export. Adjust with the number fields; the view follows live.</div>
+
+    <div class="wiz-nav">
+      <button type="button" class="secondary" data-nav="back">← Back</button>
+      <span class="spacer"></span>
+      <button type="button" data-nav="next">Next: Materials →</button>
+    </div>
+  </section>
+
+  <!-- ============ MC STEP 3 · MATERIALS ============ -->
+  <section class="card wiz-step" data-step="7">
+    <h2><span class="num">3</span> Materials <span class="tag">Minecraft → Vintage Story mapping</span></h2>
+
+    <div class="row">
+      <div class="grow"><label class="fl">Target palette (fallback universe)</label>
+        <select id="mcUniverse">
+          <option value="survival" selected>Survival — vanilla obtainable blocks</option>
+          <option value="creative">Creative — all vanilla blocks</option>
+          <option value="creative-mcbc">Creative + MCBC — everything, incl. mod colors</option>
+        </select>
+      </div>
+      <div class="grow"><label class="fl">Summary</label>
+        <div class="hint" id="mcMapSummary" style="margin-top:10px">—</div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:6px">Blocks map by a curated table first, then to the nearest palette colour (Oklab) when nothing similar exists. Change any mapping below — your pick wins.</div>
+
+    <div id="mcMapTable" class="mc-map-table"></div>
+    <div class="hint warn" id="mcUnmappedWarn" style="display:none"></div>
+
+    <div class="wiz-nav">
+      <button type="button" class="secondary" data-nav="back">← Back</button>
+      <span class="spacer"></span>
+      <button type="button" data-nav="next">Next: Preview &amp; Export →</button>
+    </div>
+  </section>
+
+  <!-- ============ MC STEP 4 · PREVIEW & EXPORT ============ -->
+  <section class="card wiz-step" data-step="8">
+    <h2><span class="num">4</span> Preview &amp; export <span class="tag" id="mcExportTag">plain VS blocks — /we import</span></h2>
+
+    <div class="editor-shell mc3d-shell" id="mc3dShell2">
+      <div id="mc3dHost2" style="position:relative; width:100%">
+        <canvas id="mc3dFinal" style="display:block; width:100%; height:420px"></canvas>
+        <div class="mc3d-hud" id="mc3dHud2"></div>
+      </div>
+    </div>
+
+    <div class="stats-cards-wrap">
+      <details id="mcStatsDetails" style="margin-top:12px">
+        <summary id="mcStatsSummary">Build stats</summary>
+        <div class="stats-cards" id="mcStatsCards"></div>
+        <details>
+          <summary>Raw stats (copyable)</summary>
+          <pre id="mcStatsRaw"></pre>
+        </details>
+      </details>
+    </div>
+    <div class="export-row">
+      <button type="button" id="mcExportSchem">⬇ Download VS schematic (.json)</button>
+      <button type="button" class="ghost" id="mcRestart" >↺ Start over</button>
+    </div>
+    <div class="export-opts">
+      <span id="mcExportSize" class="hint" style="margin:0"></span>
+    </div>
+    <div class="hint">The export is a <b>plain-block</b> Vintage Story WorldEdit schematic: real VS blocks at 1:1, nothing chiselled. Import it in-game with <code>/we import &lt;filename&gt;</code> (file goes into <code>WorldEdit/Schematics</code>, or via the client dialog if it is small). Large builds import server-side without a size cap.</div>
+
+    <div class="wiz-nav">
+      <button type="button" class="secondary" data-nav="back">← Back</button>
+      <span class="spacer"></span>
+      <button type="button" id="mcBackToStart" class="ghost">↺ Start over</button>
+    </div>
+  </section>
+
 </main>
 
 <div class="footer-note">
@@ -479,6 +607,12 @@
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
 <script src="js/eyesore.js"></script>
+<script src="js/mcnbt.js"></script>
+<script src="js/mcformats.js"></script>
+<script src="js/mcmap.js"></script>
+<script src="js/mcexport.js"></script>
 <script src="js/app.js"></script>
+<script src="js/mcview.js"></script>
+<script src="js/mcimport.js"></script>
 </body>
 </html>

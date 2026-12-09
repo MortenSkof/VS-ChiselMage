@@ -33,31 +33,52 @@ let paletteReady = null;
 
 /* =========================================================
    WIZARD NAVIGATION
+   Two wizard modes share the page: the standard image/text/eyesore
+   flow (sections 1-5) and the Minecraft import flow (sections
+   1, 6, 7, 8 — js/mcimport.js). currentStep is a POSITION in the
+   active step set; data-step attributes are section ids.
    ========================================================= */
-const STEP_NAMES = ["Source", "Grid", "Crop", "Palette", "Export"];
+const WIZARD_STEPS = {
+  standard: { names: ["Source", "Grid", "Crop", "Palette", "Export"], sections: [1, 2, 3, 4, 5] },
+  mc:       { names: ["Source", "View & crop", "Materials", "Export"], sections: [1, 6, 7, 8] }
+};
+let wizMode = "standard";
 let currentStep = 1;
 
+function stepSet() { return WIZARD_STEPS[wizMode] || WIZARD_STEPS.standard; }
+function sectionForPos(pos) { return stepSet().sections[pos - 1]; }
+
 function renderRail() {
-  $("wizRail").innerHTML = STEP_NAMES.map((name, i) => {
+  const set = stepSet();
+  $("wizRail").innerHTML = set.names.map((name, i) => {
     const n = i + 1;
     const state = n === currentStep ? "current" : (n < currentStep ? "done" : "");
-    return `<button class="rail-step ${state}" data-step="${n}" title="Go to step ${n}: ${name}">
+    return `<button class="rail-step ${state}" data-step="${set.sections[i]}" title="Go to step ${n}: ${name}">
       <span class="dot">${n < currentStep ? "✓" : n}</span><span class="lbl">${name}</span>
-    </button>${n < STEP_NAMES.length ? '<span class="rail-sep">›</span>' : ""}`;
+    </button>${n < set.names.length ? '<span class="rail-sep">›</span>' : ""}`;
   }).join("");
   $("wizRail").querySelectorAll(".rail-step").forEach(btn => {
-    btn.onclick = () => goStep(+btn.dataset.step);
+    btn.onclick = () => goStep(set.sections.indexOf(+btn.dataset.step) + 1);
   });
 }
 
 function goStep(n) {
-  currentStep = Math.max(1, Math.min(STEP_NAMES.length, n));
+  currentStep = Math.max(1, Math.min(stepSet().names.length, n));
+  const sec = sectionForPos(currentStep);
   document.querySelectorAll(".wiz-step").forEach(el =>
-    el.classList.toggle("active", +el.dataset.step === currentStep));
+    el.classList.toggle("active", +el.dataset.step === sec));
   renderRail();
-  if (currentStep === 5) requestAnimationFrame(() => sizePreview());
+  if (wizMode === "standard" && currentStep === 5) requestAnimationFrame(() => sizePreview());
   window.scrollTo({top: 0, behavior: "smooth"});
 }
+
+/* Switch wizard branch; called by the source cards in js/mcimport.js. */
+function setWizardMode(m) {
+  if (!WIZARD_STEPS[m]) return;
+  wizMode = m;
+  goStep(1);
+}
+
 
 document.querySelectorAll("[data-nav]").forEach(btn => {
   btn.onclick = () => goStep(currentStep + (btn.dataset.nav === "next" ? 1 : -1));

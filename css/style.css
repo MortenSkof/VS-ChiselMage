@@ -432,3 +432,36 @@
     box-shadow: 0 2px 10px #000a;
   }
   .preview-clear:hover { background: var(--bad); color: var(--text); }
+
+/* ---------- v2.13 Minecraft import branch ---------- */
+.mc3d-shell { min-height: 420px; }
+.mc3d-shell.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.mc3d-hud {
+  position: absolute; left: 10px; bottom: 8px; z-index: 30;
+  font-size: .74rem; color: var(--muted);
+  background: #0007; padding: 3px 9px; border-radius: 6px;
+  pointer-events: none; font-family: ui-monospace, monospace;
+}
+.mc-map-table { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 420px; overflow-y: auto; }
+.mc-map-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 6px; border-radius: 8px; background: var(--card2);
+}
+.mc-map-row.unmapped { outline: 1px solid #ff00ff66; }
+.mc-sw, .mc-vs-sw {
+  width: 18px; height: 18px; border-radius: 4px; flex: none;
+  border: 1px solid #0006; box-sizing: border-box;
+}
+.mc-name { flex: 1 1 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.mc-name em { color: var(--dim); font-style: normal; font-size: .72rem; margin-left: 4px; }
+.mc-chip {
+  flex: none; font-size: .66rem; padding: 2px 7px; border-radius: 9px;
+  text-transform: uppercase; letter-spacing: .04em;
+  background: var(--card3); color: var(--muted);
+}
+.mc-chip.curated { background: var(--good); color: #10241a; }
+.mc-chip.nearest { background: #3a6ea5; color: #eaf2fb; }
+.mc-chip.unmapped, .mc-chip.override { background: #a53aa5; color: #fbeaff; }
+.mc-chip.override { background: var(--accent); color: #10241a; }
+.mc-vs-pick { flex: 1 1 45%; min-width: 0; font-size: .76rem; }
+

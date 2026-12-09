@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>MC SMOKE</title></head>
+<body>
+<canvas id="v1" width="640" height="480"></canvas>
+<pre id="res">running…</pre>
+<script src="../js/core.js"></script>
+<script src="../js/mcnbt.js"></script>
+<script src="../js/mcformats.js"></script>
+<script src="../js/mcmap.js"></script>
+<script src="../js/mcexport.js"></script>
+<script src="../js/mcview.js"></script>
+<script>
+"use strict";
+const res = [];
+function log(s) { res.push(s); document.getElementById("res").textContent = res.join("\n"); }
+function fail(s) { log("FAIL " + s); document.title = "SMOKE FAIL"; }
+
+(async function () {
+  try {
+    const gl = document.getElementById("v1").getContext("webgl2") || document.getElementById("v1").getContext("webgl");
+    log("webgl: " + (gl ? (gl.getParameter(gl.VERSION) || "yes") : "NO"));
+    // MCView.show grabs the same canvas — release our probe context
+    // (getContext returns the same context object; fine)
+
+    const [buf, colors, curatedMap, palette] = await Promise.all([
+      fetch("../demo/Dwarf.litematic").then(r => r.arrayBuffer()),
+      fetch("../mc-colors.json").then(r => r.json()),
+      fetch("../mc-vs-map.json").then(r => r.json()),
+      fetch("../block-palette.json").then(r => r.json())
+    ]);
+    log("fetched: litematic " + buf.byteLength + "B, colors " + Object.keys(colors).length + ", curated " + Object.keys(curatedMap.map).length + ", palette " + palette.blocks.length);
+
+    const nbt = await MCNBT.loadAsync(new Uint8Array(buf));
+    const parsed = MCFormats.parseLitematic(nbt);
+    const vol = parsed.counts.reduce((a, b) => a + Number(b), 0);
+    const air = Number(parsed.counts[parsed.airIndex]);
+    log("parse: " + parsed.size.join("x") + " vol " + vol + " nonair " + (vol - air) + " palette " + parsed.palette.length);
+    if (vol !== 62930 || (vol - air) !== 8029) { fail("volume mismatch"); return; }
+
+    const mapping = MCMap.buildMapping(parsed, colors, curatedMap.map, palette.blocks);
+    const byMethod = {};
+    mapping.forEach(e => { byMethod[e.method] = (byMethod[e.method] || 0) + 1; });
+    log("mapping: " + JSON.stringify(byMethod));
+
+    const viewColors = {};
+    parsed.palette.forEach((p, i) => {
+      if (i === parsed.airIndex) return;
+      let rgb = colors[p.name];
+      if (!rgb) {
+        const b = MCMap.baseName(p.name);
+        for (const ex of b.expansions) { rgb = colors["minecraft:" + ex]; if (rgb) break; }
+      }
+      viewColors[i] = rgb ? "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join("") : "#ff00ff";
+    });
+    const total = await MCView.show("v1", {
+      size: parsed.size, blocks: parsed.blocks, colors: viewColors,
+      airSet: new Set([parsed.airIndex]),
+      crop: { x: 4, y: 10, z: 5, sx: 16, sy: 24, sz: 12 }
+    });
+    log("view: " + total + " cells drawn (crop dim visible)");
+    await new Promise(r => setTimeout(r, 1500));
+
+    const ex = MCExport.toVSSchematic(parsed, mapping, { allowUnmapped: true });
+    log("export: " + ex.stats.blocks + " blocks, " + ex.stats.materials + " materials, " +
+        (ex.stats.jsonBytes / 1024).toFixed(0) + " KiB, unmapped " + ex.stats.unmappedCells);
+    const codes = Object.keys(ex.schematic.BlockCodes).length;
+    log("BlockCodes entries: " + codes);
+
+    // JP house end-to-end
+    const buf2 = await fetch("../demo/JP-House1-from-abfielder.litematic").then(r => r.arrayBuffer());
+    const p2 = MCFormats.parseLitematic(await MCNBT.loadAsync(new Uint8Array(buf2)));
+    const m2 = MCMap.buildMapping(p2, colors, curatedMap.map, palette.blocks);
+    const ex2 = MCExport.toVSSchematic(p2, m2, { allowUnmapped: true });
+    log("JP house: " + ex2.stats.blocks + " blocks, " + (ex2.stats.jsonBytes / 1024).toFixed(0) + " KiB");
+
+    if (gl && total > 0 && codes > 3) { log("ALL GOOD"); document.title = "SMOKE PASS"; }
+    else fail("see lines");
+  } catch (e) {
+    fail(String(e && e.stack || e));
+  }
+})();
+</script>
+</body>
+</html>
