@@ -18,7 +18,6 @@ function maxMaterials() {
 let img = null;                 // Image when image-mode
 let usingText = false;          // text mode?
 let usingEyesore = false;       // eyesore pattern mode (v2.7)
-let usingKnot = false;          // knotwork generator mode (v2.14)
 let result = null;
 let gamePalette = [];
 let mcbcPalette = [];           // optional More Creative Block Colors mod blocks
@@ -469,7 +468,6 @@ function hasSource() { return srcCanvas.width > 0; }
 function showTab(which) {
   usingText = which === "text";
   usingEyesore = which === "eyesore";
-  usingKnot = which === "knot";
   if (which !== "image" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
   if (which === "image" && lastSourceMode !== "image" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
     activePalette = imagePaletteSnapshot.slice();
@@ -477,29 +475,23 @@ function showTab(which) {
   }
   lastSourceMode = which;
   if (usingEyesore && !$("eyesoreSeed").value) $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
-  if (usingKnot && !$("knotSeed").value) $("knotSeed").value = Math.floor(Math.random() * 4294967296);
   $("choiceImage").classList.toggle("active", which === "image");
   $("choiceText").classList.toggle("active", usingText);
   $("choiceEyesore").classList.toggle("active", usingEyesore);
-  $("choiceKnot").classList.toggle("active", usingKnot);
   $("imageControls").style.display = which === "image" ? "block" : "none";
   $("textControls").style.display = usingText ? "block" : "none";
   $("eyesoreControls").style.display = usingEyesore ? "block" : "none";
-  $("knotControls").style.display = usingKnot ? "block" : "none";
-  $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview"
-    : usingKnot ? "Knotwork preview" : "Crop your image";
+  $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : "Crop your image";
   updatePresetRecommendation();
   renderSource();
   refreshSuggestions();
   ensureTextMaterials();
   ensureEyesoreMaterials();
-  ensureKnotMaterials();
   process();
 }
 $("choiceImage").onclick = () => showTab("image");
 $("choiceText").onclick = () => showTab("text");
 $("choiceEyesore").onclick = () => showTab("eyesore");
-$("choiceKnot").onclick = () => showTab("knot");
 
 function activeFontFamily() {
   const v = $("fontSelect").value;
@@ -586,11 +578,6 @@ function applyPreset(name, {force = false} = {}) {
     ensureEyesoreMaterials();
     renderSource();
     process();
-  } else if (usingKnot) {
-    paletteAuto = true;
-    ensureKnotMaterials();
-    renderSource();
-    process();
   } else if (paletteAuto || !activePalette.length) {
     reapplyAutoSuggestions();
   } else {
@@ -639,7 +626,7 @@ function updatePresetRecommendation() {
   const badge = $("presetRecommend");
   // img, not srcCanvas: this runs from showTab while the source canvas is
   // not filled yet. Crop coords are the image's natural pixel space.
-  if (!img || !img.naturalWidth || usingText || usingEyesore || usingKnot || !gamePalette.length) { badge.style.display = "none"; return; }
+  if (!img || !img.naturalWidth || usingText || usingEyesore || !gamePalette.length) { badge.style.display = "none"; return; }
   // Dominant colours of what the pipeline actually sees: the crop, fitted,
   // sampled down to 48×48; backdrop pixels skipped via alpha.
   const c = document.createElement("canvas");
@@ -851,142 +838,6 @@ $("eyesoreReroll").onclick = () => {
   onEyesoreParamChange();
 };
 
-/* ---------------------------------------------------------
-   KNOTWORK MODE (v2.14)
-   A dwarven knotwork pattern generated straight at the grid's
-   own resolution by the pure KNOT module (js/knotwork.js).
-   Two materials: activePalette[0] = background block,
-   activePalette[1] = strand block. Same seed + params always
-   regenerate the identical pattern; the dice rerolls the seed.
-   --------------------------------------------------------- */
-function readKnotSpec() {
-  return {
-    seed: (+$("knotSeed").value || 1) >>> 0,
-    density: +$("knotDensity").value || 0,
-    detail: $("knotDetail").value || "medium",
-    bandWidth: +$("knotBand").value || 3,
-    template: $("knotTemplate").value || "band",
-    junctions: (window.knotJunctions || []).slice(),
-    junctionNode: $("knotNode").value || "medallion",
-    weave: $("knotWeave").value || "alternate",
-    border: $("knotBorder").value || "cord",
-    symmetry: $("knotSymmetry").value || "none",
-  };
-}
-
-function knotWord(v) {
-  return v <= 20 ? "plait" : v <= 45 ? "balanced" : v <= 70 ? "knotty" : "baroque";
-}
-
-/* Fill the active palette with the two knotwork materials: a light
-   background block and a dark strand block (highest-contrast pair,
-   seeded so rerolling varies the choice). Only while machine-owned. */
-function ensureKnotMaterials() {
-  if (!usingKnot || !gamePalette.length) return;
-  if (!paletteAuto && activePalette.length >= 2) return;
-  const pool = usablePalette();
-  if (pool.length < 2) return;
-  const items = pool.map(b => {
-    const rgb = CM.hexToRgb(b.color);
-    return { block: b, L: CM.rgbToOklab(rgb[0], rgb[1], rgb[2])[0] };
-  }).sort((a, b) => a.L - b.L);
-  const rng = KNOT.canonical(readKnotSpec()) && EYESORE.mulberry32(((+$("knotSeed").value || 1) ^ 0x6a09e667) >>> 0);
-  const darkPool = items.slice(0, Math.max(1, Math.floor(items.length * 0.3)));
-  const lightPool = items.slice(Math.max(darkPool.length, items.length - Math.max(1, Math.floor(items.length * 0.3))));
-  const strand = darkPool[Math.floor(rng() * darkPool.length)].block;
-  let bg = lightPool[Math.floor(rng() * lightPool.length)].block;
-  if (bg.code === strand.code) bg = items[items.length - 1].block;
-  activePalette = [
-    { ...bg, custom: false, matchScore: undefined },
-    { ...strand, custom: false, matchScore: undefined },
-  ];
-  paletteAuto = true;
-  renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
-}
-
-function onKnotParamChange() {
-  const v = +$("knotDensity").value || 0;
-  $("knotDensityVal").textContent = String(v);
-  $("knotDensityWord").textContent = knotWord(v);
-  if (!usingKnot) return;
-  ensureKnotMaterials();
-  renderSource();
-  process();
-}
-$("knotDensity").addEventListener("input", onKnotParamChange);
-["knotTemplate", "knotBand", "knotDetail", "knotWeave", "knotBorder", "knotNode", "knotSymmetry"]
-  .forEach(id => $(id).addEventListener("change", onKnotParamChange));
-$("knotSeed").addEventListener("change", onKnotParamChange);
-$("knotReroll").onclick = () => {
-  $("knotSeed").value = Math.floor(Math.random() * 4294967296);
-  onKnotParamChange();
-};
-$("knotClearJ").onclick = () => {
-  window.knotJunctions = [];
-  onKnotParamChange();
-};
-
-/* Step-1 live preview + junction click editing.
-   Maps a click to unit coordinates with the same layout maths as the
-   core (vertical band: u along the band axis = rows, dir = side). */
-function drawKnotPreview() {
-  const c = $("knotPreview");
-  const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
-  const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
-  const tw = bx * VOX, th = by * VOX;
-  c.width = tw; c.height = th;
-  const colors = activePalette.map(p => hexToRgb(p.color));
-  if (!colors.length) return;
-  const idx = KNOT.render(readKnotSpec(), tw, th);
-  const im = c.getContext("2d").createImageData(tw, th);
-  for (let i = 0; i < tw * th; i++) {
-    const col = colors[idx[i]] || colors[0];
-    im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255;
-  }
-  c.getContext("2d").putImageData(im, 0, 0);
-}
-
-$("knotPreview").addEventListener("click", e => {
-  if (!usingKnot || !["band", "tsection"].includes($("knotTemplate").value)) return;
-  const c = $("knotPreview");
-  const rect = c.getBoundingClientRect();
-  const vx = (e.clientX - rect.left) * (c.width / rect.width);
-  const vy = (e.clientY - rect.top) * (c.height / rect.height);
-  const spec = readKnotSpec();
-  const u = { coarse: 32, medium: 24, fine: 16 }[spec.detail] || 24;
-  const tw = c.width, th = c.height;
-  const nu = Math.max(2, Math.round(tw / u)), nv = Math.max(2, Math.round(th / u));
-  const bw = spec.bandWidth;
-  const vertical = th >= tw;
-  const c0 = Math.max(0, Math.floor((nu - bw) / 2));
-  const r0 = Math.max(0, Math.floor((nv - bw) / 2));
-  const xu = vx / (tw / nu), yu = vy / (th / nv);
-  const L = vertical ? nv : nu;
-  const alongHalf = bw / 2 - (bw >> 1);
-  let dir, anchor;
-  if (vertical) {
-    if (xu < c0) dir = "n"; else if (xu >= c0 + bw) dir = "p"; else dir = null;
-    anchor = Math.max(0, Math.min(L - 1, Math.round(yu - alongHalf)));
-  } else {
-    if (yu < r0) dir = "n"; else if (yu >= r0 + bw) dir = "p"; else dir = null;
-    anchor = Math.max(0, Math.min(L - 1, Math.round(xu - alongHalf)));
-  }
-  if (!dir) {                       // inside the band: drop the nearest junction
-    const juncs = window.knotJunctions || [];
-    let best = -1, bestD = 1.6;
-    juncs.forEach((j, i) => { const d = Math.abs(j.u - anchor); if (d < bestD) { bestD = d; best = i; } });
-    if (best >= 0) juncs.splice(best, 1);
-    window.knotJunctions = juncs;
-  } else {
-    const juncs = window.knotJunctions || [];
-    const hit = juncs.findIndex(j => j.dir === dir && Math.abs(j.u - anchor) <= 1);
-    if (hit >= 0) juncs.splice(hit, 1); else juncs.push({ u: anchor, dir });
-    window.knotJunctions = juncs;
-  }
-  onKnotParamChange();
-});
-
-
 /* Step-1 live preview: the tile drawn 2×2 so the seam is visible while the
    slider is still being dragged. */
 function drawEyesoreStepPreview(idx, tw, th, colors) {
@@ -1035,24 +886,6 @@ function renderSource() {
       }
       srcCtx.putImageData(im, 0, 0);
     }
-  } else if (usingKnot) {
-    // Knotwork is generated straight at the block grid, 1 px = 1 voxel.
-    // activePalette[0] is the background block, [1] the strand block.
-    const bx = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksX").value || 1));
-    const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
-    const tw = bx * VOX, th = by * VOX;
-    srcCanvas.width = tw; srcCanvas.height = th;
-    const colors = activePalette.map(p => hexToRgb(p.color));
-    if (colors.length) {
-      const idx = KNOT.render(readKnotSpec(), tw, th);
-      const im = srcCtx.createImageData(tw, th);
-      for (let i = 0; i < tw * th; i++) {
-        const c = colors[idx[i]] || colors[0];
-        im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255;
-      }
-      srcCtx.putImageData(im, 0, 0);
-    }
-    drawKnotPreview();
   } else {
     srcCanvas.width = 0; srcCanvas.height = 0;
   }
@@ -1066,11 +899,11 @@ function renderSource() {
   const has = hasSource();
   $("stage").style.display = has ? "inline-block" : "none";
   $("editorEmpty").style.display = has ? "none" : "flex";
-  const cropUi = has && !usingText && !usingEyesore && !usingKnot;
+  const cropUi = has && !usingText && !usingEyesore;
   $("cropToolbar").style.display = cropUi ? "grid" : "none";
   $("cropActions").style.display = cropUi ? "flex" : "none";
   $("editorKeys").style.display = cropUi ? "block" : "none";
-  $("textCropNote").style.display = (has && (usingText || usingEyesore || usingKnot)) ? "block" : "none";
+  $("textCropNote").style.display = (has && (usingText || usingEyesore)) ? "block" : "none";
 
   if (has) {
     const ec = $("editCanvas");
@@ -1747,20 +1580,6 @@ function process() {
     $("bgTolVal").textContent = "pattern";
     $("detectedScale").textContent = "generated 1:1";
     drawEyesoreStepPreview(ei, tw, th, colors);
-  } else if (usingKnot) {
-    // Same contract as eyesore: generated at grid resolution, quantised back
-    // to the exact two blocks it was drawn from.
-    const colors = activePalette.map(p => hexToRgb(p.color));
-    const ki = KNOT.render(readKnotSpec(), tw, th);
-    rgb = new Float32Array(tw * th * 3);
-    cov = new Float32Array(tw * th).fill(1);
-    for (let i = 0; i < tw * th; i++) {
-      const c = colors[ki[i]] || colors[0];
-      rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2];
-    }
-    $("bgTolVal").textContent = "pattern";
-    $("detectedScale").textContent = "generated 1:1";
-    drawKnotPreview();
   } else if (!usingText) {
   // ---- 1. source rect (crop, then fit)
   let base = { x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h) };
@@ -1968,7 +1787,7 @@ function drawVoxelGrid(tw, th, bx, by) {
 }
 
 function drawOriginalOverlay() {
-  if (usingText || usingEyesore || usingKnot) return;   // the generated source is already the output
+  if (usingText || usingEyesore) return;   // the generated source is already the output
   const ov = $("originalOverlay");
   const tw = ov.width, th = ov.height;
   const octx = ov.getContext("2d");
@@ -2425,7 +2244,7 @@ $("exportJson").onclick = () => {
     edgeCutoffPct: +$("alphaThresh").value,
     backdrop: $("bgMode").value,
     autoTrim: $("autoTrim").checked,
-    source: usingText ? "text" : usingEyesore ? "eyesore" : usingKnot ? "knot" : "image",
+    source: usingText ? "text" : usingEyesore ? "eyesore" : "image",
     text: usingText ? {
       value: $("textInput").value, font: activeFontFamily(), weight: $("textWeight").value,
       align: $("textAlign").value, color: $("textColor").value,
@@ -2434,8 +2253,6 @@ $("exportJson").onclick = () => {
     // The full generator spec: any exported eye sore tile can be regenerated
     // exactly by re-entering seed + level + style + symmetry.
     eyesore: usingEyesore ? { ...readEyesoreSpec() } : null,
-    // Same for knotwork: seed + every parameter, including placed junctions.
-    knot: usingKnot ? { ...readKnotSpec(), junctions: (window.knotJunctions || []).map(j => ({ ...j })) } : null,
     survivalOnly: currentPreset === "survival",
     palette: activePalette.map(p => ({name: p.name, color: p.color, code: p.code, category: p.category})),
     blockMaterials,
@@ -2593,12 +2410,6 @@ function reapplyAutoSuggestions() {
   // itself (harmony-ranked), not by the image-suggestion pipeline.
   if (usingEyesore && paletteAuto) {
     ensureEyesoreMaterials();
-    renderSource();
-    process();
-    return;
-  }
-  if (usingKnot && paletteAuto) {
-    ensureKnotMaterials();
     renderSource();
     process();
     return;
