@@ -34,12 +34,12 @@ let paletteReady = null;
 /* =========================================================
    WIZARD NAVIGATION
    Two wizard modes share the page: the standard image/text/eyesore
-   flow (sections 1-5) and the Minecraft import flow (sections
-   1, 6, 7, 8 — js/mcimport.js). currentStep is a POSITION in the
-   active step set; data-step attributes are section ids.
+   flow (source step 1 + workspace section 7) and the Minecraft
+   import flow (sections 1, 6 — js/mcimport.js). currentStep is a
+   POSITION in the active step set; data-step attributes are section ids.
    ========================================================= */
 const WIZARD_STEPS = {
-  standard: { names: ["Source", "Grid", "Crop", "Palette", "Export"], sections: [1, 2, 3, 4, 5] },
+  standard: { names: ["Source", "Workspace"], sections: [1, 7] },
   mc:       { names: ["Source", "Workspace"], sections: [1, 6] }
 };
 let wizMode = "standard";
@@ -68,7 +68,11 @@ function goStep(n) {
   document.querySelectorAll(".wiz-step").forEach(el =>
     el.classList.toggle("active", +el.dataset.step === sec));
   renderRail();
-  if (wizMode === "standard" && currentStep === 5) requestAnimationFrame(() => sizePreview());
+  // Full-width breakout for any workspace step (MC = 6, standard = 7) —
+  // class fallback alongside the :has() CSS rules.
+  const main = document.querySelector(".wiz-main");
+  if (main) main.classList.toggle("mcwide", sec === 6 || sec === 7);
+  if (sec === 6 || sec === 7) requestAnimationFrame(() => sizePreview());
   window.scrollTo({top: 0, behavior: "smooth"});
 }
 
@@ -84,6 +88,49 @@ document.querySelectorAll("[data-nav]").forEach(btn => {
   btn.onclick = () => goStep(currentStep + (btn.dataset.nav === "next" ? 1 : -1));
 });
 $("restartWizard").onclick = () => { resetAllState(); goStep(1); };
+
+/* =========================================================
+   WORKSPACE VIEW TOGGLE (standard branch, v2.16)
+   One preview area, two views: Crop (drag the source) and
+   Result (the voxelised export). Tuning any sidebar knob in
+   Grid & fit / Color & dithering / Palette / Export flips to
+   the Result view automatically, so a knob is never turned
+   against a view that does not show its effect.
+   ========================================================= */
+let wsView = "crop";
+function showWsView(v) {
+  wsView = v;
+  $("wsViewCrop").classList.toggle("active", v === "crop");
+  $("wsViewResult").classList.toggle("active", v === "result");
+  $("wsCropView").style.display = v === "crop" ? "block" : "none";
+  $("wsResultView").style.display = v === "result" ? "block" : "none";
+  if (v === "result") requestAnimationFrame(() => sizePreview());
+}
+$("wsViewCrop").onclick = () => showWsView("crop");
+$("wsViewResult").onclick = () => showWsView("result");
+
+/* Sidebar-knob interactions jump to the Result view. The Source accordion is
+   exempt: typing text or changing a pattern should keep the crop/source view
+   visible, which is exactly what it previews. */
+(function wsAutoResult() {
+  const side = $("wsSide");
+  if (!side) return;
+  const isSource = t => t.closest && t.closest("#srcSec");
+  const toResult = e => {
+    const t = e.target;
+    if (!t || isSource(t)) return;
+    if (t.id === "exportPng" || t.id === "exportJson" || t.id === "exportSchem" ||
+        t.id === "copyStats" || t.id === "resetAll" || t.id === "schemDepth") return;
+    showWsView("result");
+  };
+  side.addEventListener("input", toResult);
+  side.addEventListener("change", toResult);
+  side.addEventListener("click", e => {
+    const t = e.target;
+    if (!t || isSource(t)) return;
+    if (t.closest && t.closest(".palette-item, .palette-chip, .preset-btn, #applySuggested, #clearPalette, #presetRecommend, .stat-card-material")) showWsView("result");
+  });
+})();
 
 /* =========================================================
    CROP STATE — integer source-pixel rect {x,y,w,h}
@@ -481,6 +528,10 @@ function showTab(which) {
   $("imageControls").style.display = which === "image" ? "block" : "none";
   $("textControls").style.display = usingText ? "block" : "none";
   $("eyesoreControls").style.display = usingEyesore ? "block" : "none";
+  $("srcHint").textContent = usingText ? "text" : usingEyesore ? "pattern" : "image";
+  // the flip knobs are image-only (Q5): hide them in the text/pattern modes
+  const flipRow = $("flipX").closest && $("flipX").closest(".row");
+  if (flipRow) flipRow.style.display = (usingText || usingEyesore) ? "none" : "flex";
   $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : "Crop your image";
   updatePresetRecommendation();
   renderSource();
@@ -945,7 +996,7 @@ function loadFromImage(im) {
   if (gamePalette.length) applySuggestions();
   else if (paletteReady) paletteReady.then(applySuggestions);
   else applySuggestions();
-  goStep(2); // advance the wizard to the grid step — the grid decides how the crop must be shaped
+  goStep(2); // advance to the workspace — the grid decides how the crop must be shaped
   // With ratio lock on, the rectangle must already match the grid, otherwise
   // "cover" silently re-crops inside the visible selection.
   if (ratioLocked()) cropToRatio(); else updateCropUI();
@@ -1214,6 +1265,8 @@ function renderPaletteBar() {
     : `<span class="palette-bar-label">Active palette — empty</span>`;
   $("paletteBarHint").textContent =
     `${activePalette.length}/${maxMaterials()} materials — 16 per chiseled block`;
+  $("paletteCountHint").textContent =
+    `${activePalette.length}/${maxMaterials()} materials`;
   $("paletteBarHint").style.color =
     activePalette.length > maxMaterials() ? "var(--warn)" : "";
 
@@ -1275,7 +1328,7 @@ function generateSuggestedPalette() {
   const tw = bx * VOX, th = by * VOX;
 
   const fr = fitRect({x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h)}, tw, th, $("fitMode").value);
-  const grab = grabSource(fr.rect);
+  const grab = grabSource(fr.rect, imgFlip());
   let data = grab.data, w = grab.w, h = grab.h;
 
   let alpha = new Float32Array(w * h).fill(1);
@@ -1449,15 +1502,34 @@ const BAYER4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
    ========================================================= */
 /* ============ conversion pipeline ============ */
 
-/* Read an arbitrary source rect out of the loaded image, no smoothing. */
-function grabSource(rect) {
+/* Read an arbitrary source rect out of the loaded image, no smoothing.
+   `flip` mirrors the grabbed region (v2.16): crop → flip → sample, the same
+   locked order as the MC branch. Flipping after the (centered) cover-trim is
+   equivalent to flipping before it, so the flip axis is stable either way. */
+function grabSource(rect, flip) {
   const w = Math.max(1, Math.round(rect.w)), h = Math.max(1, Math.round(rect.h));
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const cx = c.getContext("2d", { willReadFrequently: true });
   cx.imageSmoothingEnabled = false;
+  const doFlip = flip && (flip.x || flip.y);
+  if (doFlip) {
+    cx.save();
+    if (flip.x) { cx.translate(w, 0); cx.scale(-1, 1); }
+    if (flip.y) { cx.translate(0, h); cx.scale(1, -1); }
+  }
   cx.drawImage(srcCanvas, Math.round(rect.x), Math.round(rect.y), w, h, 0, 0, w, h);
+  if (doFlip) cx.restore();
   return { data: cx.getImageData(0, 0, w, h).data, w, h };
+}
+
+/* Mirror knobs apply to the image source only (v2.16): eyesore has its own
+   symmetry selector and text is re-rendered from scratch, so a mirror there
+   would be duplicate semantics. */
+function imgFlip() {
+  return (!usingText && !usingEyesore)
+    ? { x: !!$("flipX").checked, y: !!$("flipY").checked }
+    : { x: false, y: false };
 }
 
 /* Images that already carry transparency (PNG sprites, rendered text) must use
@@ -1557,6 +1629,7 @@ function process() {
   const by = Math.max(1, Math.min(MAX_BLOCKS, +$("blocksY").value || 1));
   const tw = bx * VOX, th = by * VOX;
   $("sizeInfo").textContent = `${tw}×${th}`;
+  $("exportSizeHint").textContent = `${tw}×${th} px`;
   $("previewTag").textContent = `${bx}×${by} blocks = ${tw}×${th} px`;
 
   const fit = $("fitMode").value;
@@ -1584,7 +1657,7 @@ function process() {
   // ---- 1. source rect (crop, then fit)
   let base = { x: crop.x, y: crop.y, w: Math.max(1, crop.w), h: Math.max(1, crop.h) };
   const fr = fitRect(base, tw, th, fit);
-  const grab = grabSource(fr.rect);
+  const grab = grabSource(fr.rect, imgFlip());
   let data = grab.data, w = grab.w, h = grab.h;
 
   // ---- 2. background -> alpha
@@ -1801,6 +1874,13 @@ function drawOriginalOverlay() {
   const fit = $("fitMode").value;
   octx.globalAlpha = opacity;
   octx.imageSmoothingEnabled = false;   // pixel-exact reference of what was sampled
+  // Mirror the overlay exactly like the pipeline (v2.16): the destination
+  // placements are all centre-symmetric, so a canvas-centred flip transform
+  // reproduces crop → flip → fit precisely.
+  const flip = imgFlip();
+  octx.save();
+  if (flip.x) { octx.translate(tw, 0); octx.scale(-1, 1); }
+  if (flip.y) { octx.translate(0, th); octx.scale(1, -1); }
 
   if (fit === "stretch") {
     octx.drawImage(srcCanvas, sxr, syr, sww, shh, 0, 0, tw, th);
@@ -1815,6 +1895,7 @@ function drawOriginalOverlay() {
     else { ch = sww / tAr; csy = syr + (shh - ch) / 2; }
     octx.drawImage(srcCanvas, csx, csy, cw, ch, 0, 0, tw, th);
   }
+  octx.restore();
   octx.globalAlpha = 1;
 }
 
@@ -1864,6 +1945,7 @@ function showStats(w, h, bx, by, data, cappedBlocks) {
   const cards = [];
   const lines = [`Export: ${w}×${h} px = ${bx}×${by} blocks (16×16 voxels each)`,
                  `Crop: x=${crop.x} y=${crop.y} w=${crop.w} h=${crop.h} (source px)`,
+                 `Mirror: ${imgFlip().x ? "X " : ""}${imgFlip().y ? "Y" : ""}${(!imgFlip().x && !imgFlip().y) ? "off" : ""} (baked into the export)`,
                  `Dither: ${$("dither").value} at ${$("ditherStrength").value}%`,
                  `Sampling: ${$("sampleMode").value} · edge cut-off ${$("alphaThresh").value}%`,
                  `Backdrop: ${$("bgMode").value}${$("autoTrim").checked ? " · auto-trim on" : ""}`,
@@ -1906,7 +1988,7 @@ function showStats(w, h, bx, by, data, cappedBlocks) {
     }
   }
   $("stats").textContent = lines.join("\n");
-  if (result) result.stats = lines.slice(4);
+  if (result) result.stats = lines.slice(5);   // skip Export/Crop/Mirror/Dither header lines
 
   // compact, collapsed summary for the stats drawer
   const usedMats = new Set();
@@ -2238,6 +2320,7 @@ $("exportJson").onclick = () => {
     preset: currentPreset,
     grid: {w: result.w, h: result.h, voxel: VOX, blocksX: result.bx, blocksY: result.by},
     crop: {...crop},
+    flip: imgFlip(),
     dither: $("dither").value,
     ditherStrengthPct: +$("ditherStrength").value,
     sampleMode: $("sampleMode").value,
@@ -2343,6 +2426,7 @@ function resetAllState() {
   $("ditherStrength").value = 25; $("ditherStrengthVal").textContent = "25%";
   $("alphaThresh").value = 40; $("alphaThreshVal").textContent = "40%";
   $("bgTol").value = 0; $("sampleMode").value = "median";
+  $("flipX").checked = false; $("flipY").checked = false;
   $("bgMode").value = "remove"; $("autoTrim").checked = true;
   $("nativeScale").value = "auto"; $("detectedScale").textContent = "—";
   $("showGrid").checked = true; $("showVoxelGrid").checked = false;
@@ -2395,6 +2479,7 @@ $("gridPresets").querySelectorAll("button").forEach(btn => {
 
 function onGridChange() {
   $("ratioLabel").textContent = `${+$("blocksX").value || 1}:${+$("blocksY").value || 1}`;
+  $("gridHint").textContent = `${+$("blocksX").value || 1}×${+$("blocksY").value || 1} blocks`;
   if (hasSource() && ratioLocked()) cropToRatio();
   else { updateCropUI(); }
   refreshSuggestions();
@@ -2457,9 +2542,12 @@ function onTextParamChange() {
   scheduleSuggestions();
   process();
 }));
+/* mirror knobs (v2.16): flip is an O(1) remap, so reprocess immediately */
+["flipX", "flipY"].forEach(id => $(id).addEventListener("change", () => { process(); }));
 ["dither", "colorspace"].forEach(id => $(id).addEventListener("change", () => {
   // Strength is meaningless without dithering — keep the row from confusing.
   $("ditherStrengthLine").style.display = $("dither").value === "none" ? "none" : "flex";
+  $("colorHint").textContent = $("dither").value === "none" ? "no dithering" : `${$("dither").value} dither`;
   process();
 }));
 $("ditherStrengthLine").style.display = $("dither").value === "none" ? "none" : "flex";

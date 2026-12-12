@@ -470,6 +470,7 @@
    (class toggled from mcimport's goStep wrapper; :has() is the no-JS fallback) */
 .wiz-main.mcwide { max-width: none; }
 .wiz-main:has(.wiz-step[data-step="6"].active) { max-width: none; }
+.wiz-main:has(.wiz-step[data-step="7"].active) { max-width: none; }
 .mc-work {
   display: grid; grid-template-columns: minmax(300px, 360px) 1fr;
   gap: 16px; align-items: start;
@@ -516,5 +517,8 @@
 .mc-seg button.active { background: var(--accent); color: #10241a; font-weight: 600; }
 .mc-viewbar .hint { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-work .mc3d-shell { min-height: 520px; }
+/* standard workspace (data-step 7) reuses the MC workspace grid */
+.mc-work .editor-shell { min-height: 300px; }
+#wsCropView .crop-toolbar { margin-top: 10px; }
 
 

@@ -123,7 +123,7 @@ function mcShowControls() {
 function mcHideControls() {
   $("mcControls").style.display = "none";
   $("choiceMinecraft").classList.remove("active");
-  $("srcNextBtn").textContent = "Next: Grid →";
+  $("srcNextBtn").textContent = "Next: Workspace →";
   $("srcNextBtn").disabled = false;
 }
 

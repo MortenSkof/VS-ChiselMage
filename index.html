@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.15.0</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.16.0</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks (workspace: scale, flip, chiseled downscale) · local processing</div>
 </header>
 
@@ -45,120 +45,6 @@
       </div>
     </div>
 
-    <div id="imageControls">
-      <label class="fl">Image file</label>
-      <input type="file" id="fileInput" accept="image/*">
-      <div class="hint">You can also drag &amp; drop an image in the crop step, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
-      <label class="fl" style="margin-top:12px">Import a Vintage Story build</label>
-      <input type="file" id="schemInput" accept=".json,application/json">
-      <div class="hint" id="schemImportHint">Open a <code>.json</code> schematic (a WorldEdit export, or a schematic this tool exported) and re-quantise it to a different palette — “redo this build in survival blocks”. The block grid is set to match the import 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel.</div>
-    </div>
-
-    <div id="textControls" style="display:none">
-      <div class="row">
-        <div class="grow"><label class="fl">Text</label><input type="text" id="textInput" value="VS" placeholder="Text to render"></div>
-        <div style="width:130px"><label class="fl">Color</label><input type="color" id="textColor" value="#c5c8c8"></div>
-      </div>
-      <div class="row">
-        <div class="grow"><label class="fl">Font</label>
-          <select id="fontSelect">
-            <option>Arial Black</option>
-            <option>Impact</option>
-            <option>Arial</option>
-            <option>Segoe UI</option>
-            <option>Verdana</option>
-            <option>Tahoma</option>
-            <option>Trebuchet MS</option>
-            <option>Times New Roman</option>
-            <option>Georgia</option>
-            <option>Garamond</option>
-            <option>Palatino Linotype</option>
-            <option>Book Antiqua</option>
-            <option>Rockwell</option>
-            <option>Arial Rounded MT Bold</option>
-            <option>Courier New</option>
-            <option>Lucida Console</option>
-            <option>Consolas</option>
-            <option>Comic Sans MS</option>
-            <option>Brush Script MT</option>
-            <option>sans-serif</option>
-            <option>serif</option>
-            <option>monospace</option>
-            <option>cursive</option>
-            <option>fantasy</option>
-            <option value="__custom">Custom font…</option>
-          </select>
-        </div>
-        <div class="grow" id="customFontWrap" style="display:none">
-          <label class="fl">Font family</label>
-          <input type="text" id="customFont" placeholder="e.g. Bebas Neue, Press Start 2P">
-        </div>
-      </div>
-      <div class="row">
-        <div class="grow"><label class="fl">Weight</label>
-          <select id="textWeight">
-            <option value="bold" selected>Bold</option>
-            <option value="900">Black</option>
-            <option value="600">Semi-bold</option>
-            <option value="normal">Regular</option>
-          </select>
-        </div>
-        <div class="grow"><label class="fl">Align</label>
-          <select id="textAlign">
-            <option value="center" selected>Centre</option>
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="grow"><label class="fl">Outline</label>
-          <select id="textOutline">
-            <option value="none" selected>None</option>
-            <option value="1">1 voxel — best readability</option>
-          </select>
-        </div>
-        <div style="width:130px"><label class="fl">Outline colour</label><input type="color" id="textOutlineColor" value="#110a19"></div>
-      </div>
-      <div class="hint">Text is fitted to the block grid and rasterised straight into voxels, one voxel per pixel — no resampling, so stems stay sharp. A 1-voxel outline in a contrasting material is what makes chiselled lettering readable in game. Use a larger grid (4×2 or more) for long words.</div>
-    </div>
-
-    <div id="eyesoreControls" style="display:none">
-      <div class="sliderline">
-        <span class="lab">Eyesore level</span>
-        <input type="range" id="eyesoreSlider" min="0" max="100" value="40">
-        <span class="val"><span id="eyesoreSliderVal">40</span> · <b id="eyesoreLevelWord">quirky</b></span>
-      </div>
-      <div class="hint" style="margin-top:4px">One knob, three effects: how much the colours clash, how much their brightness fights, and how many materials the pattern uses (2 → 16 — the VS per-block cap).</div>
-      <div class="row" style="margin-top:10px">
-        <div class="grow"><label class="fl">Pattern style</label>
-          <select id="eyesoreStyle">
-            <option value="noise" selected>Noise blobs</option>
-            <option value="checker">Checker</option>
-            <option value="stripes">Stripes</option>
-            <option value="camo">Camo</option>
-          </select>
-        </div>
-        <div class="grow"><label class="fl">Symmetry</label>
-          <select id="eyesoreSymmetry">
-            <option value="none" selected>None — seamless wrap</option>
-            <option value="x">Mirror X</option>
-            <option value="y">Mirror Y</option>
-            <option value="xy">Mirror X + Y</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <div class="grow"><label class="fl">Seed</label><input type="number" id="eyesoreSeed" min="0" max="4294967295"></div>
-        <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="eyesoreReroll">🎲 Reroll</button></div>
-      </div>
-      <div class="hint" style="margin-top:8px">Tile size = the block grid (step 2): the pattern is generated exactly at that grid, whole blocks, so it repeats pixel-perfect in game. Mirror modes are symmetric by construction and still wrap cleanly at the tile edge.</div>
-      <div class="eyesore-preview-wrap">
-        <canvas id="eyesorePreview" width="64" height="32"></canvas>
-        <span class="hint" style="margin:0">live 2×2 tiled repeat — check the seam here</span>
-      </div>
-    </div>
-
     <div id="mcControls" style="display:none">
       <label class="fl">Minecraft schematic file</label>
       <input type="file" id="mcFileInput" accept=".litematic,.schem,.schematic,application/gzip,application/x-gzip">
@@ -169,315 +55,438 @@
 
     <div class="wiz-nav">
       <span class="spacer"></span>
-      <button type="button" data-nav="next" id="srcNextBtn">Next: Grid →</button>
+      <button type="button" data-nav="next" id="srcNextBtn">Next: Workspace →</button>
     </div>
   </section>
 
-  <!-- ============ STEP 2 · GRID & CONVERSION ============ -->
-  <section class="card wiz-step" data-step="2">
-    <h2><span class="num">2</span> Grid &amp; conversion <span class="tag">ChiselGraph: 1 block = 16×16 voxels</span></h2>
+  <!-- ============ STANDARD WORKSPACE (step 2) ============ -->
+  <!-- Same one-page pattern as the MC workspace (data-step 6): every knob in a
+       left sidebar accordion, one live preview area on the right with a
+       Crop | Result toggle. v2.16 -->
+  <section class="card wiz-step" data-step="7">
+    <h2><span class="num">2</span> Workspace <span class="tag">every knob live — tune while you watch</span></h2>
 
-    <div class="row">
-      <div class="grow"><label class="fl">Blocks horizontal (X)</label><input type="number" id="blocksX" min="1" max="16" value="2"></div>
-      <div class="grow"><label class="fl">Blocks vertical (Y)</label><input type="number" id="blocksY" min="1" max="16" value="1"></div>
-      <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="suggestRatio" title="Pick the block grid whose ratio best matches the current crop">📐 Match crop</button></div>
-    </div>
-    <div class="grid-presets" id="gridPresets"></div>
+    <div class="mc-work">
+      <aside class="mc-side" id="wsSide">
 
-    <div class="row" style="margin-top:10px">
-      <div class="grow"><label class="fl">Fit mode <span style="color:var(--dim)">(within crop)</span></label>
-        <select id="fitMode">
-          <option value="cover" selected>Cover (crop, no bars)</option>
-          <option value="contain">Contain (keep ratio, letterbox)</option>
-          <option value="stretch">Stretch (distort, fill exactly)</option>
-        </select>
-      </div>
-      <div class="grow"><label class="fl">Sampling <span style="color:var(--dim)">(how a voxel gets its colour)</span></label>
-        <select id="sampleMode">
-          <option value="median" selected>Median — best for pixel art</option>
-          <option value="dominant">Dominant colour — fewest strays</option>
-          <option value="mean">Mean — photos</option>
-          <option value="nearest">Nearest — point sample</option>
-        </select>
-      </div>
-    </div>
+        <details class="mc-sec" open id="srcSec">
+          <summary>Source <span class="mc-sec-hint" id="srcHint">image</span></summary>
 
-    <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="fl">Backdrop</label>
-        <select id="bgMode">
-          <option value="remove" selected>Remove detected background → empty voxels</option>
-          <option value="keep">Keep it — treat as a normal material</option>
-          <option value="first">Fill with first palette colour</option>
-        </select>
-      </div>
-      <div class="grow"><label class="fl">Background threshold <span id="bgTolVal" style="color:var(--dim)">auto</span></label>
-        <input type="range" id="bgTol" min="0" max="120" value="0">
-      </div>
-    </div>
-    <label class="switch" style="margin-top:8px">
-      <input type="checkbox" id="autoTrim" checked>
-      Auto-trim to content — drop empty margins before scaling (big detail win)
-    </label>
+          <div id="imageControls">
+            <label class="fl">Image file</label>
+            <input type="file" id="fileInput" accept="image/*">
+            <div class="hint">You can also drag &amp; drop an image into the crop view, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
+            <label class="fl" style="margin-top:12px">Import a Vintage Story build</label>
+            <input type="file" id="schemInput" accept=".json,application/json">
+            <div class="hint" id="schemImportHint">Open a <code>.json</code> schematic (a WorldEdit export, or a schematic this tool exported) and re-quantise it to a different palette — “redo this build in survival blocks”. The block grid is set to match the import 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel.</div>
+          </div>
 
-    <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="fl">Source pixel size <span style="color:var(--dim)">(upscaled sprites)</span></label>
-        <select id="nativeScale">
-          <option value="auto" selected>Auto-detect</option>
-          <option value="1">1× — already native</option>
-          <option value="2">2× upscaled</option>
-          <option value="3">3× upscaled</option>
-          <option value="4">4× upscaled</option>
-          <option value="6">6× upscaled</option>
-          <option value="8">8× upscaled</option>
-        </select>
-      </div>
-      <div class="grow"><label class="fl">Resolved</label>
-        <div class="hint" id="detectedScale" style="margin-top:10px">—</div>
-      </div>
-    </div>
-    <div class="hint">Emulator screenshots and 2×/4× ports are integer upscales. Recovering the native grid first keeps every sprite pixel intact instead of resampling it into mush. Leave on auto for scans and photos.</div>
+          <div id="textControls" style="display:none">
+            <div class="row">
+              <div class="grow"><label class="fl">Text</label><input type="text" id="textInput" value="VS" placeholder="Text to render"></div>
+              <div style="width:130px"><label class="fl">Color</label><input type="color" id="textColor" value="#c5c8c8"></div>
+            </div>
+            <div class="row">
+              <div class="grow"><label class="fl">Font</label>
+                <select id="fontSelect">
+                  <option>Arial Black</option>
+                  <option>Impact</option>
+                  <option>Arial</option>
+                  <option>Segoe UI</option>
+                  <option>Verdana</option>
+                  <option>Tahoma</option>
+                  <option>Trebuchet MS</option>
+                  <option>Times New Roman</option>
+                  <option>Georgia</option>
+                  <option>Garamond</option>
+                  <option>Palatino Linotype</option>
+                  <option>Book Antiqua</option>
+                  <option>Rockwell</option>
+                  <option>Arial Rounded MT Bold</option>
+                  <option>Courier New</option>
+                  <option>Lucida Console</option>
+                  <option>Consolas</option>
+                  <option>Comic Sans MS</option>
+                  <option>Brush Script MT</option>
+                  <option>sans-serif</option>
+                  <option>serif</option>
+                  <option>monospace</option>
+                  <option>cursive</option>
+                  <option>fantasy</option>
+                  <option value="__custom">Custom font…</option>
+                </select>
+              </div>
+              <div class="grow" id="customFontWrap" style="display:none">
+                <label class="fl">Font family</label>
+                <input type="text" id="customFont" placeholder="e.g. Bebas Neue, Press Start 2P">
+              </div>
+            </div>
+            <div class="row">
+              <div class="grow"><label class="fl">Weight</label>
+                <select id="textWeight">
+                  <option value="bold" selected>Bold</option>
+                  <option value="900">Black</option>
+                  <option value="600">Semi-bold</option>
+                  <option value="normal">Regular</option>
+                </select>
+              </div>
+              <div class="grow"><label class="fl">Align</label>
+                <select id="textAlign">
+                  <option value="center" selected>Centre</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="grow"><label class="fl">Outline</label>
+                <select id="textOutline">
+                  <option value="none" selected>None</option>
+                  <option value="1">1 voxel — best readability</option>
+                </select>
+              </div>
+              <div style="width:130px"><label class="fl">Outline colour</label><input type="color" id="textOutlineColor" value="#110a19"></div>
+            </div>
+            <div class="hint">Text is fitted to the block grid and rasterised straight into voxels, one voxel per pixel — no resampling, so stems stay sharp. A 1-voxel outline in a contrasting material is what makes chiselled lettering readable in game. Use a larger grid (4×2 or more) for long words.</div>
+          </div>
 
-    <div class="row" style="margin-top:2px">
-      <div class="grow"><label class="fl">Dithering</label>
-        <select id="dither">
-          <option value="none" selected>None — solid areas (sprites)</option>
-          <option value="bayer">Bayer 4×4 — ordered</option>
-          <option value="bayer8">Bayer 8×8 — ordered, smoother</option>
-          <option value="floyd">Floyd–Steinberg — serpentine</option>
-          <option value="atkinson">Atkinson — serpentine, light</option>
-        </select>
-      </div>
-      <div class="grow"><label class="fl">Color distance</label>
-        <select id="colorspace">
-          <option value="lab" selected>Oklab ΔE — perceptual (recommended)</option>
-          <option value="rgb">Weighted RGB (fast)</option>
-        </select>
-      </div>
-    </div>
+          <div id="eyesoreControls" style="display:none">
+            <div class="sliderline">
+              <span class="lab">Eyesore level</span>
+              <input type="range" id="eyesoreSlider" min="0" max="100" value="40">
+              <span class="val"><span id="eyesoreSliderVal">40</span> · <b id="eyesoreLevelWord">quirky</b></span>
+            </div>
+            <div class="hint" style="margin-top:4px">One knob, three effects: how much the colours clash, how much their brightness fights, and how many materials the pattern uses (2 → 16 — the VS per-block cap).</div>
+            <div class="row" style="margin-top:10px">
+              <div class="grow"><label class="fl">Pattern style</label>
+                <select id="eyesoreStyle">
+                  <option value="noise" selected>Noise blobs</option>
+                  <option value="checker">Checker</option>
+                  <option value="stripes">Stripes</option>
+                  <option value="camo">Camo</option>
+                </select>
+              </div>
+              <div class="grow"><label class="fl">Symmetry</label>
+                <select id="eyesoreSymmetry">
+                  <option value="none" selected>None — seamless wrap</option>
+                  <option value="x">Mirror X</option>
+                  <option value="y">Mirror Y</option>
+                  <option value="xy">Mirror X + Y</option>
+                </select>
+              </div>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div class="grow"><label class="fl">Seed</label><input type="number" id="eyesoreSeed" min="0" max="4294967295"></div>
+              <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="eyesoreReroll">🎲 Reroll</button></div>
+            </div>
+            <div class="hint" style="margin-top:8px">Tile size = the block grid below: the pattern is generated exactly at that grid, whole blocks, so it repeats pixel-perfect in game. Mirror modes are symmetric by construction and still wrap cleanly at the tile edge.</div>
+            <div class="eyesore-preview-wrap">
+              <canvas id="eyesorePreview" width="64" height="32"></canvas>
+              <span class="hint" style="margin:0">live 2×2 tiled repeat — check the seam here</span>
+            </div>
+          </div>
+        </details>
 
-    <div class="sliderline" id="ditherStrengthLine">
-      <span class="lab">Dither strength</span>
-      <input type="range" id="ditherStrength" min="0" max="100" value="25">
-      <span class="val" id="ditherStrengthVal">25%</span>
-    </div>
-    <div class="hint">Lower strength keeps large color areas cleaner. At 0%, every mode behaves like direct palette matching.</div>
+        <details class="mc-sec" open>
+          <summary>Grid &amp; fit <span class="mc-sec-hint" id="gridHint">—</span></summary>
+          <div class="row">
+            <div class="grow"><label class="fl">Blocks horizontal (X)</label><input type="number" id="blocksX" min="1" max="16" value="2"></div>
+            <div class="grow"><label class="fl">Blocks vertical (Y)</label><input type="number" id="blocksY" min="1" max="16" value="1"></div>
+            <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="suggestRatio" title="Pick the block grid whose ratio best matches the current crop">📐 Match crop</button></div>
+          </div>
+          <div class="grid-presets" id="gridPresets"></div>
 
-    <div class="sliderline">
-      <span class="lab">Edge cut-off</span>
-      <input type="range" id="alphaThresh" min="10" max="90" value="40">
-      <span class="val" id="alphaThreshVal">40%</span>
-    </div>
-    <div class="hint">A voxel turns solid only when at least this share of it covers the subject. Raise it to thin the silhouette, lower it to keep more outline detail.</div>
+          <div class="row" style="margin-top:10px">
+            <div class="grow"><label class="fl">Fit mode <span style="color:var(--dim)">(within crop)</span></label>
+              <select id="fitMode">
+                <option value="cover" selected>Cover (crop, no bars)</option>
+                <option value="contain">Contain (keep ratio, letterbox)</option>
+                <option value="stretch">Stretch (distort, fill exactly)</option>
+              </select>
+            </div>
+          </div>
+          <label class="switch" style="margin-top:8px">
+            <input type="checkbox" id="autoTrim" checked>
+            Auto-trim to content — drop empty margins before scaling (big detail win)
+          </label>
 
-    <div class="hint" style="margin-top:10px">Export size: <b id="sizeInfo">32×16</b> px — exact multiples of 16 so ChiselGraph maps 1 px = 1 voxel per block face.</div>
+          <div class="row" style="margin-top:10px">
+            <label class="switch" title="Mirror left/right — baked into the PNG and the schematic at export time (VS WorldEdit can rotate a build but never mirror it)"><input type="checkbox" id="flipX"> Mirror X</label>
+            <label class="switch" title="Mirror top/bottom — baked into the PNG and the schematic at export time"><input type="checkbox" id="flipY"> Mirror Y</label>
+          </div>
+          <div class="hint">Mirroring happens after the crop and before sampling (same locked crop → flip → sample order as the Minecraft branch), so the result preview shows exactly what the export will contain.</div>
+        </details>
 
-    <div class="wiz-nav">
-      <button type="button" class="secondary" data-nav="back">← Back</button>
-      <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Palette →</button>
-    </div>
-  </section>
+        <details class="mc-sec" open>
+          <summary>Color &amp; dithering <span class="mc-sec-hint" id="colorHint">—</span></summary>
+          <div class="row">
+            <div class="grow"><label class="fl">Sampling <span style="color:var(--dim)">(how a voxel gets its colour)</span></label>
+              <select id="sampleMode">
+                <option value="median" selected>Median — best for pixel art</option>
+                <option value="dominant">Dominant colour — fewest strays</option>
+                <option value="mean">Mean — photos</option>
+                <option value="nearest">Nearest — point sample</option>
+              </select>
+            </div>
+          </div>
 
-  <!-- ============ STEP 3 · CROP ============ -->
-  <section class="card wiz-step" data-step="3">
-    <h2><span class="num">3</span> <span id="cropStepTitle">Crop your image</span> <span class="tag">pixel-perfect selection</span></h2>
+          <div class="row" style="margin-top:8px">
+            <div class="grow"><label class="fl">Backdrop</label>
+              <select id="bgMode">
+                <option value="remove" selected>Remove detected background → empty voxels</option>
+                <option value="keep">Keep it — treat as a normal material</option>
+                <option value="first">Fill with first palette colour</option>
+              </select>
+            </div>
+            <div class="grow"><label class="fl">Background threshold <span id="bgTolVal" style="color:var(--dim)">auto</span></label>
+              <input type="range" id="bgTol" min="0" max="120" value="0">
+            </div>
+          </div>
 
-    <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in step 2 and the lettering in step 1 — this step only previews what fits.</div>
+          <div class="row" style="margin-top:8px">
+            <div class="grow"><label class="fl">Source pixel size <span style="color:var(--dim)">(upscaled sprites)</span></label>
+              <select id="nativeScale">
+                <option value="auto" selected>Auto-detect</option>
+                <option value="1">1× — already native</option>
+                <option value="2">2× upscaled</option>
+                <option value="3">3× upscaled</option>
+                <option value="4">4× upscaled</option>
+                <option value="6">6× upscaled</option>
+                <option value="8">8× upscaled</option>
+              </select>
+            </div>
+            <div class="grow"><label class="fl">Resolved</label>
+              <div class="hint" id="detectedScale" style="margin-top:10px">—</div>
+            </div>
+          </div>
+          <div class="hint">Emulator screenshots and 2×/4× ports are integer upscales. Recovering the native grid first keeps every sprite pixel intact instead of resampling it into mush. Leave on auto for scans and photos.</div>
 
-    <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
-      <div class="editor-empty" id="editorEmpty">
-        <div class="big">✂️</div>
-        Drop an image here or go back to step 1 to choose a file<br>
-        <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span>
-      </div>
-      <div class="stage" id="stage" style="display:none">
-        <canvas id="editCanvas"></canvas>
-        <canvas id="cropOverlay"></canvas>
-        <div class="loupe" id="loupe">
-          <canvas id="loupeCanvas" width="169" height="169"></canvas>
-          <div class="loupe-label" id="loupeLabel"></div>
+          <div class="row" style="margin-top:2px">
+            <div class="grow"><label class="fl">Dithering</label>
+              <select id="dither">
+                <option value="none" selected>None — solid areas (sprites)</option>
+                <option value="bayer">Bayer 4×4 — ordered</option>
+                <option value="bayer8">Bayer 8×8 — ordered, smoother</option>
+                <option value="floyd">Floyd–Steinberg — serpentine</option>
+                <option value="atkinson">Atkinson — serpentine, light</option>
+              </select>
+            </div>
+            <div class="grow"><label class="fl">Color distance</label>
+              <select id="colorspace">
+                <option value="lab" selected>Oklab ΔE — perceptual (recommended)</option>
+                <option value="rgb">Weighted RGB (fast)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sliderline" id="ditherStrengthLine">
+            <span class="lab">Dither strength</span>
+            <input type="range" id="ditherStrength" min="0" max="100" value="25">
+            <span class="val" id="ditherStrengthVal">25%</span>
+          </div>
+          <div class="hint">Lower strength keeps large color areas cleaner. At 0%, every mode behaves like direct palette matching.</div>
+
+          <div class="sliderline">
+            <span class="lab">Edge cut-off</span>
+            <input type="range" id="alphaThresh" min="10" max="90" value="40">
+            <span class="val" id="alphaThreshVal">40%</span>
+          </div>
+          <div class="hint">A voxel turns solid only when at least this share of it covers the subject. Raise it to thin the silhouette, lower it to keep more outline detail.</div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Palette <span class="mc-sec-hint" id="paletteCountHint">—</span></summary>
+          <div id="paletteLoading" class="loading"><div class="spinner"></div>Loading block palette from game assets…</div>
+          <div id="paletteError" class="hint warn" style="display:none"></div>
+          <div id="mcbcError" class="hint" style="display:none"></div>
+
+          <label class="fl" style="margin-top:2px">Palette preset</label>
+          <div class="preset-row" id="presetRow">
+            <button type="button" class="preset-btn" data-preset="survival" title="Vanilla blocks a survival player can obtain — no creative-only colors, no mod blocks">Survival</button>
+            <button type="button" class="preset-btn" data-preset="creative" title="All vanilla blocks, including the 80 creative-only colors">Creative</button>
+            <button type="button" class="preset-btn" data-preset="creative-mcbc" title="Everything: all vanilla blocks plus the More Creative Block Colors mod palette">Creative + MCBC</button>
+            <button type="button" class="preset-btn" data-preset="pop" title="Only the creative colors from vanilla + MCBC — the poppiest, most saturated palette">🎲 Pop</button>
+          </div>
+          <button type="button" class="preset-badge" id="presetRecommend" style="display:none" title="Apply the recommended preset"></button>
+          <div class="hint" id="presetHint" style="margin:-2px 0 8px"></div>
+
+          <div class="palette-bar" id="paletteBar"></div>
+          <div class="hint" id="paletteBarHint">0 materials — click blocks in the drawer, or drag them here · 16 per chiseled block</div>
+          <button type="button" class="ghost small" id="clearPalette" title="Remove every material from the active palette">🗑 Clear palette</button>
+
+          <button type="button" class="drawer-trigger" id="drawerTrigger">
+            <span>Show All Blocks</span>
+            <span class="arrow">▼</span>
+            <span class="count" id="drawerCount"></span>
+          </button>
+
+          <div class="palette-drawer" id="paletteDrawer">
+            <div class="drawer-header">
+              <input type="text" id="paletteSearch" class="search-box" placeholder="Search blocks…">
+              <span class="drawer-hint" id="drawerFilterHint"></span>
+            </div>
+            <div class="palette-tabs" id="paletteTabs"></div>
+            <div class="palette-grid" id="paletteGrid"></div>
+          </div>
+
+          <details style="margin-top:10px">
+            <summary>Custom color (fallback if block not in palette)</summary>
+            <div class="row" style="margin-top:8px">
+              <div class="grow"><label class="fl">Name</label><input type="text" id="customName" placeholder="e.g. My Block"></div>
+              <div style="width:90px"><label class="fl">Color</label><input type="color" id="customColor" value="#888888"></div>
+              <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="addCustom">+ Add</button></div>
+            </div>
+          </details>
+
+          <div class="hint" style="margin-top:14px; font-size:.8rem; color:var(--text)"><span class="num" style="background:var(--good)">★</span> Suggested from your source</div>
+          <div class="row" style="margin-bottom:8px">
+            <span class="hint" style="margin:0" id="suggestedHint">Load a source to see suggested block matches.</span>
+            <button type="button" class="secondary small" id="applySuggested" style="display:none">+ Apply All</button>
+          </div>
+          <div class="suggested-grid" id="suggestedGrid" style="display:none"></div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Export <span class="mc-sec-hint" id="exportSizeHint">—</span></summary>
+          <div class="hint" id="sizeInfoLine" style="margin-top:2px">Export size: <b id="sizeInfo">32×16</b> px — exact multiples of 16 so ChiselGraph maps 1 px = 1 voxel per block face. <span id="previewTag">—</span></div>
+
+          <details id="statsDetails" style="margin-top:8px">
+            <summary id="statsSummary">Per-block voxel stats</summary>
+            <div class="stats-cards" id="statsCards"></div>
+            <details>
+              <summary>Raw stats (copyable)</summary>
+              <pre id="stats"></pre>
+            </details>
+          </details>
+
+          <div class="export-row">
+            <button type="button" id="exportPng">⬇ Download PNG</button>
+            <button type="button" class="secondary" id="exportJson">⬇ Download JSON</button>
+            <button type="button" id="exportSchem">⬇ Download schematic</button>
+            <button type="button" class="ghost" id="copyStats">📋 Copy Stats</button>
+            <button type="button" class="ghost" id="resetAll">↺ Reset</button>
+            <button type="button" class="ghost" id="restartWizard">↺ Start over</button>
+          </div>
+          <div class="export-opts">
+            <label for="schemDepth">Schematic depth</label>
+            <select id="schemDepth">
+              <option value="2" selected>2 voxels — relief (recommended)</option>
+              <option value="1">1 voxel — thin relief</option>
+              <option value="4">4 voxels</option>
+              <option value="8">8 voxels</option>
+              <option value="full">16 — solid block</option>
+            </select>
+            <span id="schemEffort" class="hint" style="margin:0"></span>
+          </div>
+          <div class="hint">The PNG is the overlay image: load it in ChiselGraph as a construction-model reference. Blocks X·Y each contribute one 16×16 block face; transparent pixels stay invisible. The schematic is the <b>finished build</b>: import it in-game with <code>/we import chiselmage-…</code> (WorldEdit privileges) and the chiselled blocks appear already made — no hand chiselling.</div>
+        </details>
+
+      </aside>
+
+      <div class="mc-preview">
+        <div class="mc-viewbar">
+          <span class="hint" id="cropStepTitle" style="margin:0">Crop your image</span>
+          <div class="mc-seg" role="group" aria-label="Workspace view">
+            <button type="button" id="wsViewCrop" class="active" title="Drag the crop on the source">Crop</button>
+            <button type="button" id="wsViewResult" title="The voxelised result — exactly what the export contains">Result</button>
+          </div>
+          <span class="grow"></span>
+        </div>
+
+        <div id="wsCropView">
+          <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
+            <div class="editor-empty" id="editorEmpty">
+              <div class="big">✂️</div>
+              Drop an image here, paste from the clipboard, or pick a file in the Source panel<br>
+              <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span>
+            </div>
+            <div class="stage" id="stage" style="display:none">
+              <canvas id="editCanvas"></canvas>
+              <canvas id="cropOverlay"></canvas>
+              <div class="loupe" id="loupe">
+                <canvas id="loupeCanvas" width="169" height="169"></canvas>
+                <div class="loupe-label" id="loupeLabel"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="crop-toolbar" id="cropToolbar" style="display:none">
+            <div class="fld"><label>X</label><input type="number" id="cropX" min="0" step="1"></div>
+            <div class="fld"><label>Y</label><input type="number" id="cropY" min="0" step="1"></div>
+            <div class="fld"><label>W</label><input type="number" id="cropW" min="1" step="1"></div>
+            <div class="fld"><label>H</label><input type="number" id="cropH" min="1" step="1"></div>
+            <div class="nudge-group" title="Nudge crop by 1 px">
+              <button type="button" id="nudgeL" title="Move left 1px (←)">◀</button>
+              <button type="button" id="nudgeR" title="Move right 1px (→)">▶</button>
+              <button type="button" id="nudgeU" title="Move up 1px (↑)">▲</button>
+              <button type="button" id="nudgeD" title="Move down 1px (↓)">▼</button>
+            </div>
+          </div>
+
+          <div class="crop-actions" id="cropActions" style="display:none">
+            <label class="switch" title="Force the crop rectangle to exactly blocksX×16 : blocksY×16 — no letterboxing, no distortion in-game">
+              <input type="checkbox" id="ratioLock" checked>
+              Lock to grid ratio (<span id="ratioLabel">2:1</span>)
+            </label>
+            <button type="button" class="secondary small" id="snapRatio" title="Snap the current crop to the nearest exact grid-ratio rectangle">⊞ Snap to ratio</button>
+            <button type="button" class="ghost small" id="fullCrop" title="Reset crop to the whole image">⛶ Full image</button>
+            <span class="hint" id="cropInfo" style="margin:0"></span>
+          </div>
+          <div class="hint" id="editorKeys" style="display:none; margin-top:7px">
+            <span class="kbd">←↑↓→</span> nudge crop · <span class="kbd">Shift</span>+<span class="kbd">←↑↓→</span> resize crop · <span class="kbd">R</span> snap to ratio · <span class="kbd">F</span> full image
+          </div>
+          <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in the sidebar and the lettering in Source — this view only previews what fits.</div>
+        </div>
+
+        <div id="wsResultView" style="display:none">
+          <div class="inspector-bar" id="inspectorBar" style="display:none">
+            <span class="insp-title">Inspector</span>
+            <span class="scope-toggle" role="group" aria-label="Highlight scope">
+              <button type="button" id="scopePicture" class="scope-btn active" title="Highlight every voxel of the material in the whole picture">Picture</button>
+              <button type="button" id="scopeBlock" class="scope-btn" title="Highlight the material only inside the hovered 16×16 block">This block</button>
+            </span>
+            <span class="insp-pinned" id="inspPinned"></span>
+            <span class="insp-spacer"></span>
+            <span class="hint" style="margin:0">Hover to inspect · click a voxel or material to pin its color · Esc clears</span>
+            <button type="button" class="ghost small" id="inspClear" title="Clear highlight (Esc)">✕ clear</button>
+          </div>
+          <div class="preview-shell" id="previewShellHost">
+            <div class="stage-preview" id="stagePreview" style="display:none">
+              <canvas id="preview" width="32" height="16"></canvas>
+              <canvas id="originalOverlay" width="32" height="16"></canvas>
+              <canvas id="gridOverlay" width="32" height="16"></canvas>
+              <canvas id="voxelOverlay" width="32" height="16"></canvas>
+              <canvas id="highlightOverlay" width="32" height="16"></canvas>
+              <div class="voxel-tip" id="voxelTip" style="display:none"></div>
+              <button type="button" class="preview-clear" id="previewClear" title="Clear the highlighted color (Esc)" style="display:none">✕</button>
+            </div>
+            <div class="editor-empty" id="previewEmpty" style="width:100%">
+              <div class="big">🧱</div>
+              Add materials to the palette and the voxel preview appears here.
+            </div>
+          </div>
+          <div class="preview-controls">
+            <div class="sliderbox">
+              <input type="range" id="overlayOpacity" min="0" max="100" value="0">
+              <span>Original <b id="overlayOpacityVal">0%</b></span>
+            </div>
+            <span class="zoom-ctl" id="zoomCtl" title="Zoom the preview — hold Ctrl and wheel-zoom works too">
+              <button type="button" id="zoomOut" title="Zoom out">−</button>
+              <span id="zoomLevelVal">1×</span>
+              <button type="button" id="zoomIn" title="Zoom in">+</button>
+              <button type="button" id="zoomReset" title="Back to fit">⟲</button>
+            </span>
+            <label class="switch"><input type="checkbox" id="showGrid" checked> Block grid</label>
+            <label class="switch"><input type="checkbox" id="showVoxelGrid"> Voxel cells</label>
+            <label class="switch" title="Show the tile repeated 3×3 to verify the seam — preview only, the export stays a single tile"><input type="checkbox" id="tileRepeat"> Tiled repeat (3×3)</label>
+          </div>
+          <div class="preview-legend" aria-label="Preview legend">
+            <span><i class="legend-block"></i> block boundary</span>
+            <span><i class="legend-voxel"></i> voxel cell</span>
+            <span class="legend-note">Empty voxels are transparent — the checkerboard is preview only. Guides and the original overlay never reach the downloaded PNG, and the tiled-repeat view is preview only: the export is always a single tile.</span>
+          </div>
         </div>
       </div>
-    </div>
-
-    <div class="crop-toolbar" id="cropToolbar" style="display:none">
-      <div class="fld"><label>X</label><input type="number" id="cropX" min="0" step="1"></div>
-      <div class="fld"><label>Y</label><input type="number" id="cropY" min="0" step="1"></div>
-      <div class="fld"><label>W</label><input type="number" id="cropW" min="1" step="1"></div>
-      <div class="fld"><label>H</label><input type="number" id="cropH" min="1" step="1"></div>
-      <div class="nudge-group" title="Nudge crop by 1 px">
-        <button type="button" id="nudgeL" title="Move left 1px (←)">◀</button>
-        <button type="button" id="nudgeR" title="Move right 1px (→)">▶</button>
-        <button type="button" id="nudgeU" title="Move up 1px (↑)">▲</button>
-        <button type="button" id="nudgeD" title="Move down 1px (↓)">▼</button>
-      </div>
-    </div>
-
-    <div class="crop-actions" id="cropActions" style="display:none">
-      <label class="switch" title="Force the crop rectangle to exactly blocksX×16 : blocksY×16 — no letterboxing, no distortion in-game">
-        <input type="checkbox" id="ratioLock" checked>
-        Lock to grid ratio (<span id="ratioLabel">2:1</span>)
-      </label>
-      <button type="button" class="secondary small" id="snapRatio" title="Snap the current crop to the nearest exact grid-ratio rectangle">⊞ Snap to ratio</button>
-      <button type="button" class="ghost small" id="fullCrop" title="Reset crop to the whole image">⛶ Full image</button>
-      <span class="hint" id="cropInfo" style="margin:0"></span>
-    </div>
-    <div class="hint" id="editorKeys" style="display:none; margin-top:7px">
-      <span class="kbd">←↑↓→</span> nudge crop · <span class="kbd">Shift</span>+<span class="kbd">←↑↓→</span> resize crop · <span class="kbd">R</span> snap to ratio · <span class="kbd">F</span> full image
-    </div>
-
-    <div class="wiz-nav">
-      <button type="button" class="secondary" data-nav="back">← Back</button>
-      <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Crop →</button>
-    </div>
-  </section>
-
-  <!-- ============ STEP 4 · PALETTE ============ -->
-  <section class="card wiz-step" data-step="4">
-    <h2><span class="num">4</span> Material palette <span class="tag">up to 16 per block — VS multimaterial limit</span></h2>
-
-    <div id="paletteLoading" class="loading"><div class="spinner"></div>Loading block palette from game assets…</div>
-    <div id="paletteError" class="hint warn" style="display:none"></div>
-    <div id="mcbcError" class="hint" style="display:none"></div>
-
-    <label class="fl" style="margin-top:2px">Palette preset</label>
-    <div class="preset-row" id="presetRow">
-      <button type="button" class="preset-btn" data-preset="survival" title="Vanilla blocks a survival player can obtain — no creative-only colors, no mod blocks">Survival</button>
-      <button type="button" class="preset-btn" data-preset="creative" title="All vanilla blocks, including the 80 creative-only colors">Creative</button>
-      <button type="button" class="preset-btn" data-preset="creative-mcbc" title="Everything: all vanilla blocks plus the More Creative Block Colors mod palette">Creative + MCBC</button>
-      <button type="button" class="preset-btn" data-preset="pop" title="Only the creative colors from vanilla + MCBC — the poppiest, most saturated palette">🎲 Pop</button>
-    </div>
-    <button type="button" class="preset-badge" id="presetRecommend" style="display:none" title="Apply the recommended preset"></button>
-    <div class="hint" id="presetHint" style="margin:-2px 0 8px"></div>
-
-    <div class="palette-bar" id="paletteBar"></div>
-    <div class="hint" id="paletteBarHint">0 materials — click blocks in the drawer, or drag them here · 16 per chiseled block</div>
-    <button type="button" class="ghost small" id="clearPalette" title="Remove every material from the active palette">🗑 Clear palette</button>
-
-    <button type="button" class="drawer-trigger" id="drawerTrigger">
-      <span>Show All Blocks</span>
-      <span class="arrow">▼</span>
-      <span class="count" id="drawerCount"></span>
-    </button>
-
-    <div class="palette-drawer" id="paletteDrawer">
-      <div class="drawer-header">
-        <input type="text" id="paletteSearch" class="search-box" placeholder="Search blocks…">
-        <span class="drawer-hint" id="drawerFilterHint"></span>
-      </div>
-      <div class="palette-tabs" id="paletteTabs"></div>
-      <div class="palette-grid" id="paletteGrid"></div>
-    </div>
-
-    <details style="margin-top:10px">
-      <summary>Custom color (fallback if block not in palette)</summary>
-      <div class="row" style="margin-top:8px">
-        <div class="grow"><label class="fl">Name</label><input type="text" id="customName" placeholder="e.g. My Block"></div>
-        <div style="width:90px"><label class="fl">Color</label><input type="color" id="customColor" value="#888888"></div>
-        <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="addCustom">+ Add</button></div>
-      </div>
-    </details>
-
-    <h2 style="margin-top:18px"><span class="num" style="background:var(--good)">★</span> Suggested from your image <span class="tag">auto-matched blocks</span></h2>
-    <div class="row" style="margin-bottom:8px">
-      <span class="hint" style="margin:0" id="suggestedHint">Load an image in step 1 to see suggested block matches.</span>
-      <button type="button" class="secondary small" id="applySuggested" style="display:none">+ Apply All</button>
-    </div>
-    <div class="suggested-grid" id="suggestedGrid" style="display:none"></div>
-
-    <div class="wiz-nav">
-      <button type="button" class="secondary" data-nav="back">← Back</button>
-      <span class="spacer"></span>
-      <button type="button" data-nav="next">Next: Preview &amp; Export →</button>
-    </div>
-  </section>
-
-  <!-- ============ STEP 5 · PREVIEW & EXPORT ============ -->
-  <section class="card wiz-step" data-step="5">
-    <h2><span class="num">5</span> Preview &amp; export <span class="tag" id="previewTag">—</span></h2>
-
-    <div class="inspector-bar" id="inspectorBar" style="display:none">
-      <span class="insp-title">Inspector</span>
-      <span class="scope-toggle" role="group" aria-label="Highlight scope">
-        <button type="button" id="scopePicture" class="scope-btn active" title="Highlight every voxel of the material in the whole picture">Picture</button>
-        <button type="button" id="scopeBlock" class="scope-btn" title="Highlight the material only inside the hovered 16×16 block">This block</button>
-      </span>
-      <span class="insp-pinned" id="inspPinned"></span>
-      <span class="insp-spacer"></span>
-      <span class="hint" style="margin:0">Hover to inspect · click a voxel or material to pin its color · Esc clears</span>
-      <button type="button" class="ghost small" id="inspClear" title="Clear highlight (Esc)">✕ clear</button>
-    </div>
-    <div class="preview-shell" id="previewShellHost">
-      <div class="stage-preview" id="stagePreview" style="display:none">
-        <canvas id="preview" width="32" height="16"></canvas>
-        <canvas id="originalOverlay" width="32" height="16"></canvas>
-        <canvas id="gridOverlay" width="32" height="16"></canvas>
-        <canvas id="voxelOverlay" width="32" height="16"></canvas>
-        <canvas id="highlightOverlay" width="32" height="16"></canvas>
-        <div class="voxel-tip" id="voxelTip" style="display:none"></div>
-        <button type="button" class="preview-clear" id="previewClear" title="Clear the highlighted color (Esc)" style="display:none">✕</button>
-      </div>
-      <div class="editor-empty" id="previewEmpty" style="width:100%">
-        <div class="big">🧱</div>
-        Add materials to the palette (step 4) and the voxel preview appears here.
-      </div>
-    </div>
-    <div class="preview-controls">
-      <div class="sliderbox">
-        <input type="range" id="overlayOpacity" min="0" max="100" value="0">
-        <span>Original <b id="overlayOpacityVal">0%</b></span>
-      </div>
-      <span class="zoom-ctl" id="zoomCtl" title="Zoom the preview — hold Ctrl and wheel-zoom works too">
-        <button type="button" id="zoomOut" title="Zoom out">−</button>
-        <span id="zoomLevelVal">1×</span>
-        <button type="button" id="zoomIn" title="Zoom in">+</button>
-        <button type="button" id="zoomReset" title="Back to fit">⟲</button>
-      </span>
-      <label class="switch"><input type="checkbox" id="showGrid" checked> Block grid</label>
-      <label class="switch"><input type="checkbox" id="showVoxelGrid"> Voxel cells</label>
-      <label class="switch" title="Show the tile repeated 3×3 to verify the seam — preview only, the export stays a single tile"><input type="checkbox" id="tileRepeat"> Tiled repeat (3×3)</label>
-    </div>
-    <div class="preview-legend" aria-label="Preview legend">
-      <span><i class="legend-block"></i> block boundary</span>
-      <span><i class="legend-voxel"></i> voxel cell</span>
-      <span class="legend-note">Empty voxels are transparent — the checkerboard is preview only. Guides and the original overlay never reach the downloaded PNG, and the tiled-repeat view is preview only: the export is always a single tile.</span>
-    </div>
-
-    <div class="stats-cards-wrap">
-      <details id="statsDetails" style="margin-top:12px">
-        <summary id="statsSummary">Per-block voxel stats</summary>
-        <div class="stats-cards" id="statsCards"></div>
-        <details>
-          <summary>Raw stats (copyable)</summary>
-          <pre id="stats"></pre>
-        </details>
-      </details>
-    </div>
-    <div class="export-row">
-      <button type="button" id="exportPng">⬇ Download PNG</button>
-      <button type="button" class="secondary" id="exportJson">⬇ Download JSON</button>
-      <button type="button" id="exportSchem">⬇ Download schematic</button>
-      <button type="button" class="ghost" id="copyStats">📋 Copy Stats</button>
-      <button type="button" class="ghost" id="resetAll">↺ Reset</button>
-    </div>
-    <div class="export-opts">
-      <label for="schemDepth">Schematic depth</label>
-      <select id="schemDepth">
-        <option value="2" selected>2 voxels — relief (recommended)</option>
-        <option value="1">1 voxel — thin relief</option>
-        <option value="4">4 voxels</option>
-        <option value="8">8 voxels</option>
-        <option value="full">16 — solid block</option>
-      </select>
-      <span id="schemEffort" class="hint" style="margin:0"></span>
-    </div>
-    <div class="hint">The PNG is the overlay image: load it in ChiselGraph as a construction-model reference. Blocks X·Y each contribute one 16×16 block face; transparent pixels stay invisible. The schematic is the <b>finished build</b>: import it in-game with <code>/we import chiselmage-…</code> (WorldEdit privileges) and the chiselled blocks appear already made — no hand chiselling.</div>
-
-    <div class="wiz-nav">
-      <button type="button" class="secondary" data-nav="back">← Back</button>
-      <span class="spacer"></span>
-      <button type="button" id="restartWizard" class="ghost">↺ Start over</button>
     </div>
   </section>
 
