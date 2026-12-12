@@ -609,7 +609,12 @@ const mcPrevGoStep = goStep;
 goStep = function (n) {
   const before = currentStep;
   mcPrevGoStep(n);
-  if (wizMode === "mc" && currentStep === 2 && before !== 2) mcEnterWorkspace();
+  if (wizMode === "mc") {
+    // workspace step = full width (class fallback alongside the :has() rule)
+    const main = document.querySelector(".wiz-main");
+    if (main) main.classList.toggle("mcwide", currentStep === 2);
+    if (currentStep === 2 && before !== 2) mcEnterWorkspace();
+  }
 };
 
 $("mcExportSchem").onclick = mcDoExport;

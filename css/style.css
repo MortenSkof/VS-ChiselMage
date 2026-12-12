@@ -466,18 +466,24 @@
 .mc-vs-pick { flex: 1 1 45%; min-width: 0; font-size: .76rem; }
 
 /* ---------- v2.15 MC workspace: sidebar + live preview ---------- */
+/* break out of the 920px wizard width while the workspace step is active
+   (class toggled from mcimport's goStep wrapper; :has() is the no-JS fallback) */
+.wiz-main.mcwide { max-width: none; }
+.wiz-main:has(.wiz-step[data-step="6"].active) { max-width: none; }
 .mc-work {
-  display: grid; grid-template-columns: minmax(280px, 340px) 1fr;
-  gap: 14px; align-items: start;
+  display: grid; grid-template-columns: minmax(300px, 360px) 1fr;
+  gap: 16px; align-items: start;
 }
-@media (max-width: 980px) { .mc-work { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .mc-work { grid-template-columns: 1fr; } .mc-preview { position: static; } }
+/* no height cap here: capping + flex-shrink squashes the sections to strips */
 .mc-side {
   display: flex; flex-direction: column; gap: 8px;
-  max-height: 640px; overflow-y: auto; padding-right: 2px;
+  min-width: 0;
 }
 .mc-sec {
-  background: var(--card2); border: 1px solid var(--border, #ffffff14);
-  border-radius: 10px; padding: 0; overflow: hidden;
+  flex: none;
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0;
 }
 .mc-sec summary {
   cursor: pointer; padding: 8px 12px; font-weight: 600; font-size: .84rem;
@@ -488,19 +494,21 @@
 .mc-sec summary::before { content: "▸"; color: var(--dim); font-size: .7rem; transition: transform .12s; }
 .mc-sec[open] summary::before { transform: rotate(90deg); }
 .mc-sec > *:not(summary) { margin: 0 12px 10px; }
-.mc-sec > .crop-toolbar { margin: 0 8px 10px; }
+/* crop fields reflow to 3 columns inside the sidebar */
+.mc-sec .crop-toolbar { grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 10px 10px; }
+.mc-sec .crop-toolbar button { grid-column: span 3; width: 100%; }
 .mc-sec-hint { margin-left: auto; font-weight: 400; font-size: .72rem; color: var(--dim); text-align: right; }
 .mc-quick { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
 .mc-quick button {
   padding: 3px 9px; font-size: .78rem; border-radius: 7px;
-  background: var(--card3); border: 1px solid var(--border, #ffffff14);
+  background: var(--card3); border: 1px solid var(--border);
   color: var(--text); cursor: pointer;
 }
 .mc-quick button:hover { border-color: var(--accent); }
-.mc-preview { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mc-preview { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
 .mc-viewbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mc-viewbar .grow { flex: 1; }
-.mc-seg { display: inline-flex; border: 1px solid var(--border, #ffffff14); border-radius: 9px; overflow: hidden; }
+.mc-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
 .mc-seg button {
   padding: 6px 14px; font-size: .8rem; background: var(--card2);
   color: var(--muted); border: 0; cursor: pointer;
