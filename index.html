@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.13.0</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.14.0</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks · local processing</div>
 </header>
 
@@ -37,6 +37,11 @@
         <span class="icon">🎲</span>
         <span class="ttl">Eye sore</span>
         <span class="dsc">Random repeating pattern — tune how ugly, reroll until it hurts</span>
+      </div>
+      <div class="choice" id="choiceKnot">
+        <span class="icon">⟡</span>
+        <span class="ttl">Knotwork</span>
+        <span class="dsc">Dwarven knotwork generator — braid bands, T-sections and medallions, seeded and re-rollable</span>
       </div>
       <div class="choice" id="choiceMinecraft">
         <span class="icon">🧱</span>
@@ -156,6 +161,82 @@
       <div class="eyesore-preview-wrap">
         <canvas id="eyesorePreview" width="64" height="32"></canvas>
         <span class="hint" style="margin:0">live 2×2 tiled repeat — check the seam here</span>
+      </div>
+    </div>
+
+    <div id="knotControls" style="display:none">
+      <div class="row">
+        <div class="grow"><label class="fl">Layout</label>
+          <select id="knotTemplate">
+            <option value="band" selected>Braid band</option>
+            <option value="tsection">T-section</option>
+            <option value="cross">Cross</option>
+            <option value="panel">Panel fill</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Band width</label>
+          <select id="knotBand">
+            <option value="2">2 — narrow</option>
+            <option value="3" selected>3 — classic</option>
+            <option value="4">4 — wide</option>
+            <option value="5">5</option>
+            <option value="6">6 — heavy</option>
+            <option value="7">7</option>
+            <option value="8">8 — massive</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Detail</label>
+          <select id="knotDetail">
+            <option value="coarse">Coarse</option>
+            <option value="medium" selected>Medium</option>
+            <option value="fine">Fine</option>
+          </select>
+        </div>
+      </div>
+      <div class="sliderline" style="margin-top:10px">
+        <span class="lab">Knot density</span>
+        <input type="range" id="knotDensity" min="0" max="100" value="50">
+        <span class="val"><span id="knotDensityVal">50</span> · <b id="knotDensityWord">balanced</b></span>
+      </div>
+      <div class="hint" style="margin-top:4px">Low density weaves a regular plait (crossings everywhere); high density knots it up (strands turn instead of crossing). Every control regenerates live from the seed — same seed, same pattern.</div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="fl">Weave</label>
+          <select id="knotWeave">
+            <option value="alternate" selected>Interlaced (over–under)</option>
+            <option value="flat">Flat — no weave breaks</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Border</label>
+          <select id="knotBorder">
+            <option value="cord" selected>Border cord</option>
+            <option value="line">Thin rail lines</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="fl">Junction node</label>
+          <select id="knotNode">
+            <option value="medallion" selected>Diamond medallion</option>
+            <option value="flow">Flow-through</option>
+          </select>
+        </div>
+        <div class="grow"><label class="fl">Mirror symmetry</label>
+          <select id="knotSymmetry">
+            <option value="none" selected>Off</option>
+            <option value="mirror">Mirror left–right</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label class="fl">Seed</label><input type="number" id="knotSeed" min="0" max="4294967295"></div>
+        <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="knotReroll">🎲 Reroll</button></div>
+        <div style="width:auto"><label class="fl">&nbsp;</label><button type="button" class="secondary" id="knotClearJ">Clear branches</button></div>
+      </div>
+      <div class="hint" style="margin-top:8px">Click the preview to add or remove a branch junction (T / + fan-out) beside the band; a click inside the band removes the nearest one. Branch junctions apply to Braid band and T-section layouts.</div>
+      <div class="eyesore-preview-wrap">
+        <canvas id="knotPreview" width="256" height="128"></canvas>
+        <span class="hint" style="margin:0">click to add / remove branch junctions</span>
       </div>
     </div>
 
@@ -607,6 +688,7 @@
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
 <script src="js/eyesore.js"></script>
+<script src="js/knotwork.js"></script>
 <script src="js/mcnbt.js"></script>
 <script src="js/mcformats.js"></script>
 <script src="js/mcmap.js"></script>
