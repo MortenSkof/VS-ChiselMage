@@ -1,9 +1,14 @@
-/* ChiselMage Minecraft-import orchestration (UI wiring for the MC wizard branch).
+/* ChiselMage Minecraft-import workspace (UI wiring for the MC branch).
  *
- * Branch flow: Source (file) → View & crop (3D) → Materials (mapping) → Export.
- * Pure logic lives in js/mcnbt.js, js/mcformats.js, js/mcmap.js, js/mcexport.js
- * (all node-testable); this file is the DOM layer. All top-level, no guards —
- * see the terrain-editor lessons in the repo docs.
+ * After a source file is parsed, step 2 is a single workspace: every knob
+ * (crop, cut layers, scale, flip, chisel detail, materials) sits in a sidebar
+ * next to one live 3D preview with an Original / VS-result toggle. Every
+ * change re-runs the transform/export pipeline (Web Worker, 150 ms debounce;
+ * main-thread fallback) and refreshes the preview + export stats.
+ *
+ * Pure logic lives in js/mctransform.js (crop -> flip -> scale, chiseled
+ * downscale) + js/mcworker.js; this file is the DOM layer. All top-level,
+ * no guards — see the terrain-editor lessons in the repo docs.
  */
 "use strict";
 
@@ -16,7 +21,15 @@ let mcState = {
   overrides: {},         // paletteIndex -> {code, vsColor}
   universe: "survival",  // preset key for the fallback universe
   crop: { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 },
-  scale: 1,
+  scale: 1,              // 1/16 .. 8
+  flip: { x: false, y: false, z: false },
+  chisel: true,
+  chiselThresh: 5,       // percent
+  view: "orig",          // 'orig' | 'result'
+  showMicro: false,
+  lastJson: null,        // serialized VS schematic of the last build
+  lastStats: null,
+  lastOutput: null,      // {size, kind, matIdx, microMap, scale}
   mcColors: null,        // fetched mc-colors.json
   curated: null          // fetched mc-vs-map.json
 };
@@ -73,10 +86,10 @@ function mcViewColors(parsed) {
   return out;
 }
 
-/* colours for the mapped 3D view: paletteIndex -> mapped VS hex */
-function mappedViewColors(mapping) {
+/* colours for the mapped result view: MC paletteIndex -> mapped VS hex */
+function mcResultColors() {
   const out = {};
-  mapping.forEach(e => { out[e.index] = e.vsColor || "#ff00ff"; });
+  effectiveMapping().forEach(e => { if (e.vsColor) out[e.index] = e.vsColor; });
   return out;
 }
 
@@ -85,6 +98,12 @@ function effectiveMapping() {
 }
 
 function fmtInt(n) { return Number(n).toLocaleString("en-US"); }
+function fmtScale(s) {
+  if (s === 1) return "1×";
+  if (s > 1) return s + "×";
+  const inv = Math.round((1 / s) * 1000) / 1000;
+  return Number.isInteger(inv) ? "1/" + inv : "1/" + inv.toFixed(2);
+}
 
 /* ---------------- source step ---------------- */
 
@@ -97,7 +116,7 @@ function mcShowControls() {
   $("choiceImage").classList.remove("active");
   $("choiceText").classList.remove("active");
   $("choiceEyesore").classList.remove("active");
-  $("srcNextBtn").textContent = "Next: View & crop →";
+  $("srcNextBtn").textContent = "Next: Workspace →";
   $("srcNextBtn").disabled = !mcState.parsed;
 }
 
@@ -134,7 +153,12 @@ async function mcHandleFile(file) {
     mcState.overrides = {};
     mcState.crop = { x: 0, y: 0, z: 0, sx: parsed.size[0], sy: parsed.size[1], sz: parsed.size[2] };
     mcState.scale = 1;
-    $("mcScale").value = "1";
+    mcState.flip = { x: false, y: false, z: false };
+    mcState.chisel = true;
+    mcState.chiselThresh = 5;
+    mcState.view = "orig";
+    mcState.showMicro = false;
+    mcState.lastJson = null; mcState.lastStats = null; mcState.lastOutput = null;
     mcState.mapping = MCMap.buildMapping(parsed, mcState.mcColors, mcState.curated, mcUniversePalette());
     info.innerHTML = mcFileLabel(parsed);
     $("srcNextBtn").disabled = false;
@@ -142,7 +166,6 @@ async function mcHandleFile(file) {
       info.innerHTML += `<br><b>Big build:</b> ${fmtInt(totalVolume(parsed))} voxels — the 3D view renders only surface cells; cropping before export is recommended.`;
     }
     goStep(2);
-    mcRender3D();
   } catch (e) {
     info.style.display = "none";
     errBox.style.display = "block";
@@ -160,36 +183,43 @@ function mcUniversePalette() {
   return CM.presetUniverse(spec, base, CREATIVE_CAT_LIST);
 }
 
-/* ---------------- view & crop step ---------------- */
+/* ---------------- workspace enter ---------------- */
 
-function mcRender3D() {
-  const parsed = mcState.parsed;
-  if (!parsed) return;
+function mcEnterWorkspace() {
+  if (!mcState.parsed) return;
   $("mc3dEmpty").style.display = "none";
   $("mc3dHost").style.display = "block";
-  $("mcCropToolbar").style.display = "flex";
-  $("mcCropInfo").style.display = "block";
-  const data = {
-    size: parsed.size,
-    blocks: parsed.blocks,
-    colors: mcViewColors(parsed),
-    airSet: mcAirSet(parsed),
-    crop: mcState.crop
-  };
-  MCView.show("mc3d", data).then(total => {
-    const s = parsed.size;
-    $("mc3dHud").textContent = `${s[0]}×${s[1]}×${s[2]} · ${fmtInt(total)} cells drawn${totalVolume(parsed) > 200000 ? " (surface only)" : ""}`;
-  });
+  mcSetView("orig", true);
   mcSyncCropFields();
   mcUpdateCropInfo();
+  mcUpdateScaleInfo();
+  mcUpdateChiselUi();
+  mcRenderMappingTable();
+  mcRunBuild();
 }
+
+/* ---------------- crop + cut layers ---------------- */
 
 function mcSyncCropFields() {
   const c = mcState.crop;
   $("mcCropX").value = c.x; $("mcCropY").value = c.y; $("mcCropZ").value = c.z;
   $("mcCropW").value = c.sx; $("mcCropH").value = c.sy; $("mcCropD").value = c.sz;
+  mcSyncCutSliders();
 }
 
+function mcSyncCutSliders() {
+  const s = mcState.parsed.size, c = mcState.crop;
+  const max = Math.max(0, s[1] - 1);
+  const bot = $("mcCutBottom"), top = $("mcCutTop");
+  bot.max = max; top.max = max;
+  const topCut = Math.max(0, s[1] - (c.y + c.sy));
+  bot.value = c.y;
+  top.value = topCut;
+  $("mcCutBottomVal").textContent = c.y;
+  $("mcCutTopVal").textContent = topCut;
+}
+
+/* Called by the six numeric fields: */
 function mcReadCropFields() {
   const s = mcState.parsed.size;
   const clampv = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -203,38 +233,207 @@ function mcReadCropFields() {
   c.y = clampv(Math.floor(+$("mcCropY").value || 0), 0, s[1] - c.sy);
   c.z = clampv(Math.floor(+$("mcCropZ").value || 0), 0, s[2] - c.sz);
   mcSyncCropFields();
-  mcUpdateCropInfo();
-  mcRender3D();
+  mcAfterCropChange();
 }
 
-function mcScaledVolume() {
-  const c = mcState.crop;
-  const vol = c.sx * c.sy * c.sz;
-  const sc = +$("mcScale").value || 1;
-  if (sc === 1) return { out: vol, note: "" };
-  if (sc > 1) return { out: vol * sc * sc * sc, note: ` (×${sc}³ upscale)` };
-  const f = Math.round(1 / sc);
-  return { out: Math.floor(c.sx / f) * Math.floor(c.sy / f) * Math.floor(c.sz / f), note: ` (÷${f}³ decimation)` };
+/* Called by the cut-bottom / cut-top sliders. */
+function mcReadCutSliders() {
+  const s = mcState.parsed.size, c = mcState.crop;
+  const bot = clampi(+$("mcCutBottom").value || 0, 0, s[1] - 1);
+  const top = clampi(+$("mcCutTop").value || 0, 0, s[1] - bot);
+  c.y = bot;
+  c.sy = Math.max(1, s[1] - bot - top);
+  mcSyncCropFields();
+  mcAfterCropChange();
+}
+function clampi(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function mcAfterCropChange() {
+  mcUpdateCropInfo();
+  mcUpdateScaleInfo();
+  if (mcState.view === "orig") mcRenderOrig();
+  mcSchedule();
 }
 
 function mcUpdateCropInfo() {
   const c = mcState.crop;
-  const sc = mcScaledVolume();
-  $("mcCropVol").innerHTML = `${c.sx}×${c.sy}×${c.sz} = <b>${fmtInt(c.sx * c.sy * c.sz)}</b> blocks` +
-    (sc.note ? `<br>after size adjustment: <b>${fmtInt(sc.out)}</b>${sc.note}` : "");
+  $("mcCropVol").innerHTML = `${c.sx}×${c.sy}×${c.sz} = <b>${fmtInt(c.sx * c.sy * c.sz)}</b> source blocks`;
 }
 
-/* ---------------- materials step ---------------- */
+/* ---------------- scale & flip ---------------- */
 
-function mcEnterMaterials() {
+function mcSetScale(s, from) {
+  s = clampi(+s || 1, 1 / 16, 8);
+  mcState.scale = s;
+  if (from !== "num") $("mcScaleNum").value = Math.round(s * 1000) / 1000;
+  if (from !== "slider") $("mcScaleSlider").value = clampi(Math.round(4 * Math.log2(s)), -16, 12);
+  mcUpdateScaleInfo();
+  mcSchedule();
+}
+
+function mcUpdateScaleInfo() {
+  const s = MCTransform.resolveScale(mcState.scale);
+  const c = mcState.crop;
+  const ax = (len) => s.mode === "pass" ? len : (s.mode === "up" ? Math.max(1, Math.round(len * s.f)) : Math.max(1, Math.floor(len / s.f)));
+  const ox = ax(c.sx), oy = ax(c.sy), oz = ax(c.sz);
+  const vol = ox * oy * oz;
+  const note = s.mode === "pass" ? "" : (s.mode === "up" ? ` — upscaled ×${s.s}` : ` — downscale factor ${Math.round(s.f * 100) / 100}`);
+  $("mcScaleRead").textContent = fmtScale(mcState.scale) + note;
+  $("mcScaleVol").innerHTML = `output: <b>${ox}×${oy}×${oz}</b> = ${fmtInt(vol)} VS blocks` +
+    (s.mode === "down" ? " · mixed regions become chiseled voxels" : "");
+}
+
+/* ---------------- chisel detail ---------------- */
+
+function mcUpdateChiselUi() {
+  $("mcChiselThreshVal").textContent = mcState.chiselThresh + "%";
+}
+
+/* ---------------- worker / build pipeline ---------------- */
+
+let mcWorker = null, mcJobId = 0, mcAwaitId = 0, mcDeferTimer = 0;
+
+function mcGetWorker() {
+  if (mcWorker !== null) return mcWorker;
+  try {
+    mcWorker = new Worker("js/mcworker.js");
+    mcWorker.onmessage = e => mcWorkerResult(e.data);
+    mcWorker.onerror = () => { mcWorker = null; };
+  } catch (e) { mcWorker = null; }
+  return mcWorker;
+}
+
+function mcSchedule() {
+  clearTimeout(mcDeferTimer);
+  mcDeferTimer = setTimeout(mcRunBuild, 150);
+}
+
+function mcBuildPayload() {
+  return {
+    id: ++mcJobId,
+    parsed: {
+      size: mcState.parsed.size, blocks: mcState.parsed.blocks,
+      palette: mcState.parsed.palette, airIndex: mcState.parsed.airIndex
+    },
+    mapping: effectiveMapping().map(e => ({ index: e.index, code: e.code, vsColor: e.vsColor })),
+    opts: {
+      crop: Object.assign({}, mcState.crop), scale: mcState.scale,
+      flip: Object.assign({}, mcState.flip), chisel: mcState.chisel,
+      threshold: mcState.chiselThresh / 100, allowUnmapped: true
+    }
+  };
+}
+
+function mcRunBuild() {
+  if (!mcState.parsed) return;
+  const payload = mcBuildPayload();
+  mcAwaitId = payload.id;
+  const w = mcGetWorker();
+  if (w) { w.postMessage(payload); return; }
+  // main-thread fallback (no Worker / importScripts failure)
+  try {
+    const res = MCTransform.toVSSchematic(payload.parsed, payload.mapping, payload.opts);
+    mcWorkerResult({
+      id: payload.id, ok: true, json: JSON.stringify(res.schematic), stats: res.stats,
+      output: {
+        size: res.output.size, kind: res.output.kind, matIdx: res.output.matIdx,
+        microEntries: Array.from(res.output.microMap, ([k, v]) => [k, v]), scale: res.output.scale
+      }
+    });
+  } catch (err) {
+    mcWorkerResult({ id: payload.id, ok: false, message: err && err.message ? err.message : String(err) });
+  }
+}
+
+function mcWorkerResult(d) {
+  if (d.id !== mcAwaitId) return;   // stale result
+  if (!d.ok) {
+    $("mcExportSize").textContent = "⚠ " + d.message;
+    return;
+  }
+  mcState.lastJson = d.json;
+  mcState.lastStats = d.stats;
+  const out = d.output;
+  mcState.lastOutput = {
+    size: out.size, kind: out.kind, matIdx: out.matIdx,
+    microMap: new Map(out.microEntries), scale: out.scale
+  };
+
+  const st = d.stats;
+  const kib = (st.jsonBytes / 1024).toFixed(0);
+  $("mcStatsSummary").innerHTML =
+    `<b>${fmtInt(st.blocks)}</b> blocks · ${fmtInt(st.plainBlocks)} plain · <b>${fmtInt(st.chiseledBlocks)}</b> chiseled` +
+    ` · ${st.materials} materials · ${st.chiselOps} chisel ops`;
+  $("mcExportSize").textContent =
+    `~${kib} KiB · ${fmtInt(st.blocks)} blocks (${fmtInt(st.plainBlocks)} plain + ${fmtInt(st.chiseledBlocks)} chiseled)` +
+    (st.unmappedCells ? ` · ${fmtInt(st.unmappedCells)} unmapped cells become air` : "");
+  $("mcChiselRead").textContent = mcState.scale === 1 ? "scale 1× — all plain" : `${fmtInt(st.plainBlocks)} plain · ${fmtInt(st.chiseledBlocks)} chiseled`;
+
+  const warn = $("mcSizeWarn");
+  if (st.jsonBytes > 200 * 1024) {
+    warn.style.display = "block";
+    warn.textContent = `⚠ ${kib} KiB is above the ~200 KiB client import dialog — put the file in WorldEdit/Schematics and use server-side /we import (no size cap).`;
+  } else {
+    warn.style.display = "none";
+  }
+
+  const cards = Object.entries(st.perCode).sort((a, b) => b[1] - a[1]).slice(0, 16)
+    .map(([c, n]) => `<div class="stat-card"><b>${fmtInt(n)}</b>${c.replace(/^game:/, "")}</div>`).join("");
+  $("mcStatsCards").innerHTML = cards;
+
+  if (mcState.view === "result") mcRenderResult();
+}
+
+/* ---------------- preview ---------------- */
+
+function mcSetView(v, skipRender) {
+  mcState.view = v;
+  $("mcViewOrig").classList.toggle("active", v === "orig");
+  $("mcViewResult").classList.toggle("active", v === "result");
+  $("mcMicroWrap").style.display = v === "result" ? "inline-flex" : "none";
+  if (!skipRender) {
+    if (v === "orig") mcRenderOrig(); else mcRenderResult();
+  }
+}
+
+function mcRenderOrig() {
   const parsed = mcState.parsed;
   if (!parsed) return;
-  mcState.mapping = MCMap.buildMapping(parsed, mcState.mcColors, mcState.curated, mcUniversePalette());
-  mcRenderMappingTable();
+  const data = {
+    size: parsed.size, blocks: parsed.blocks, colors: mcViewColors(parsed),
+    airSet: mcAirSet(parsed), crop: mcState.crop
+  };
+  MCView.show("mc3d", data).then(total => {
+    const s = parsed.size;
+    $("mc3dHud").textContent = `${s[0]}×${s[1]}×${s[2]} · ${fmtInt(total)} cells drawn${totalVolume(parsed) > 200000 ? " (surface only)" : ""} · grey = outside crop`;
+  });
 }
+
+function mcRenderResult() {
+  const out = mcState.lastOutput;
+  if (!out) return;
+  const colors = mcResultColors();
+  const showMicro = mcState.showMicro && out.microMap.size > 0;
+  const data = {
+    size: out.size, blocks: out.matIdx, kind: out.kind, matIdx: out.matIdx,
+    colors: colors, microMap: out.microMap, showMicro: showMicro,
+    crop: { x: 0, y: 0, z: 0, sx: out.size[0], sy: out.size[1], sz: out.size[2] }
+  };
+  MCView.show("mc3d", data).then(() => {
+    const s = out.size;
+    const st = mcState.lastStats;
+    const limited = st && st.chiseledBlocks > out.microMap.size;
+    $("mc3dHud").textContent = `${s[0]}×${s[1]}×${s[2]} · ${fmtInt(st ? st.blocks : 0)} blocks` +
+      (showMicro ? " · chisel detail on" : "") +
+      (limited ? ` · detail preview capped at ${fmtInt(out.microMap.size)} of ${fmtInt(st.chiseledBlocks)} chiseled blocks` : "");
+  });
+}
+
+/* ---------------- materials ---------------- */
 
 function mcRenderMappingTable() {
   const parsed = mcState.parsed;
+  if (!parsed) return;
   const mapping = effectiveMapping();
   const host = $("mcMapTable");
   host.innerHTML = "";
@@ -269,79 +468,36 @@ function mcRenderMappingTable() {
         mcState.overrides[idx] = { code: b.code.indexOf(":") < 0 ? "game:" + b.code : b.code, vsColor: b.color };
       }
       mcRenderMappingTable();
+      if (mcState.view === "orig") mcRenderOrig();
+      mcSchedule();
     };
   });
 
   const summary = MCMap.codeSummary(mapping);
   const unmapped = mapping.filter(e => e.method === "unmapped");
   $("mcMapSummary").innerHTML =
-    `${mapping.length} Minecraft block types → <b>${summary.length}</b> VS blocks` +
+    `${mapping.length} MC types → <b>${summary.length}</b> VS blocks` +
     (unmapped.length ? ` · <b style="color:#ff5fd2">${unmapped.length} unmapped</b>` : "");
   const warn = $("mcUnmappedWarn");
   if (unmapped.length) {
     warn.style.display = "block";
-    warn.textContent = "⚠ Unmapped blocks stay magenta in the preview and are NOT exported — pick a VS block for each above (or they can be skipped as air).";
+    warn.textContent = "⚠ Unmapped blocks stay magenta in the preview and are NOT exported — pick a VS block for each above (or they become air).";
   } else {
     warn.style.display = "none";
   }
 }
 
-/* ---------------- export step ---------------- */
-
-function mcEnterExport() {
-  const parsed = mcState.parsed;
-  if (!parsed) return;
-  const cropAndScaled = MCExport.cropAndScale(parsed, mcState.crop, mcState.scale);
-  const colors = mappedViewColors(effectiveMapping());
-  const data = {
-    size: cropAndScaled.size,
-    blocks: cropAndScaled.blocks,
-    colors: colors,
-    airSet: mcAirSet(parsed),
-    crop: { x: 0, y: 0, z: 0, sx: cropAndScaled.size[0], sy: cropAndScaled.size[1], sz: cropAndScaled.size[2] }
-  };
-  MCView.show("mc3dFinal", data).then(total => {
-    const s = cropAndScaled.size;
-    $("mc3dHud2").textContent = `${s[0]}×${s[1]}×${s[2]} · ${fmtInt(total)} cells drawn`;
-  });
-  mcBuildExportPreview();
-}
-
-let mcLastExport = null;
-function mcBuildExportPreview() {
-  const parsed = mcState.parsed;
-  if (!parsed) return;
-  try {
-    const res = MCExport.toVSSchematic(parsed, effectiveMapping(), {
-      crop: mcState.crop, scale: mcState.scale, allowUnmapped: true
-    });
-    mcLastExport = res;
-    const st = res.stats;
-    $("mcStatsSummary").textContent =
-      `${fmtInt(st.blocks)} blocks · ${st.materials} materials · ${(st.jsonBytes / 1024).toFixed(0)} KiB`;
-    $("mcExportSize").textContent =
-      `${fmtInt(st.blocks)} VS blocks · ${st.materials} distinct materials · ~${(st.jsonBytes / 1024).toFixed(0)} KiB` +
-      (st.unmappedCells ? ` · ${fmtInt(st.unmappedCells)} unmapped cells become air` : "");
-    const cards = Object.entries(st.perCode).sort((a, b) => b[1] - a[1]).slice(0, 16)
-      .map(([c, n]) => `<div class="stat-card"><b>${fmtInt(n)}</b>${c.replace(/^game:/, "")}</div>`).join("");
-    $("mcStatsCards").innerHTML = cards;
-    $("mcStatsRaw").textContent = JSON.stringify(st, (k, v) => Array.isArray(v) ? v.slice(0, 0) : v, 2);
-  } catch (e) {
-    mcLastExport = null;
-    $("mcExportSize").textContent = "⚠ " + (e && e.message ? e.message : e);
-  }
-}
+/* ---------------- export ---------------- */
 
 function mcDoExport() {
-  if (!mcLastExport) { mcBuildExportPreview(); }
-  if (!mcLastExport) return;
-  const unmapped = mcLastExport.stats.unmappedCells;
-  if (unmapped > 0) {
-    const go = confirm(`${fmtInt(unmapped)} cells use blocks with no VS mapping — they will be SKIPPED (air) in the export.\n\nExport anyway? Cancel to resolve them in the Materials step.`);
-    if (!go) { goStep(3); return; }
+  if (!mcState.lastJson) { mcRunBuild(); return; }
+  const st = mcState.lastStats;
+  if (st && st.unmappedCells > 0) {
+    const go = confirm(`${fmtInt(st.unmappedCells)} cells use blocks with no VS mapping — they are SKIPPED (air) in the export.\n\nExport anyway? Cancel to resolve them in the Materials section.`);
+    if (!go) return;
   }
   const name = (mcState.fileName.replace(/\.(litematic|schem|schematic)$/i, "") || "mc-import") + "-vs.json";
-  const blob = new Blob([JSON.stringify(mcLastExport.schematic)], { type: "application/json" });
+  const blob = new Blob([mcState.lastJson], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -356,13 +512,17 @@ function mcRestart() {
   mcState.overrides = {};
   mcState.fileName = "";
   mcState.crop = { x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0 };
-  mcLastExport = null;
+  mcState.scale = 1;
+  mcState.flip = { x: false, y: false, z: false };
+  mcState.view = "orig";
+  mcState.showMicro = false;
+  mcState.lastJson = null; mcState.lastStats = null; mcState.lastOutput = null;
+  mcAwaitId = 0;
   $("mcFileInput").value = "";
   $("mcFileInfo").style.display = "none";
   $("mc3dEmpty").style.display = "";
   $("mc3dHost").style.display = "none";
-  $("mcCropToolbar").style.display = "none";
-  $("mcCropInfo").style.display = "none";
+  $("mcShowMicro").checked = false;
   $("srcNextBtn").disabled = true;
   goStep(1);
 }
@@ -377,7 +537,7 @@ $("choiceMinecraft").onclick = () => { mcShowControls(); setWizardMode("mc"); };
 });
 $("mcFileInput").onchange = e => { if (e.target.files[0]) mcHandleFile(e.target.files[0]); };
 
-// drag & drop onto both the source controls and the 3D shell
+// drag & drop onto both the source controls and the workspace 3D shell
 ["mcControls", "mc3dShell"].forEach(id => {
   const el = $(id);
   el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("drop"); });
@@ -394,19 +554,52 @@ $("mcFileInput").onchange = e => { if (e.target.files[0]) mcHandleFile(e.target.
 ["mcCropX", "mcCropY", "mcCropZ", "mcCropW", "mcCropH", "mcCropD"].forEach(id => {
   $(id).addEventListener("input", mcReadCropFields);
 });
+["mcCutBottom", "mcCutTop"].forEach(id => {
+  $(id).addEventListener("input", mcReadCutSliders);
+});
 $("mcFullCrop").onclick = () => {
   const s = mcState.parsed.size;
   mcState.crop = { x: 0, y: 0, z: 0, sx: s[0], sy: s[1], sz: s[2] };
-  mcSyncCropFields(); mcUpdateCropInfo(); mcRender3D();
+  mcSyncCropFields(); mcAfterCropChange();
 };
-$("mcFitView").onclick = () => mcRender3D();
-$("mcScale").onchange = e => { mcState.scale = +e.target.value || 1; mcUpdateCropInfo(); };
+$("mcFitView").onclick = () => { if (mcState.view === "orig") mcRenderOrig(); else mcRenderResult(); };
 
+// scale & flip
+$("mcScaleNum").addEventListener("input", () => { mcSetScale(+$("mcScaleNum").value, "num"); });
+$("mcScaleSlider").addEventListener("input", () => {
+  const s = Math.pow(2, (+$("mcScaleSlider").value || 0) / 4);
+  mcSetScale(Math.round(s * 1000) / 1000, "slider");
+});
+document.querySelectorAll("#mcScaleQuick button").forEach(btn => {
+  btn.onclick = () => mcSetScale(+btn.dataset.scale);
+});
+["mcFlipX", "mcFlipY", "mcFlipZ"].forEach((id, i) => {
+  $(id).onchange = e => {
+    mcState.flip[["x", "y", "z"][i]] = e.target.checked;
+    mcSchedule();
+  };
+});
+
+// chisel detail
+$("mcChiselOn").onchange = e => { mcState.chisel = e.target.checked; mcSchedule(); };
+$("mcChiselThresh").addEventListener("input", () => {
+  mcState.chiselThresh = +$("mcChiselThresh").value;
+  mcUpdateChiselUi();
+  mcSchedule();
+});
+
+// preview view toggle + micro detail
+$("mcViewOrig").onclick = () => mcSetView("orig");
+$("mcViewResult").onclick = () => mcSetView("result");
+$("mcShowMicro").onchange = e => { mcState.showMicro = e.target.checked; if (mcState.view === "result") mcRenderResult(); };
+
+// materials
 $("mcUniverse").onchange = e => {
   mcState.universe = e.target.value;
   if (mcState.parsed) {
     mcState.mapping = MCMap.buildMapping(mcState.parsed, mcState.mcColors, mcState.curated, mcUniversePalette());
     mcRenderMappingTable();
+    mcSchedule();
   }
 };
 
@@ -416,12 +609,8 @@ const mcPrevGoStep = goStep;
 goStep = function (n) {
   const before = currentStep;
   mcPrevGoStep(n);
-  if (wizMode === "mc") {
-    if (currentStep === 3 && before !== 3) mcEnterMaterials();
-    if (currentStep === 4 && before !== 4) mcEnterExport();
-  }
+  if (wizMode === "mc" && currentStep === 2 && before !== 2) mcEnterWorkspace();
 };
 
 $("mcExportSchem").onclick = mcDoExport;
-$("mcRestart").onclick = mcRestart;
 $("mcBackToStart").onclick = mcRestart;

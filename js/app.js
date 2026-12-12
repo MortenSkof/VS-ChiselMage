@@ -40,7 +40,7 @@ let paletteReady = null;
    ========================================================= */
 const WIZARD_STEPS = {
   standard: { names: ["Source", "Grid", "Crop", "Palette", "Export"], sections: [1, 2, 3, 4, 5] },
-  mc:       { names: ["Source", "View & crop", "Materials", "Export"], sections: [1, 6, 7, 8] }
+  mc:       { names: ["Source", "Workspace"], sections: [1, 6] }
 };
 let wizMode = "standard";
 let currentStep = 1;

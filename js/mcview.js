@@ -5,6 +5,13 @@
  * occluded interiors are invisible anyway, and it keeps 1M+ builds fluid.
  * A crop box is visualised by dimming everything outside it.
  *
+ * Air is decided per cell either by palette index (data.airSet) or by a
+ * parallel kind array (data.kind: 0 air, 1 plain, 2 chiseled) — the VS-result
+ * preview uses the kind array. Chiseled blocks render as full cubes in their
+ * majority colour by default; with data.showMicro each chiseled block's 16³
+ * micro-voxels are drawn as 1/16 cubes instead (air-adjacent + outer-face
+ * voxels only, so interior fill is skipped).
+ *
  * Browser-only. Exposes window.MCView.
  */
 (function (root) {
@@ -14,6 +21,7 @@
 
   var DIM_COLOR = 0x3a3a42;   // outside-crop tint
   var SHELL_THRESHOLD = 200000; // above this, render only air-adjacent cells
+  var AIRVOX = 255;             // micro-voxel air marker (matches mctransform)
 
   function init(canvasId) {
     if (viewers[canvasId]) return Promise.resolve(viewers[canvasId]);
@@ -76,6 +84,9 @@
   /* Build instanced meshes. data:
    *   size [sx,sy,sz], blocks Uint32Array (palette idx, x fastest), colors: Map idx->hex,
    *   airSet: Set of idx, crop {x,y,z,sx,sy,sz} (optional)
+   * VS-result mode adds:
+   *   kind Uint8Array (0 air/1 plain/2 chiseled), matIdx Uint32Array (majority MC idx),
+   *   microMap Map(cellIdx -> Uint8Array 4096), showMicro bool
    */
   function build(st, data) {
     var THREE = st.THREE;
@@ -87,6 +98,8 @@
     }
     var sx = data.size[0], sy = data.size[1], sz = data.size[2];
     var blocks = data.blocks;
+    var kind = data.kind || null;
+    var matIdx = data.matIdx || null;
     var airSet = data.airSet || new Set();
     var colors = data.colors || {};
     var crop = data.crop || { x: 0, y: 0, z: 0, sx: sx, sy: sy, sz: sz };
@@ -94,36 +107,71 @@
       return x >= crop.x && x < crop.x + crop.sx && y >= crop.y && y < crop.y + crop.sy && z >= crop.z && z < crop.z + crop.sz;
     };
 
+    var airAt = function (i) { return kind ? kind[i] === 0 : airSet.has(blocks[i]); };
+    var isAir = function (x, y, z) {
+      if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return true;
+      return airAt((y * sz + z) * sx + x);
+    };
+
     // Only air-adjacent cells above the shell threshold: occluded interiors
     // are invisible with opaque materials, and this keeps big builds fluid.
     var volume = sx * sy * sz;
     var shell = data.shell !== undefined ? data.shell : volume > SHELL_THRESHOLD;
 
-    var isAir = function (x, y, z) {
-      if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return true;
-      return airSet.has(blocks[(y * sz + z) * sx + x]);
-    };
     var solid = shell ? function (x, y, z) {
-      var i = (y * sz + z) * sx + x, v = blocks[i];
-      if (airSet.has(v)) return false;
       return !isAir(x + 1, y, z) || !isAir(x - 1, y, z) || !isAir(x, y + 1, z) ||
              !isAir(x, y - 1, z) || !isAir(x, y, z + 1) || !isAir(x, y, z - 1);
-    } : function (x, y, z) { return !airSet.has(blocks[(y * sz + z) * sx + x]); };
+    } : function () { return true; };
 
     // collect per-colour instance lists (inside crop) + dimmed (outside)
     var inside = {}, outside = {};
+    var microMap = data.microMap || null;
+    var showMicro = !!(microMap && data.showMicro);
+    var subInside = {};   // hex -> [[cx,cy,cz,mx,my,mz]]
+    var microModeCells = 0;
     for (var y = 0; y < sy; y++) {
       for (var z = 0; z < sz; z++) {
         for (var x = 0; x < sx; x++) {
           var i = (y * sz + z) * sx + x;
-          var v = blocks[i];
-          if (airSet.has(v)) continue;
+          if (airAt(i)) continue;
+          if (showMicro && kind[i] === 2 && microMap.has(i)) {
+            collectMicro(microMap.get(i), x, y, z);
+            microModeCells++;
+            continue;
+          }
+          var v = kind ? matIdx[i] : blocks[i];
           var c = colors[v] || '#ff00ff';
           if (inCrop(x, y, z)) { (inside[c] = inside[c] || []).push(i); }
           else { (outside[c] = outside[c] || []).push(i); }
         }
       }
     }
+
+    function collectMicro(mv, cx, cy, cz) {
+      for (var my = 0; my < 16; my++)
+        for (var mz = 0; mz < 16; mz++)
+          for (var mx = 0; mx < 16; mx++) {
+            var mvv = mv[(my * 16 + mz) * 16 + mx];
+            if (mvv === AIRVOX) continue;
+            if (!subVisible(mv, mx, my, mz, cx, cy, cz)) continue;
+            var hex = colors[mvv] || '#ff00ff';
+            (subInside[hex] = subInside[hex] || []).push([cx, cy, cz, mx, my, mz]);
+          }
+    }
+
+    function subVisible(mv, mx, my, mz, cx, cy, cz) {
+      var dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+      for (var d = 0; d < 6; d++) {
+        var nx = mx + dirs[d][0], ny = my + dirs[d][1], nz = mz + dirs[d][2];
+        if (nx >= 0 && nx < 16 && ny >= 0 && ny < 16 && nz >= 0 && nz < 16) {
+          if (mv[(ny * 16 + nz) * 16 + nx] === AIRVOX) return true;
+        } else if (isAir(cx + dirs[d][0], cy + dirs[d][1], cz + dirs[d][2])) {
+          return true;   // outer face looks into an air neighbour cell
+        }
+      }
+      return false;
+    }
+
     // decode indices -> coordinates lazily
     function coord(i) {
       var x = i % sx, zr = Math.floor(i / sx) % sz, yr = Math.floor(i / (sx * sz));
@@ -155,8 +203,23 @@
       st.group.add(mesh);
       total += list.length;
     };
+    var geoSub = new THREE.BoxGeometry(1 / 16, 1 / 16, 1 / 16);
+    var bucketSub = function (list, hex) {
+      if (!list || !list.length) return;
+      var mesh = new THREE.InstancedMesh(geoSub, matFor(hex, false), list.length);
+      var M = new THREE.Matrix4();
+      for (var j = 0; j < list.length; j++) {
+        var p = list[j];
+        M.makeTranslation(p[0] + (p[3] + 0.5) / 16, p[1] + (p[4] + 0.5) / 16, p[2] + (p[5] + 0.5) / 16);
+        mesh.setMatrixAt(j, M);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      st.group.add(mesh);
+      total += list.length;
+    };
     Object.keys(inside).forEach(function (hex) { bucket(inside[hex], hex, false); });
     Object.keys(outside).forEach(function (hex) { bucket(outside[hex], hex, true); });
+    Object.keys(subInside).forEach(function (hex) { bucketSub(subInside[hex], hex); });
 
     // frame the model
     var cx = sx / 2, cy = sy / 2, cz = sz / 2;
