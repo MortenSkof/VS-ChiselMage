@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.16.1</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.16.2</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks (workspace: scale, flip, chiseled downscale) · local processing</div>
 </header>
 
@@ -549,7 +549,7 @@
           <summary>Detail preservation <span class="mc-sec-hint" id="mcChiselRead">scale 1× — all plain</span></summary>
           <label class="switch" style="display:block;margin-bottom:6px">
             <input type="checkbox" id="mcChiselOn" checked>
-            Chiseled downscale — re-chisel mixed regions onto 16³ micro-voxels
+            Chiseled downscale (export setting) — re-chisel mixed regions onto 16³ micro-voxels
           </label>
           <div class="sliderline">
             <span class="lab">Chisel threshold</span>
@@ -584,7 +584,7 @@
             <button type="button" id="mcExportSchem">⬇ Download VS schematic (.json)</button>
             <button type="button" class="ghost" id="mcBackToStart">↺ Start over</button>
           </div>
-          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks at 1:1 plus chiseled blocks with voxel BlockEntities. Import in-game with <code>/we import &lt;filename&gt;</code> (file goes into <code>WorldEdit/Schematics</code>). Above ~200 KiB use the server-side path — the client import dialog refuses bigger files.</div>
+          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks at 1:1 plus chiseled blocks with voxel BlockEntities. Put it under the server's <code>WorldEdit/</code> folder (for example <code>WorldEdit/Schematics/</code>). Direct paste after marking: <code>/we import Schematics/name.json</code>. To load it into the import-tool preview: <code>/we ims /Schematics/name.json</code>. If the file is directly in <code>WorldEdit/</code>, omit <code>Schematics/</code>. Above ~200 KiB use the server-side path — the client import dialog refuses bigger files.</div>
         </details>
 
       </aside>
@@ -595,8 +595,8 @@
             <button type="button" id="mcViewOrig" class="active">Original MC</button>
             <button type="button" id="mcViewResult">VS result</button>
           </div>
-          <label class="switch" id="mcMicroWrap" title="Render each chiseled block's 16³ micro-voxels" style="display:none">
-            <input type="checkbox" id="mcShowMicro"> Chisel detail
+          <label class="switch" id="mcMicroWrap" title="Preview only: render each chiseled block's 16³ micro-voxels; this does not affect the exported schematic" style="display:none">
+            <input type="checkbox" id="mcShowMicro"> Show chiseled micro-voxels (preview only)
           </label>
           <span class="grow"></span>
           <span class="hint" id="mc3dHud" style="margin:0"></span>
@@ -611,7 +611,7 @@
             <canvas id="mc3d" style="display:block; width:100%; height:520px"></canvas>
           </div>
         </div>
-        <div class="hint">Drag to orbit · wheel to zoom. "Original MC" shows the source with the crop dimmed; "VS result" shows exactly what will be placed — toggle <b>Chisel detail</b> to see the 16³ micro-voxels inside chiseled blocks.</div>
+        <div class="hint">Drag to orbit · wheel to zoom. "Original MC" shows the source with the crop dimmed; "VS result" shows exactly what will be placed. The preview-only toggle reveals 16³ micro-voxels and does not change the exported file.</div>
       </div>
     </div>
   </section>
