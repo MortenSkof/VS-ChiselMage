@@ -30,6 +30,7 @@ let mcState = {
   lastJson: null,        // serialized VS schematic of the last build
   lastStats: null,
   lastOutput: null,      // {size, kind, matIdx, microMap, scale}
+  buildPending: false,
   mcColors: null,        // fetched mc-colors.json
   curated: null          // fetched mc-vs-map.json
 };
@@ -294,20 +295,42 @@ function mcUpdateChiselUi() {
 
 /* ---------------- worker / build pipeline ---------------- */
 
-let mcWorker = null, mcJobId = 0, mcAwaitId = 0, mcDeferTimer = 0;
+let mcWorker = null, mcWorkerFailed = false, mcJobId = 0, mcAwaitId = 0, mcDeferTimer = 0;
+
+function mcSetBuildPending(pending) {
+  mcState.buildPending = pending;
+  const btn = $("mcExportSchem");
+  if (btn) {
+    btn.disabled = pending || !mcState.lastJson;
+    btn.textContent = pending ? "⏳ Building current schematic…" : "⬇ Download VS schematic (.json)";
+  }
+  if (pending && mcState.view === "result") $("mc3dHud").textContent = "Updating VS result…";
+}
 
 function mcGetWorker() {
+  if (mcWorkerFailed) return null;
   if (mcWorker !== null) return mcWorker;
   try {
-    mcWorker = new Worker("js/mcworker.js");
+    mcWorker = new Worker("js/mcworker.js?v=2166");
     mcWorker.onmessage = e => mcWorkerResult(e.data);
-    mcWorker.onerror = () => { mcWorker = null; };
-  } catch (e) { mcWorker = null; }
+    mcWorker.onerror = () => {
+      if (mcWorker && mcWorker.terminate) mcWorker.terminate();
+      mcWorker = null;
+      mcWorkerFailed = true;
+      clearTimeout(mcDeferTimer);
+      mcRunBuild();
+    };
+  } catch (e) { mcWorker = null; mcWorkerFailed = true; }
   return mcWorker;
 }
 
 function mcSchedule() {
   clearTimeout(mcDeferTimer);
+  mcAwaitId = -1; // invalidate any slower result from the previous settings immediately
+  if (mcState.parsed) {
+    mcState.lastJson = null;
+    mcSetBuildPending(true);
+  }
   mcDeferTimer = setTimeout(mcRunBuild, 150);
 }
 
@@ -329,11 +352,19 @@ function mcBuildPayload() {
 
 function mcRunBuild() {
   if (!mcState.parsed) return;
+  mcSetBuildPending(true);
   const payload = mcBuildPayload();
   mcAwaitId = payload.id;
   const w = mcGetWorker();
-  if (w) { w.postMessage(payload); return; }
-  // main-thread fallback (no Worker / importScripts failure)
+  if (w) {
+    try { w.postMessage(payload); return; }
+    catch (err) {
+      if (w.terminate) w.terminate();
+      mcWorker = null;
+      mcWorkerFailed = true;
+    }
+  }
+  // main-thread fallback (no Worker, or a worker startup/message error)
   try {
     const res = MCTransform.toVSSchematic(payload.parsed, payload.mapping, payload.opts);
     mcWorkerResult({
@@ -351,6 +382,18 @@ function mcRunBuild() {
 function mcWorkerResult(d) {
   if (d.id !== mcAwaitId) return;   // stale result
   if (!d.ok) {
+    if (mcWorker && !mcWorkerFailed) {
+      if (mcWorker.terminate) mcWorker.terminate();
+      mcWorker = null;
+      mcWorkerFailed = true;
+      mcRunBuild();
+      return;
+    }
+    mcState.lastJson = null;
+    mcState.lastStats = null;
+    mcState.lastOutput = null;
+    mcSetBuildPending(false);
+    if (mcState.view === "result") $("mc3dHud").textContent = "⚠ Preview build failed";
     $("mcExportSize").textContent = "⚠ " + d.message;
     return;
   }
@@ -361,6 +404,7 @@ function mcWorkerResult(d) {
     size: out.size, kind: out.kind, matIdx: out.matIdx,
     microMap: new Map(out.microEntries), scale: out.scale
   };
+  mcSetBuildPending(false);
 
   const st = d.stats;
   const kib = (st.jsonBytes / 1024).toFixed(0);
@@ -493,13 +537,14 @@ function mcRenderMappingTable() {
 /* ---------------- export ---------------- */
 
 function mcDoExport() {
+  if (mcState.buildPending) return;
   if (!mcState.lastJson) { mcRunBuild(); return; }
   const st = mcState.lastStats;
   if (st && st.unmappedCells > 0) {
     const go = confirm(`${fmtInt(st.unmappedCells)} cells use blocks with no VS mapping — they are SKIPPED (air) in the export.\n\nExport anyway? Cancel to resolve them in the Materials section.`);
     if (!go) return;
   }
-  const name = (mcState.fileName.replace(/\.(litematic|schem|schematic)$/i, "") || "mc-import") + "-vs.json";
+  const name = MCFilename.forExport(mcState.fileName, mcState.scale);
   const blob = new Blob([mcState.lastJson], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -521,6 +566,7 @@ function mcRestart() {
   mcState.showMicro = false;
   mcState.lastJson = null; mcState.lastStats = null; mcState.lastOutput = null;
   mcAwaitId = 0;
+  mcSetBuildPending(false);
   $("mcFileInput").value = "";
   $("mcFileInfo").style.display = "none";
   $("mc3dEmpty").style.display = "";

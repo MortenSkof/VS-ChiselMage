@@ -29,6 +29,16 @@ console.log('== shipped data ==');
   ok(bad.length === 0, `every curated code resolves in the runtime registry (bad: ${bad.map((b) => b.code)})`);
   const noColor = Object.values(curated).filter((e) => !/^#[0-9a-f]{6}$/.test(e.color));
   ok(noColor.length === 0, 'every curated entry has a hex color');
+  const woolExpectations = {
+    'minecraft:white_wool': 'game:creativeblock-79',
+    'minecraft:brown_wool': 'game:planks-acacia-ud',
+    'minecraft:black_wool': 'game:cobblestone-obsidian'
+  };
+  for (const [mc, code] of Object.entries(woolExpectations)) {
+    const entry = curated[mc];
+    const block = entry && reg.blocks.find((b) => b.code === entry.code);
+    ok(entry && entry.code === code && block && block.type === 'Block', `${mc} maps to a full solid block, not a face coating`);
+  }
   ok(mcColors['minecraft:stone'] && mcColors['minecraft:oak_planks'] && mcColors['minecraft:glass'], 'key MC colors present');
 }
 

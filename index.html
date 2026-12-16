@@ -10,7 +10,7 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.16.4</span></h1>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.16.6</span></h1>
   <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks (workspace: scale, flip, chiseled downscale) · local processing</div>
 </header>
 
@@ -582,10 +582,10 @@
           <div class="stats-cards" id="mcStatsCards" style="margin-top:8px"></div>
           <div class="hint warn" id="mcSizeWarn" style="display:none"></div>
           <div class="export-row">
-            <button type="button" id="mcExportSchem">⬇ Download VS schematic (.json)</button>
+            <button type="button" id="mcExportSchem" disabled>⬇ Download VS schematic (.json)</button>
             <button type="button" class="ghost" id="mcBackToStart">↺ Start over</button>
           </div>
-          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks at 1:1 plus chiseled blocks with voxel BlockEntities. Put it under the server's <code>WorldEdit/</code> folder (for example <code>WorldEdit/Schematics/</code>). Direct paste after marking: <code>/we import Schematics/name.json</code>. To load it into the import-tool preview: <code>/we ims /Schematics/name.json</code>. If the file is directly in <code>WorldEdit/</code>, omit <code>Schematics/</code>. Above ~200 KiB use the server-side path — the client import dialog refuses bigger files.</div>
+          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks at 1:1 plus chiseled blocks with voxel BlockEntities. Put it under the server's <code>WorldEdit/</code> folder (for example <code>WorldEdit/Schematics/</code>). Direct paste after marking: <code>/we import Schematics/name.json</code>. To load it into the import-tool preview: <code>/we ims /Schematics/name.json</code>. If the file is directly in <code>WorldEdit/</code>, omit <code>Schematics/</code>. Export downloads use a unique space-free filename with the selected scale; in the in-game WorldEdit overlay, select that exact file. For manual <code>/we ims</code> entry, avoid spaces in the filename because the command parser splits on spaces. Above ~200 KiB use the server-side path — the client import dialog refuses bigger files.</div>
         </details>
 
       </aside>
@@ -632,9 +632,10 @@
 <script src="js/mcformats.js"></script>
 <script src="js/mcmap.js"></script>
 <script src="js/mcexport.js"></script>
-<script src="js/mctransform.js?v=2164"></script>
+<script src="js/mctransform.js?v=2165"></script>
 <script src="js/app.js"></script>
 <script src="js/mcview.js"></script>
-<script src="js/mcimport.js?v=2164"></script>
+<script src="js/mcfilename.js?v=2165"></script>
+<script src="js/mcimport.js?v=2166"></script>
 </body>
 </html>

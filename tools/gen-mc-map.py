@@ -95,10 +95,10 @@ CURATED = [
     ('minecraft:glass', 'game:glass-plain'),
     ('minecraft:tinted_glass', 'game:glass-smoky'),
     ('minecraft:glowstone', 'game:creativeglow-79'),
-    # wool (only 3 VS colors exist; the rest fall through to nearest creative color)
-    ('minecraft:white_wool', 'game:wool-white-up'),
-    ('minecraft:brown_wool', 'game:wool-brown-up'),
-    ('minecraft:black_wool', 'game:wool-black-up'),
+    # Wool colors need solid block variants; the wool-* variants are face coatings
+    ('minecraft:white_wool', 'game:creativeblock-79'),
+    ('minecraft:brown_wool', 'game:planks-acacia-ud'),
+    ('minecraft:black_wool', 'game:cobblestone-obsidian'),
     # extras
     ('minecraft:snow_block', 'game:plaster-plain'),
     ('minecraft:clay', 'game:plaster-plain'),

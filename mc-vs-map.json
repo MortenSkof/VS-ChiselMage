@@ -194,16 +194,16 @@
    "color": "#dadada"
   },
   "minecraft:white_wool": {
-   "code": "game:wool-white-up",
-   "color": "#dbcbb7"
+   "code": "game:creativeblock-79",
+   "color": "#dadada"
   },
   "minecraft:brown_wool": {
-   "code": "game:wool-brown-up",
-   "color": "#75614b"
+   "code": "game:planks-acacia-ud",
+   "color": "#77432d"
   },
   "minecraft:black_wool": {
-   "code": "game:wool-black-up",
-   "color": "#3f3830"
+   "code": "game:cobblestone-obsidian",
+   "color": "#16111d"
   },
   "minecraft:snow_block": {
    "code": "game:plaster-plain",
