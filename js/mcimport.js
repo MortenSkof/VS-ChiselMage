@@ -268,6 +268,9 @@ function mcSetScale(s, from) {
   if (from !== "num") $("mcScaleNum").value = Math.round(s * 1000) / 1000;
   if (from !== "slider") $("mcScaleSlider").value = clampi(Math.round(4 * Math.log2(s)), -16, 12);
   mcUpdateScaleInfo();
+  // Scaling is an output transform. Switch off the unchanged source view so
+  // the user immediately sees the rebuilt VS result in the live preview.
+  if (mcState.parsed && mcState.view !== "result") mcSetView("result", true);
   mcSchedule();
 }
 
