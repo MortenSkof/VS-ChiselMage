@@ -183,6 +183,18 @@ console.log('== chiseled export: BE roundtrip matches micro data ==');
   ok(entF.cuboids.join(',') === ent.cuboids.join(','), 'y-flip of a y-uniform fixture is cuboid-identical');
 }
 
+console.log('== serialized chiseled payload preserves source air ==');
+{
+  const p = fakeParsed(2, 2, 2, (x, y) => (y === 0 ? 0 : 3)); // lower half stone, upper half air
+  const res = MT.toVSSchematic(p, MAP3, { scale: 0.5 });
+  const t = S.treeDict(S.readTree(S.a85decode(res.schematic.BlockEntities['0'])));
+  const vol = S.decodeVoxels(t.cuboids);
+  let solid = 0, air = 0;
+  for (const v of vol) { if (v === S.AIR) air++; else solid++; }
+  ok(res.stats.chiseledBlocks === 1, 'mixed occupied/air output cell is chiseled');
+  ok(solid === 2048 && air === 2048, `serialized voxel volume preserves half-air shape (${solid} solid / ${air} air)`);
+}
+
 console.log('== fractional downscale f=1.5 ==');
 {
   const p = fakeParsed(3, 3, 3, (x) => x % 2);

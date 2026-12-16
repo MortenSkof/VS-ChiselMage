@@ -329,7 +329,7 @@
       }
       // chiseled block: 16³ slot volume from the micro data
       var local = {}, localCodes = [], localIds = [], slot = 0;
-      var volArr = new Uint8Array(VOX3);
+      var volArr = new Uint8Array(VOX3).fill(AIRVOX);
       for (var v = 0; v < VOX3; v++) {
         var m = cls.micro[v];
         if (m === AIRVOX) continue;

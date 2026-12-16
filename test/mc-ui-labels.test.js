@@ -19,9 +19,9 @@ function codeHas(pattern, message) {
   }
 }
 
-has(/v2\.16\.3/, 'page version reflects this preview update');
-has(/Scale changes switch the preview to VS result/i, 'scale control explains the live result view');
-has(/src="js\/mcimport\.js\?v=\d+"/, 'MC UI script URL is cache-busted');
+has(/v2\.16\.4/, 'page version reflects the air-preservation fix');
+has(/src="js\/mcimport\.js\?v=2164"/, 'MC UI script URL is cache-busted');
+has(/src="js\/mctransform\.js\?v=2164"/, 'MC transform URL is cache-busted');
 codeHas(/if\s*\(mcState\.parsed && mcState\.view !== "result"\)\s*mcSetView\("result", true\)/, 'scale change switches to the result preview before rebuilding');
 has(/Chiseled downscale[^<]*\(export setting\)/, 'chiseled generation control is explicitly marked as export-setting');
 has(/Show chiseled micro-voxels \(preview only\)/, 'micro-voxel toggle is explicitly marked preview-only');
