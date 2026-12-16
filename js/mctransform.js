@@ -245,7 +245,10 @@
     var s = resolveScale(opts.scale);
     var thresh = opts.threshold === undefined ? 0.05 : opts.threshold;
     var chiselOn = opts.chisel !== false;
-    var microCap = opts.microCap === undefined ? 2 * 1024 * 1024 : opts.microCap;
+    // Preview micro detail kept in RAM: 4096 B per chiseled cell. 8M voxels
+    // (8 MB) ≈ 2000 chiseled cells fully detailed; larger builds keep the
+    // LOWEST cells detailed (y-major order) and mcimport.js reports the cap.
+    var microCap = opts.microCap === undefined ? 8 * 1024 * 1024 : opts.microCap;
     var microMap = new Map(), microUsed = 0;
 
     var outSize, classify;
@@ -281,7 +284,7 @@
     }
 
     var blockCodes = { '0': 'game:air', '1': 'game:chiseledblock' };
-    var nextId = 2, codeToId = {};
+    var nextId = 2, codeToId = { 'game:chiseledblock': 1 };
     function idFor(code) {
       code = code.indexOf(':') < 0 ? 'game:' + code : code;
       if (codeToId[code] === undefined) {
@@ -336,6 +339,16 @@
         volArr[v] = local[c2];
       }
       for (var lc = 0; lc < localCodes.length; lc++) localIds.push(idFor(localCodes[lc]));
+      if (!localCodes.length) {
+        // Micro data existed but no voxel mapped to a material: never emit an
+        // empty/partially-assigned chiseled BE (slot 0 cuboid with no material).
+        // Fall through as a plain majority block instead.
+        var idFallback = idFor(code);
+        blockIds[ci] = idFallback;
+        counts[code] = (counts[code] || 0) + 1;
+        plainBlocks++;
+        continue;
+      }
       var cuboids = S.mergeBest(volArr);
       chiselOps += cuboids.length;
       entities[String(key)] = S.a85encode(S.chiselBlockEntity(x, yr, zr, localIds, localCodes, cuboids));

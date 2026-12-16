@@ -228,5 +228,34 @@ console.log('== world fixture: Dwarf.litematic halved with chisel ==');
   ok(q.schematic.SizeX === 7 && q.schematic.SizeY === 14 && q.schematic.SizeZ === 8, `quartered size (got ${q.schematic.SizeX}x${q.schematic.SizeY}x${q.schematic.SizeZ})`);
 }
 
+console.log('== regression: chiseled cells never serialize as null (server NRE 2026-12-16) ==');
+{
+  // codeToId['game:chiseledblock'] must be seeded: chiseled BlockIds went
+  // `undefined` -> JSON null -> server's Newtonsoft threw on List<int> ->
+  // ImportTool previewed a NULL schematic -> "Object reference not set".
+  const p = fakeParsed(4, 4, 4, (x) => (x % 2));
+  const res = MT.toVSSchematic(p, MAP3, { scale: 0.5 });
+  const json = JSON.stringify(res.schematic);
+  ok(!/"BlockIds":\[[^\]]*null/.test(json), 'no null in serialized BlockIds');
+  ok(res.schematic.BlockIds.every(id => typeof id === 'number'), 'every BlockIds entry is a number');
+  const chId = Object.keys(res.schematic.BlockCodes).find(k => res.schematic.BlockCodes[k] === 'game:chiseledblock');
+  ok(res.schematic.BlockIds.filter(id => id === Number(chId)).length === 8, 'all 8 chiseled cells carry the chiseledblock id');
+  // and the WorldEdit reader round-trips what it needs: BE keys == chiseled positions
+  const beKeys = new Set(Object.keys(res.schematic.BlockEntities).map(Number));
+  const chCells = new Set(res.schematic.Indices.filter((_, i) => res.schematic.BlockIds[i] === Number(chId)));
+  ok(beKeys.size === chCells.size && [...beKeys].every(k => chCells.has(k)), 'BE positions == chiseled positions');
+  // empty-material chiseled cell falls back to a plain block, never a broken BE
+  const MAP2 = MAP3.slice(0, 2);
+  const p2 = fakeParsed(2, 2, 2, (x, y) => (x % 2 ? 2 : 0)); // half unmapped micro
+  const res2 = MT.toVSSchematic(p2, MAP2, { scale: 0.5 });
+  const e = S.treeDict(S.readTree(S.a85decode(res2.schematic.BlockEntities['0'])));
+  ok((e.materials || []).length > 0 || res2.schematic.BlockEntities['0'] === undefined, 'no material-less chiseled BE');
+  const matsOk = Object.keys(res2.schematic.BlockEntities).every(k => {
+    const t = S.treeDict(S.readTree(S.a85decode(res2.schematic.BlockEntities[k])));
+    return (t.materials || []).length > 0 && (t.cuboids || []).length > 0;
+  });
+  ok(matsOk, 'every emitted BE has materials and cuboids');
+}
+
 console.log(`\nmctransform: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
