@@ -2,60 +2,82 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>VS ChiselMage — ChiselGraph Export</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChiselMage Studio — Vintage Story build workshop</title>
+<meta name="description" content="Turn images, lettering, patterns and Minecraft schematics into Vintage Story ChiselGraph guides and WorldEdit builds. Private, local and browser-based.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='12' width='76' height='76' rx='18' fill='%23d9ff6c'/><path d='M30 30h40v40H30zM42 42h16v16H42z' fill='%23131714'/></svg>">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/studio.css?v=3000">
 </head>
 <body>
-
-<header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.16.6</span></h1>
-  <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks (workspace: scale, flip, chiseled downscale) · local processing</div>
+<a class="skip-link" href="#studioMain">Skip to workspace</a>
+<header class="studio-header">
+  <button type="button" class="studio-brand" id="studioHome" aria-label="ChiselMage Studio home">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.0.0</b></small></span>
+  </button>
+  <div class="studio-header-note">From reference to finished build.</div>
+  <span class="privacy-pill"><span aria-hidden="true">●</span> Local only · nothing uploaded</span>
 </header>
+<nav class="studio-nav" id="studioNav" aria-label="Build workflows">
+  <span class="studio-nav-label">WORKSPACE</span>
+  <button type="button" data-studio-source="image"><span aria-hidden="true">▧</span> Image</button>
+  <button type="button" data-studio-source="text"><span aria-hidden="true">T</span> Lettering</button>
+  <button type="button" data-studio-source="eyesore"><span aria-hidden="true">✣</span> Pattern lab</button>
+  <button type="button" data-studio-source="minecraft"><span aria-hidden="true">◆</span> Minecraft import</button>
+  <span class="studio-nav-spacer"></span>
+  <button type="button" class="studio-home-link" id="studioSources">All sources <span aria-hidden="true">↗</span></button>
+</nav>
+<div class="studio-status" id="studioStatus" role="status" aria-live="polite">Choose a source to open your workspace.</div>
+<nav class="wiz-rail" id="wizRail" aria-label="Legacy workflow state" hidden></nav>
+<main class="wiz-main studio-main" id="studioMain">
 
-<nav class="wiz-rail" id="wizRail" aria-label="Wizard steps"></nav>
-
-<main class="wiz-main">
-
-  <!-- ============ STEP 1 · SOURCE ============ -->
-  <section class="card wiz-step active" data-step="1">
-    <h2><span class="num">1</span> Choose your source <span class="tag">what should become a build guide?</span></h2>
-
-    <div class="source-choice">
-      <div class="choice active" id="choiceImage">
-        <span class="icon">🖼</span>
-        <span class="ttl">Image</span>
-        <span class="dsc">Photo, logo, pixel art, screenshot — crop exactly the region you want</span>
-      </div>
-      <div class="choice" id="choiceText">
-        <span class="icon">🔤</span>
-        <span class="ttl">Text</span>
-        <span class="dsc">Type text in any font — rendered and chiseled into blocks</span>
-      </div>
-      <div class="choice" id="choiceEyesore">
-        <span class="icon">🎲</span>
-        <span class="ttl">Eye sore</span>
-        <span class="dsc">Random repeating pattern — tune how ugly, reroll until it hurts</span>
-      </div>
-      <div class="choice" id="choiceMinecraft">
-        <span class="icon">🧱</span>
-        <span class="ttl">Minecraft build</span>
-        <span class="dsc">Import a .litematic or .schem build — view in 3D, crop, remap materials, place it in VS</span>
-      </div>
+  <!-- ============ SOURCE LAUNCHER ============ -->
+  <section class="source-hub wiz-step active" data-step="1" aria-labelledby="sourceHubTitle">
+    <div class="source-hub-intro">
+      <span class="eyebrow">VINTAGE STORY BUILD WORKSHOP</span>
+      <h1 id="sourceHubTitle">Make something worth chiseling.</h1>
+      <p>Start with an image, crisp lettering, a seamless pattern, a Minecraft build, or an existing Vintage Story schematic. Tune beside a live preview; export a guide or a finished WorldEdit build.</p>
     </div>
+    <div class="source-choice" role="group" aria-label="Choose a source">
+      <button type="button" class="choice active" id="choiceImage">
+        <span class="choice-number">01</span><span class="icon" aria-hidden="true">▧</span>
+        <span class="ttl">Image to build</span>
+        <span class="dsc">Crop a photo, logo or sprite. Quantize it into a ChiselGraph guide or a finished relief.</span>
+        <span class="choice-action">Open image workspace <b>→</b></span>
+      </button>
+      <button type="button" class="choice" id="choiceText">
+        <span class="choice-number">02</span><span class="icon" aria-hidden="true">T</span>
+        <span class="ttl">Lettering</span>
+        <span class="dsc">Set sharp, readable voxel lettering with your font, weight, alignment and optional outline.</span>
+        <span class="choice-action">Open lettering workspace <b>→</b></span>
+      </button>
+      <button type="button" class="choice" id="choiceEyesore">
+        <span class="choice-number">03</span><span class="icon" aria-hidden="true">✣</span>
+        <span class="ttl">Pattern lab</span>
+        <span class="dsc">Generate deterministic, gloriously loud repeating patterns. Tune, mirror and seam-check.</span>
+        <span class="choice-action">Open pattern lab <b>→</b></span>
+      </button>
+      <button type="button" class="choice" id="choiceMinecraft">
+        <span class="choice-number">04</span><span class="icon" aria-hidden="true">◆</span>
+        <span class="ttl">Minecraft import</span>
+        <span class="dsc">Bring a .litematic, .schem or .schematic. Crop, scale, map materials and preserve detail.</span>
+        <span class="choice-action">Choose a Minecraft file <b>→</b></span>
+      </button>
+    </div>
+    <div class="source-hub-foot"><span><b>Private by design.</b> Files are processed in this browser tab.</span><span>ChiselGraph PNG · plan JSON · WorldEdit schematic</span></div>
 
-    <div id="mcControls" style="display:none">
-      <label class="fl">Minecraft schematic file</label>
+    <div id="mcControls" class="mc-source-drop" style="display:none">
+      <label class="fl" for="mcFileInput">Minecraft schematic file</label>
       <input type="file" id="mcFileInput" accept=".litematic,.schem,.schematic,application/gzip,application/x-gzip">
-      <div class="hint">Litematica <code>.litematic</code>, Sponge/WorldEdit <code>.schem</code> and legacy MCEdit <code>.schematic</code>. Everything is parsed locally in your browser — nothing is uploaded.</div>
+      <div class="hint">Drop a file here or choose one above. Litematica <code>.litematic</code>, Sponge/WorldEdit <code>.schem</code> and legacy MCEdit <code>.schematic</code>. Everything is parsed locally in your browser — nothing is uploaded.</div>
       <div class="hint" id="mcFileInfo" style="display:none"></div>
       <div class="hint warn" id="mcParseError" style="display:none"></div>
     </div>
 
-    <div class="wiz-nav">
+    <div class="wiz-nav" hidden>
       <span class="spacer"></span>
-      <button type="button" data-nav="next" id="srcNextBtn">Next: Workspace →</button>
+      <button type="button" data-nav="next" id="srcNextBtn" hidden>Next: Workspace →</button>
     </div>
   </section>
 
@@ -63,11 +85,13 @@
   <!-- Same one-page pattern as the MC workspace (data-step 6): every knob in a
        left sidebar accordion, one live preview area on the right with a
        Crop | Result toggle. v2.16 -->
-  <section class="card wiz-step" data-step="7">
-    <h2><span class="num">2</span> Workspace <span class="tag">every knob live — tune while you watch</span></h2>
-
-    <div class="mc-work">
-      <aside class="mc-side" id="wsSide">
+  <section class="studio-workspace wiz-step" data-step="7" aria-labelledby="standardWorkspaceTitle">
+    <div class="workspace-heading">
+      <div><span class="eyebrow">2D BUILD WORKSPACE</span><h1 id="standardWorkspaceTitle">Tune the picture. Watch the blocks.</h1></div>
+      <div class="workspace-heading-meta"><span class="live-dot"></span> Live preview <span class="meta-divider">/</span> crop → flip → sample</div>
+    </div>
+    <div class="mc-work studio-workbench">
+      <aside class="mc-side studio-controls" id="wsSide" aria-label="Image, text and pattern controls">
 
         <details class="mc-sec" open id="srcSec">
           <summary>Source <span class="mc-sec-hint" id="srcHint">image</span></summary>
@@ -187,7 +211,7 @@
           </div>
         </details>
 
-        <details class="mc-sec" open>
+        <details class="mc-sec" data-control-group="grid">
           <summary>Grid &amp; fit <span class="mc-sec-hint" id="gridHint">—</span></summary>
           <div class="row">
             <div class="grow"><label class="fl">Blocks horizontal (X)</label><input type="number" id="blocksX" min="1" max="16" value="2"></div>
@@ -217,7 +241,7 @@
           <div class="hint">Mirroring happens after the crop and before sampling (same locked crop → flip → sample order as the Minecraft branch), so the result preview shows exactly what the export will contain.</div>
         </details>
 
-        <details class="mc-sec" open>
+        <details class="mc-sec" data-control-group="color">
           <summary>Color &amp; dithering <span class="mc-sec-hint" id="colorHint">—</span></summary>
           <div class="row">
             <div class="grow"><label class="fl">Sampling <span style="color:var(--dim)">(how a voxel gets its colour)</span></label>
@@ -294,7 +318,7 @@
           <div class="hint">A voxel turns solid only when at least this share of it covers the subject. Raise it to thin the silhouette, lower it to keep more outline detail.</div>
         </details>
 
-        <details class="mc-sec" open>
+        <details class="mc-sec" data-control-group="palette">
           <summary>Palette <span class="mc-sec-hint" id="paletteCountHint">—</span></summary>
           <div id="paletteLoading" class="loading"><div class="spinner"></div>Loading block palette from game assets…</div>
           <div id="paletteError" class="hint warn" style="display:none"></div>
@@ -346,51 +370,20 @@
           <div class="suggested-grid" id="suggestedGrid" style="display:none"></div>
         </details>
 
-        <details class="mc-sec" open>
-          <summary>Export <span class="mc-sec-hint" id="exportSizeHint">—</span></summary>
-          <div class="hint" id="sizeInfoLine" style="margin-top:2px">Export size: <b id="sizeInfo">32×16</b> px — exact multiples of 16 so ChiselGraph maps 1 px = 1 voxel per block face. <span id="previewTag">—</span></div>
-
-          <details id="statsDetails" style="margin-top:8px">
-            <summary id="statsSummary">Per-block voxel stats</summary>
-            <div class="stats-cards" id="statsCards"></div>
-            <details>
-              <summary>Raw stats (copyable)</summary>
-              <pre id="stats"></pre>
-            </details>
-          </details>
-
-          <div class="export-row">
-            <button type="button" id="exportPng">⬇ Download PNG</button>
-            <button type="button" class="secondary" id="exportJson">⬇ Download JSON</button>
-            <button type="button" id="exportSchem">⬇ Download schematic</button>
-            <button type="button" class="ghost" id="copyStats">📋 Copy Stats</button>
-            <button type="button" class="ghost" id="resetAll">↺ Reset</button>
-            <button type="button" class="ghost" id="restartWizard">↺ Start over</button>
-          </div>
-          <div class="export-opts">
-            <label for="schemDepth">Schematic depth</label>
-            <select id="schemDepth">
-              <option value="2" selected>2 voxels — relief (recommended)</option>
-              <option value="1">1 voxel — thin relief</option>
-              <option value="4">4 voxels</option>
-              <option value="8">8 voxels</option>
-              <option value="full">16 — solid block</option>
-            </select>
-            <span id="schemEffort" class="hint" style="margin:0"></span>
-          </div>
-          <div class="hint">The PNG is the overlay image: load it in ChiselGraph as a construction-model reference. Blocks X·Y each contribute one 16×16 block face; transparent pixels stay invisible. The schematic is the <b>finished build</b>: import it in-game with <code>/we import chiselmage-…</code> (WorldEdit privileges) and the chiselled blocks appear already made — no hand chiselling.</div>
-        </details>
-
       </aside>
 
-      <div class="mc-preview">
+      <div class="mc-preview studio-stage">
         <div class="mc-viewbar">
           <span class="hint" id="cropStepTitle" style="margin:0">Crop your image</span>
           <div class="mc-seg" role="group" aria-label="Workspace view">
             <button type="button" id="wsViewCrop" class="active" title="Drag the crop on the source">Crop</button>
             <button type="button" id="wsViewResult" title="The voxelised result — exactly what the export contains">Result</button>
+            <button type="button" id="wsViewCompare" title="Source and voxel result side by side">Compare</button>
           </div>
+          <span class="source-context" id="studioSourceContext">No source loaded</span>
           <span class="grow"></span>
+          <button type="button" class="ghost small editor-tool" id="studioBackdrop" title="Cycle checkerboard, dark and light preview backgrounds">◩ Checker</button>
+          <button type="button" class="ghost small editor-tool" id="studioFocus" aria-pressed="false" title="Maximize the editor; Esc exits focus mode">⛶ Focus</button>
         </div>
 
         <div id="wsCropView">
@@ -436,6 +429,14 @@
             <span class="kbd">←↑↓→</span> nudge crop · <span class="kbd">Shift</span>+<span class="kbd">←↑↓→</span> resize crop · <span class="kbd">R</span> snap to ratio · <span class="kbd">F</span> full image
           </div>
           <div class="hint" id="textCropNote" style="display:none">Text is fitted to the block grid and rasterised straight into voxels, so there is nothing to crop. Set the grid in the sidebar and the lettering in Source — this view only previews what fits.</div>
+        </div>
+
+        <div id="wsCompareView" style="display:none">
+          <div class="compare-grid">
+            <figure class="compare-pane"><figcaption><span>01 · SOURCE</span><b>Original + crop</b></figcaption><div class="compare-canvas-wrap"><canvas id="compareSource" width="320" height="160"></canvas></div></figure>
+            <figure class="compare-pane"><figcaption><span>02 · VINTAGE STORY</span><b>Exact voxel result</b></figcaption><div class="compare-canvas-wrap"><canvas id="compareResult" width="320" height="160"></canvas></div></figure>
+          </div>
+          <div class="compare-note">The source and result share the same live crop, flip, grid and palette state. Guides shown here never enter the exported PNG.</div>
         </div>
 
         <div id="wsResultView" style="display:none">
@@ -487,15 +488,55 @@
           </div>
         </div>
       </div>
+      <aside class="studio-output" id="standardExportDock" aria-labelledby="standardExportTitle">
+        <div class="output-heading"><span class="eyebrow">OUTPUT</span><h2 id="standardExportTitle">Take it into Vintage Story</h2><span class="mc-sec-hint" id="exportSizeHint">—</span></div>
+        <section class="output-card preflight-card">
+          <div class="output-card-title">Export preflight <span class="status-badge" id="studioReadyBadge">WAITING</span></div>
+          <div class="output-size"><b id="sizeInfo">32×16</b><span>px · 1 px = 1 voxel</span></div>
+          <div class="hint" id="sizeInfoLine"><span id="previewTag">—</span> · exact multiples of 16 for ChiselGraph.</div>
+          <ul class="preflight-list" id="studioPreflight"><li>Load a source to begin.</li></ul>
+        </section>
+        <section class="output-card">
+          <div class="output-card-title">Construction guide</div>
+          <p class="output-copy">A transparent ChiselGraph PNG to build from by hand.</p>
+          <button type="button" id="exportPng" class="output-primary">Download ChiselGraph PNG <span>↓</span></button>
+          <button type="button" class="secondary output-secondary" id="exportJson">Download plan JSON <span>↓</span></button>
+        </section>
+        <section class="output-card">
+          <div class="output-card-title">Finished WorldEdit build</div>
+          <p class="output-copy">Pre-chiseled blocks, ready to import. Empty voxels stay empty.</p>
+          <div class="export-opts"><label for="schemDepth">Relief depth</label><select id="schemDepth"><option value="2" selected>2 voxels — recommended</option><option value="1">1 voxel — thin relief</option><option value="4">4 voxels</option><option value="8">8 voxels</option><option value="full">16 — solid block</option></select><span id="schemEffort" class="hint"></span></div>
+          <button type="button" id="exportSchem" class="output-primary">Download VS schematic <span>↓</span></button>
+          <button type="button" class="ghost output-secondary" id="studioCopyGuide">Copy import guide</button>
+          <div class="hint">Select the downloaded file through the in-game WorldEdit overlay. For manual entry, place it under <code>WorldEdit/Schematics/</code> and use <code>/we import Schematics/name.json</code>.</div>
+        </section>
+        <details class="output-details" id="statsDetails">
+          <summary id="statsSummary">Per-block voxel stats</summary>
+          <div class="stats-cards" id="statsCards"></div>
+          <details><summary>Raw stats (copyable)</summary><pre id="stats"></pre></details>
+        </details>
+        <div class="output-utilities"><button type="button" class="ghost" id="copyStats">Copy stats</button><button type="button" class="ghost" id="resetAll">Reset</button><button type="button" class="ghost" id="restartWizard">Start over</button></div>
+        <details class="preset-manager">
+          <summary>Saved workspace presets <span class="hint">settings only</span></summary>
+          <label class="fl" for="studioPresetName">Preset name</label>
+          <div class="preset-save-row"><input type="text" id="studioPresetName" maxlength="48" placeholder="e.g. Survival pixel art"><button type="button" class="secondary" id="studioSavePreset">Save</button></div>
+          <label class="fl" for="studioPresetSelect">Load a preset</label>
+          <select id="studioPresetSelect"><option value="">No saved presets</option></select>
+          <div class="preset-save-row"><button type="button" class="secondary" id="studioApplyPreset">Apply</button><button type="button" class="ghost" id="studioDeletePreset">Delete</button></div>
+          <div class="hint">Saved in this browser. Source files and generated schematics are never persisted.</div>
+        </details>
+      </aside>
     </div>
   </section>
 
   <!-- ============ MC WORKSPACE (step 2) ============ -->
-  <section class="card wiz-step" data-step="6">
-    <h2><span class="num">2</span> Build workspace <span class="tag">every knob live — tune while you watch</span></h2>
-
-    <div class="mc-work">
-      <aside class="mc-side">
+  <section class="studio-workspace wiz-step" data-step="6" aria-labelledby="mcWorkspaceTitle">
+    <div class="workspace-heading">
+      <div><span class="eyebrow">MINECRAFT → VINTAGE STORY</span><h1 id="mcWorkspaceTitle">Keep the build. Choose the detail.</h1></div>
+      <div class="workspace-heading-meta"><span class="live-dot"></span> Live 3D result <span class="meta-divider">/</span> crop → flip → scale</div>
+    </div>
+    <div class="mc-work studio-workbench">
+      <aside class="mc-side studio-controls" aria-label="Minecraft transform and material controls">
 
         <details class="mc-sec" open>
           <summary>Crop <span class="mc-sec-hint" id="mcCropVol">—</span></summary>
@@ -576,21 +617,9 @@
           <div class="hint warn" id="mcUnmappedWarn" style="display:none"></div>
         </details>
 
-        <details class="mc-sec" open>
-          <summary>Export <span class="mc-sec-hint" id="mcExportSize">—</span></summary>
-          <div class="hint" id="mcStatsSummary">Run a build to see stats.</div>
-          <div class="stats-cards" id="mcStatsCards" style="margin-top:8px"></div>
-          <div class="hint warn" id="mcSizeWarn" style="display:none"></div>
-          <div class="export-row">
-            <button type="button" id="mcExportSchem" disabled>⬇ Download VS schematic (.json)</button>
-            <button type="button" class="ghost" id="mcBackToStart">↺ Start over</button>
-          </div>
-          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks at 1:1 plus chiseled blocks with voxel BlockEntities. Put it under the server's <code>WorldEdit/</code> folder (for example <code>WorldEdit/Schematics/</code>). Direct paste after marking: <code>/we import Schematics/name.json</code>. To load it into the import-tool preview: <code>/we ims /Schematics/name.json</code>. If the file is directly in <code>WorldEdit/</code>, omit <code>Schematics/</code>. Export downloads use a unique space-free filename with the selected scale; in the in-game WorldEdit overlay, select that exact file. For manual <code>/we ims</code> entry, avoid spaces in the filename because the command parser splits on spaces. Above ~200 KiB use the server-side path — the client import dialog refuses bigger files.</div>
-        </details>
-
       </aside>
 
-      <div class="mc-preview">
+      <div class="mc-preview studio-stage">
         <div class="mc-viewbar">
           <div class="mc-seg" role="group" aria-label="Preview view">
             <button type="button" id="mcViewOrig" class="active">Original MC</button>
@@ -599,7 +628,10 @@
           <label class="switch" id="mcMicroWrap" title="Preview only: render each chiseled block's 16³ micro-voxels; this does not affect the exported schematic" style="display:none">
             <input type="checkbox" id="mcShowMicro"> Show chiseled micro-voxels (preview only)
           </label>
+          <span class="source-context" id="studioMcSourceContext">No schematic loaded</span>
           <span class="grow"></span>
+          <button type="button" class="ghost small editor-tool" id="studioMcFit" title="Frame the current build in the 3D view">⟲ Fit</button>
+          <button type="button" class="ghost small editor-tool" id="studioMcFocus" aria-pressed="false" title="Maximize the 3D editor; Esc exits focus mode">⛶ Focus</button>
           <span class="hint" id="mc3dHud" style="margin:0"></span>
         </div>
         <div class="editor-shell mc3d-shell" id="mc3dShell" tabindex="0" aria-label="3D build viewer — drag to orbit, wheel to zoom">
@@ -614,16 +646,33 @@
         </div>
         <div class="hint">Drag to orbit · wheel to zoom. "Original MC" shows the source with the crop dimmed; "VS result" shows exactly what will be placed. The preview-only toggle reveals 16³ micro-voxels and does not change the exported file.</div>
       </div>
+      <aside class="studio-output" id="mcExportDock" aria-labelledby="mcExportTitle">
+        <div class="output-heading"><span class="eyebrow">OUTPUT</span><h2 id="mcExportTitle">Your Vintage Story build</h2><span class="mc-sec-hint" id="mcExportSize">—</span></div>
+        <section class="output-card preflight-card">
+          <div class="output-card-title">Build summary <span class="status-badge" id="mcReadyBadge">WAITING</span></div>
+          <div class="hint" id="mcStatsSummary">Run a build to see stats.</div>
+          <ul class="preflight-list" id="mcPreflight"><li>Import a Minecraft schematic to begin.</li></ul>
+          <div class="hint warn" id="mcSizeWarn" style="display:none"></div>
+        </section>
+        <section class="output-card">
+          <div class="output-card-title">WorldEdit schematic</div>
+          <p class="output-copy">Plain blocks plus chiseled BlockEntities. Preview and export use the same current transform.</p>
+          <button type="button" id="mcExportSchem" disabled class="output-primary">Download VS schematic (.json) <span>↓</span></button>
+          <button type="button" class="ghost output-secondary" id="mcCopyGuide">Copy import guide</button>
+          <button type="button" class="ghost output-secondary" id="mcBackToStart">Start over</button>
+        </section>
+        <details class="output-details"><summary>Material breakdown</summary><div class="stats-cards" id="mcStatsCards"></div></details>
+        <details class="output-details import-help"><summary>How to import in game</summary><div class="hint">The export is a Vintage Story WorldEdit schematic. Put it under the server's <code>WorldEdit/</code> folder, for example <code>WorldEdit/Schematics/</code>. Direct paste after marking: <code>/we import Schematics/name.json</code>. To load the import-tool preview manually: <code>/we ims /Schematics/name.json</code>. If the file is directly in <code>WorldEdit/</code>, omit <code>Schematics/</code>. Downloads use a unique space-free filename with the selected scale. In the in-game WorldEdit overlay, select that exact file. For manual <code>/we ims</code> entry, avoid spaces because the command parser splits on spaces. Above ~200 KiB use server-side WorldEdit; the client import dialog refuses bigger files.</div></details>
+      </aside>
     </div>
   </section>
 
 </main>
 
-<div class="footer-note">
-  Built for <a href="https://mods.vintagestory.at/chiselgraph" target="_blank" rel="noopener">ChiselGraph</a> (client-side reference overlays for Vintage Story) ·
-  <a href="https://wiki.vintagestory.at/Chisel" target="_blank" rel="noopener">Chiseling wiki</a> · max 16 materials per block face (VS multimaterial limit) ·
-  optional <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener">More Creative Block Colors</a> palette.
-</div>
+<footer class="studio-footer">
+  <span>Built for Vintage Story · <a href="https://mods.vintagestory.at/chiselgraph" target="_blank" rel="noopener">ChiselGraph</a> · <a href="https://wiki.vintagestory.at/Chisel" target="_blank" rel="noopener">Chiseling guide</a></span>
+  <span>16 materials per chiseled block face · 1024-block axis limit · optional <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener">MCBC palette</a></span>
+</footer>
 
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
@@ -637,5 +686,6 @@
 <script src="js/mcview.js"></script>
 <script src="js/mcfilename.js?v=2165"></script>
 <script src="js/mcimport.js?v=2166"></script>
+<script src="js/studio.js?v=3000"></script>
 </body>
 </html>
