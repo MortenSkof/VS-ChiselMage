@@ -55,7 +55,7 @@ function countSlotVoxels(model, slot) {
 
 /* 3. chunky mode — plain full blocks, 1 m rise -------------------------- */
 {
-  const m = Stairs.build({ shape: 'straight', width: 2, rise: 4, chunky: true, railStyle: 'none' });
+  const m = Stairs.build({ shape: 'straight', width: 2, rise: 4, chunky: true, railStyle: 'none', underside: 'open' });
   ok(m.plainCells === 8 && m.chiseledCells === 0, 'chunky = 8 plain blocks, got ' +
      m.plainCells + '/' + m.chiseledCells);
   ok(m.size[0] === 4 && m.size[1] === 4, 'chunky bbox 4 long, 4 high');
@@ -68,6 +68,30 @@ function countSlotVoxels(model, slot) {
   const m = Stairs.build({ shape: 'straight', width: 2, rise: 4, underside: 'solid', railStyle: 'none' });
   ok(voxAt(m, 0, 0, 0, 15, 7, 0) === 0, 'solid underside fills below step1');
   ok(m.plainCells > 0, 'solid underside produces plain full blocks');
+}
+
+/* 4b. rims — angled stringers under the treads -------------------------- */
+{
+  const m = Stairs.build({ shape: 'straight', width: 3, rise: 4, railStyle: 'none', underside: 'rims' });
+  // walkW=3 -> 1 rim centred at z [16,32); under step 1 (x 8..16, y [2,8))
+  ok(voxAt(m, 0, 0, 1, 12, 3, 20) === 0, 'rim under step 1');
+  ok(voxAt(m, 1, 1, 1, 12, 3, 20) === 0, 'rim follows the slope under step 3');
+  // no rim outside the stringer slice
+  ok(airish(voxAt(m, 0, 0, 0, 12, 3, 5)), 'rim is a stringer, not full width');
+  // rim top sits exactly on the tread-bottom line: under step 2's overhang
+  // (x 16..24, rim y [10,16)) the region below the rim stays open air
+  ok(airish(voxAt(m, 1, 0, 1, 4, 5, 20)), 'below the rim stays open — rim hugs the step line');
+  // w5 -> 2 rims
+  const m5 = Stairs.build({ shape: 'straight', width: 5, rise: 4, railStyle: 'none', underside: 'rims' });
+  const zSlices = new Set();
+  m5.cells.forEach(c => {
+    for (let mz = 0; mz < 16; mz++) for (let my = 0; my < 16; my++) for (let mx = 0; mx < 16; mx++)
+      if (c.vox[(my * 16 + mz) * 16 + mx] !== 255 && c.y === 0 && c.x === 0) zSlices.add(c.z);
+  });
+  ok(m5.rimCount === 2, 'w5 yields 2 rims, got ' + m5.rimCount);
+  // chunky + rims falls back to solid
+  const mc = Stairs.build({ shape: 'straight', width: 3, rise: 4, chunky: true, underside: 'rims', railStyle: 'none' });
+  ok(mc.spec.underside === 'solid' && mc.plainCells === 30, 'chunky+rims falls back to solid, got ' + mc.plainCells);
 }
 
 /* 5. rails -------------------------------------------------------------- */

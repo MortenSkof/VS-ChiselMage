@@ -14,7 +14,7 @@
 <header class="studio-header">
   <button type="button" class="studio-brand" id="studioHome" aria-label="ChiselMage Studio home">
     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.1.2</b></small></span>
+    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.1.3</b></small></span>
   </button>
   <div class="studio-header-note">From reference to finished build.</div>
   <span class="privacy-pill"><span aria-hidden="true">●</span> Local only · nothing uploaded</span>
@@ -750,11 +750,13 @@
           <div class="row" style="margin-top:8px">
             <div class="grow"><label class="fl">Underside</label>
               <select id="stUnderside">
-                <option value="open" selected>Open and airy — treads only</option>
-                <option value="solid">Solid — filled below the steps</option>
+                <option value="rims" selected>Rims — angled stringers under the treads</option>
+                <option value="solid">Solid — flat angled surface below</option>
+                <option value="open">Open and airy — treads only</option>
               </select>
             </div>
           </div>
+          <div class="hint" style="margin-top:4px" id="stUndersideHint">Rims: one stringer per ~3 blocks of walking width, running along the slope under the treads so they never protrude past the staircase silhouette.</div>
           <div class="hint" id="stDimInfo" style="margin-top:6px">—</div>
         </details>
 
@@ -842,7 +844,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
-<script src="js/stairs.js?v=3112"></script>
+<script src="js/stairs.js?v=3113"></script>
 <script src="js/eyesore.js"></script>
 <script src="js/mcnbt.js"></script>
 <script src="js/mcformats.js"></script>
@@ -854,6 +856,6 @@
 <script src="js/mcfilename.js?v=2165"></script>
 <script src="js/mcimport.js?v=2166"></script>
 <script src="js/studio.js?v=3100"></script>
-<script src="js/stairsui.js?v=3112"></script>
+<script src="js/stairsui.js?v=3113"></script>
 </body>
 </html>

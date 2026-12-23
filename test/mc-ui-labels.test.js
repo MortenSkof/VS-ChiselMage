@@ -29,7 +29,7 @@ function workerHas(pattern, message) {
   }
 }
 
-has(/v3\.1\.2/, 'page version reflects the stairs feature bump');
+has(/v3\.1\.3/, 'page version reflects the stairs feature bump');
 has(/src="js\/mcimport\.js\?v=2166"/, 'MC UI script URL is cache-busted');
 has(/src="js\/mcfilename\.js\?v=2165"/, 'filename helper URL is cache-busted');
 has(/src="js\/mctransform\.js\?v=2165"/, 'main-thread transform URL is cache-busted');

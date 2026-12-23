@@ -53,7 +53,8 @@
         ? spec.railStyle : 'posts',
       railLeft: spec.railLeft !== false,
       railRight: spec.railRight !== false,
-      underside: spec.underside === 'solid' ? 'solid' : 'open',
+      underside: spec.underside === 'solid' ? 'solid'
+        : spec.underside === 'open' ? 'open' : 'rims',
       nosing: spec.nosing !== false,
       widthMode: spec.widthMode === 'total' ? 'total' : 'clear',
       orientation: ['N', 'E', 'S', 'W'].indexOf(spec.orientation) >= 0
@@ -93,13 +94,21 @@
    * steps already climbed before this flight; K = steps in this flight. */
   function addFlight(B, s, cfg, dir, ox, oz, start, K) {
     var goV = cfg.goV, rsV = cfg.rsV, bandW = cfg.bandWv, yBase = start * rsV;
-    var i, u0, u1, y0, y1, top;
+    var i, u0, u1, y0, y1, top, ri;
     for (i = 0; i < K; i++) {
       u0 = i * goV; u1 = (i + 1) * goV;
       y0 = yBase + i * rsV; y1 = y0 + rsV; top = y1;
       boxUV(B, dir, ox, oz, u0, u1, 0, bandW, y0, y1, 0, 'step');           // tread
+      // underside: solid = column fill to the tread bottom line (a flat
+      // angled surface); rims = angled stringers under the treads, evenly
+      // spaced across the width, thickness cfg.rimT, top edge on the tread
+      // bottom line so they never protrude past the staircase silhouette
       if (s.underside === 'solid' && y0 > 0)
-        boxUV(B, dir, ox, oz, u0, u1, 0, bandW, 0, y0, 0, 'underside');     // column fill
+        boxUV(B, dir, ox, oz, u0, u1, 0, bandW, 0, y0, 0, 'underside');
+      else if (s.underside === 'rims' && y0 > 0)
+        for (ri = 0; ri < cfg.rims.length; ri++)
+          boxUV(B, dir, ox, oz, u0, u1, cfg.rims[ri][0], cfg.rims[ri][1],
+                Math.max(0, y0 - cfg.rimT), y0, 0, 'underside');
       if (cfg.nosing && u1 - u0 >= 2)
         boxUV(B, dir, ox, oz, u0, u0 + 2, 0, bandW, y1 - 2, y1, cfg.slotTread, 'nosing');
       if (cfg.rail) {
@@ -223,6 +232,18 @@
     var walkW = s.widthMode === 'total' ? Math.max(1, s.width - perL - perR) : s.width;
     var bandWv = walkW * VOX;
     var z0v = perL * VOX;
+    // underside rims: one stringer per ~3 blocks of walking width, evenly
+    // spread across the band, each 1 block wide, 6 voxels (0.375 m) thick
+    if (s.chunky && s.underside === 'rims') s.underside = 'solid';
+    var rimCount = Math.max(1, Math.ceil(walkW / 3));
+    var rims = [];
+    if (s.underside === 'rims')
+      for (var ri2 = 0; ri2 < rimCount; ri2++) {
+        var rc = Math.round(((ri2 + 0.5) / rimCount) * bandWv);
+        var r0 = clamp(rc - 8, 0, Math.max(0, bandWv - 16));
+        rims.push([r0, r0 + 16]);
+      }
+    cfg.rims = rims; cfg.rimT = 6;
     var N = Math.max(1, Math.round(s.rise * VOX / cfg.rsV));
 
     var hasLanding = s.shape !== 'straight';
@@ -317,7 +338,7 @@
 
     var model = {
       spec: s, size: size, codes: codes, slotOf: slotOf,
-      prims: prims, cells: new Map()
+      prims: prims, cells: new Map(), rimCount: rimCount, rimT: 6
     };
     rasterize(model, prims);
     classify(model);
