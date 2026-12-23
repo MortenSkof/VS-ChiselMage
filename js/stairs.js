@@ -136,33 +136,35 @@
     railSides(B, cfg, dir, ox, oz, function (v0, v1, side) {
       if (cfg.chunky) {
         boxUV(B, dir, ox, oz, u0, u1, v0, v1, top + VOX, top + 2 * VOX, cfg.slotRail, 'rail');
-      } else if (cfg.railStyle === 'balustrade') {
-        // 2-voxel thin wall hugging the walk-band edge of the rail block
-        var w0 = side < 0 ? v1 - 2 : v0, w1 = side < 0 ? v1 : v0 + 2;
-        boxUV(B, dir, ox, oz, u0, u1, w0, w1, top, top + VOX, cfg.slotRail, 'rail');
       } else {
-        // 2-voxel beam centred in the rail block, at +1 m above the tread
-        boxUV(B, dir, ox, oz, u0, u1, v0 + 7, v0 + 9, top + VOX - 2, top + VOX, cfg.slotRail, 'rail');
+        // flush against the walking band: the 2 voxels just outside it
+        var f0 = side < 0 ? v1 - 2 : v0, f1 = side < 0 ? v1 : v0 + 2;
+        if (cfg.railStyle === 'balustrade')
+          boxUV(B, dir, ox, oz, u0, u1, f0, f1, top, top + VOX, cfg.slotRail, 'rail');
+        else
+          boxUV(B, dir, ox, oz, u0, u1, f0, f1, top + VOX - 2, top + VOX, cfg.slotRail, 'rail');
       }
     });
   }
 
   /* Diagonal joint between consecutive beams (chiseled posts style only). */
   function railJoint(B, cfg, dir, ox, oz, uAt, prevTop, nextTop) {
-    railSides(B, cfg, dir, ox, oz, function (v0, v1) {
-      boxUV(B, dir, ox, oz, uAt - 2, uAt + 2, v0 + 7, v0 + 9,
+    railSides(B, cfg, dir, ox, oz, function (v0, v1, side) {
+      var f0 = side < 0 ? v1 - 2 : v0, f1 = side < 0 ? v1 : v0 + 2;
+      boxUV(B, dir, ox, oz, uAt - 2, uAt + 2, f0, f1,
             prevTop + VOX - 2, nextTop + VOX, cfg.slotRail, 'rail');
     });
   }
 
   function railPost(B, cfg, dir, ox, oz, u0, top) {
-    railSides(B, cfg, dir, ox, oz, function (v0, v1) {
+    railSides(B, cfg, dir, ox, oz, function (v0, v1, side) {
       if (cfg.chunky) {
         boxUV(B, dir, ox, oz, u0, u0 + VOX, v0, v1, top, top + VOX, cfg.slotRail, 'rail');
       } else if (cfg.railStyle === 'balustrade') {
         // walls are continuous — no posts
       } else {
-        boxUV(B, dir, ox, oz, u0, u0 + 2, v0 + 7, v0 + 9, top, top + VOX, cfg.slotRail, 'rail');
+        var f0 = side < 0 ? v1 - 2 : v0, f1 = side < 0 ? v1 : v0 + 2;
+        boxUV(B, dir, ox, oz, u0, u0 + 2, f0, f1, top, top + VOX, cfg.slotRail, 'rail');
       }
     });
   }
@@ -171,16 +173,15 @@
    * BLOCK's perpendicular extent — same 16-wide column the flights rail in),
    * from, to (range along the run axis), face:'min'|'max' (walk-side face)}].
    * Geometry matches the flight rails exactly so beams line up at corners:
-   * posts style = 2-voxel beam centred in the block at +1 m + posts every
-   * 2 blocks; balustrade = 2-voxel wall at the walk-side face; chunky = full
-   * block. */
+   * everything hugs the walk-side face of the block (the voxels just outside
+   * the walking surface) — posts style = 2-voxel beam at +1 m + posts every
+   * 2 blocks; balustrade = full 1 m wall; chunky = full block. */
   function landingRails(B, cfg, top, edges) {
     edges.forEach(function (e) {
       var len = e.to - e.from;
       if (len <= 0) return;
-      var p0 = e.b0 + 7, p1 = e.b0 + 9;            // centred beam plane
-      var w0 = e.face === 'min' ? e.b0 : e.b1 - 2; // balustrade wall plane
-      var w1 = e.face === 'min' ? e.b0 + 2 : e.b1;
+      var f0 = e.face === 'min' ? e.b0 : e.b1 - 2; // flush walk-side plane
+      var f1 = e.face === 'min' ? e.b0 + 2 : e.b1;
       function seg(u0, u1, q0, q1, y0, y1) {
         if (e.axis === 'x') B.box(u0, y0, q0, u1, y1, q1, cfg.slotRail, 'rail');
         else B.box(q0, y0, u0, q1, y1, u1, cfg.slotRail, 'rail');
@@ -188,11 +189,11 @@
       if (cfg.chunky) {
         seg(e.from, e.to, e.b0, e.b1, top, top + VOX);
       } else if (cfg.railStyle === 'balustrade') {
-        seg(e.from, e.to, w0, w1, top, top + VOX);
+        seg(e.from, e.to, f0, f1, top, top + VOX);
       } else {
-        seg(e.from, e.to, p0, p1, top + VOX - 2, top + VOX);
+        seg(e.from, e.to, f0, f1, top + VOX - 2, top + VOX);
         for (var u = e.from; u < e.to; u += 2 * VOX)
-          seg(u, Math.min(u + 2, e.to), p0, p1, top, top + VOX);
+          seg(u, Math.min(u + 2, e.to), f0, f1, top, top + VOX);
       }
     });
   }

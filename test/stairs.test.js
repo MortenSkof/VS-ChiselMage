@@ -126,20 +126,22 @@ function countSlotVoxels(model, slot) {
   ok(airish(voxAt(m, 4, 3, 0, 5, 7, 5)), 'platform far edge stays flat');
 }
 
-/* 7c. U rails — beams line up with flight rails at the corners ---------- */
+/* 7c. U rails — flush against the walking band, lined up at corners ------ */
 {
   // w2 rise4 D2, posts rails, clear mode: z0v=16; rail blocks z0 and z5,
   // arm bands z1-2 / z3-4; landX0 = 32 vox (block 2), landX1 = 64 (block 4)
   const m = Stairs.build({ shape: 'U', width: 2, rise: 4, landingDepth: 2, railStyle: 'posts' });
-  // landing left rail beam centred in the SAME block column as arm1's rail
-  ok(voxAt(m, 2, 2, 0, 5, 15, 8) === 1, 'landing left beam in rail block centre');
-  ok(voxAt(m, 1, 2, 0, 10, 15, 8) === 1, 'arm1 last beam continues into the landing rail');
-  ok(voxAt(m, 2, 2, 5, 5, 15, 8) === 1, 'landing right beam centred in arm2 rail block');
-  ok(voxAt(m, 1, 3, 5, 10, 7, 8) === 1, 'arm2 first beam centred in the same rail block');
-  ok(voxAt(m, 4, 2, 2, 8, 15, 5) === 1, 'far-edge rail wraps the platform end');
-  // the old misaligned edge-hugging slabs are gone
-  ok(airish(voxAt(m, 2, 2, 0, 5, 15, 1)), 'no edge-hugging left slab');
-  ok(airish(voxAt(m, 2, 2, 5, 5, 15, 14)), 'no edge-hugging right slab');
+  // left rail block z [0,16), walk face 'max' -> beam hugs z micro 14..15
+  ok(voxAt(m, 2, 2, 0, 5, 15, 15) === 1, 'landing left beam flush at walk edge');
+  ok(voxAt(m, 1, 2, 0, 10, 15, 15) === 1, 'arm1 last beam continues flush into the landing rail');
+  // right rail block z [80,96), walk face 'min' -> beam hugs z micro 0..1
+  ok(voxAt(m, 2, 2, 5, 5, 15, 0) === 1, 'landing right beam flush at walk edge');
+  ok(voxAt(m, 1, 3, 5, 10, 7, 0) === 1, 'arm2 first beam flush in the same plane');
+  // far-edge rail: block x [64,80), walk face 'min' -> beam x micro 0..1
+  ok(voxAt(m, 4, 2, 2, 0, 15, 5) === 1, 'far-edge rail wraps the platform end flush');
+  // the old centred (floating) plane is empty now
+  ok(airish(voxAt(m, 2, 2, 0, 5, 15, 8)), 'no floating centred beam on the left');
+  ok(airish(voxAt(m, 2, 2, 5, 5, 15, 8)), 'no floating centred beam on the right');
 }
 
 /* 8. U shape — arms parallel, walkability continuity --------------------- */{
