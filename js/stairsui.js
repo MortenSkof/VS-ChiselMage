@@ -138,7 +138,7 @@
     $('stUndersideHint').textContent = s.chunky && s.underside === 'rims'
       ? 'Rims are a chiseled feature — chunky full-block steps use the solid angled underside instead.'
       : s.underside === 'rims'
-      ? 'Rims: one stringer per ~3 blocks of walking width, running along the slope under the treads so they never protrude past the staircase silhouette.'
+      ? 'Rims: solid stringer wedges — one per ~3 blocks of walking width, outer ones flush under the rails — running along the slope from the ground line up to the treads, closing the hollow under-step look.'
       : s.underside === 'solid'
       ? 'Solid: the space below the treads fills to the tread-bottom line, giving a flat angled surface from the side.'
       : 'Open: treads only — light but see-through from the side.';
@@ -167,7 +167,7 @@
       { ok: true, text: 'Going ' + s.going + ' block/step · rails: ' + s.railStyle +
         (s.railStyle !== 'none' ? (s.railLeft ? ' left' : '') + (s.railRight ? ' right' : '') : '') },
       { ok: true, text: 'Underside: ' + (s.underside === 'rims'
-          ? 'angled stringers, ' + state.model.rimCount + ' rim' + (state.model.rimCount === 1 ? '' : 's')
+          ? 'solid stringers, ' + state.model.rimCount + ' rim' + (state.model.rimCount === 1 ? '' : 's')
           : s.underside === 'solid' ? 'flat angled surface' : 'open, treads only') +
         ' · landing depth ' + s.landingDepth },
       { ok: stats.jsonBytes <= 200 * 1024,

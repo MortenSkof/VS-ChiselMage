@@ -70,17 +70,19 @@ function countSlotVoxels(model, slot) {
   ok(m.plainCells > 0, 'solid underside produces plain full blocks');
 }
 
-/* 4b. rims — angled stringers under the treads -------------------------- */
+/* 4b. rims — solid stringer wedges under the treads --------------------- */
 {
   const m = Stairs.build({ shape: 'straight', width: 3, rise: 4, railStyle: 'none', underside: 'rims' });
-  // walkW=3 -> 1 rim centred at z [16,32); under step 1 (x 8..16, y [2,8))
+  // walkW=3 -> 1 rim centred at z [16,32); under step 1 (x 8..16, wedge y [0,8))
   ok(voxAt(m, 0, 0, 1, 12, 3, 20) === 0, 'rim under step 1');
   ok(voxAt(m, 1, 1, 1, 12, 3, 20) === 0, 'rim follows the slope under step 3');
+  // wedge is solid down to the bottom line — no under-tread slit
+  ok(voxAt(m, 0, 0, 1, 12, 1, 20) === 0, 'no slit under the tread joint inside the rim');
   // no rim outside the stringer slice
   ok(airish(voxAt(m, 0, 0, 0, 12, 3, 5)), 'rim is a stringer, not full width');
-  // rim top sits exactly on the tread-bottom line: under step 2's overhang
-  // (x 16..24, rim y [10,16)) the region below the rim stays open air
-  ok(airish(voxAt(m, 1, 0, 1, 4, 5, 20)), 'below the rim stays open — rim hugs the step line');
+  // rim top sits exactly on the tread-bottom line: the region below step 2's
+  // overhang outside the rim slice stays open
+  ok(airish(voxAt(m, 1, 0, 0, 4, 5, 5)), 'open only between stringers');
   // w5 -> 2 rims
   const m5 = Stairs.build({ shape: 'straight', width: 5, rise: 4, railStyle: 'none', underside: 'rims' });
   const zSlices = new Set();

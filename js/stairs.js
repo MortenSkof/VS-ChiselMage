@@ -99,16 +99,17 @@
       u0 = i * goV; u1 = (i + 1) * goV;
       y0 = yBase + i * rsV; y1 = y0 + rsV; top = y1;
       boxUV(B, dir, ox, oz, u0, u1, 0, bandW, y0, y1, 0, 'step');           // tread
-      // underside: solid = column fill to the tread bottom line (a flat
-      // angled surface); rims = angled stringers under the treads, evenly
-      // spaced across the width, thickness cfg.rimT, top edge on the tread
-      // bottom line so they never protrude past the staircase silhouette
+      // underside: solid = full-width column fill to the tread bottom line
+      // (a flat angled surface); rims = SOLID stringer wedges in evenly
+      // spaced 1-block slices across the width, filled from the ground line
+      // up to the tread-bottom line — closed on all sides, hugging the step
+      // line without ever protruding past the staircase silhouette
       if (s.underside === 'solid' && y0 > 0)
         boxUV(B, dir, ox, oz, u0, u1, 0, bandW, 0, y0, 0, 'underside');
       else if (s.underside === 'rims' && y0 > 0)
         for (ri = 0; ri < cfg.rims.length; ri++)
           boxUV(B, dir, ox, oz, u0, u1, cfg.rims[ri][0], cfg.rims[ri][1],
-                Math.max(0, y0 - cfg.rimT), y0, 0, 'underside');
+                0, y0, 0, 'underside');
       if (cfg.nosing && u1 - u0 >= 2)
         boxUV(B, dir, ox, oz, u0, u0 + 2, 0, bandW, y1 - 2, y1, cfg.slotTread, 'nosing');
       if (cfg.rail) {
@@ -232,16 +233,18 @@
     var walkW = s.widthMode === 'total' ? Math.max(1, s.width - perL - perR) : s.width;
     var bandWv = walkW * VOX;
     var z0v = perL * VOX;
-    // underside rims: one stringer per ~3 blocks of walking width, evenly
-    // spread across the band, each 1 block wide, 6 voxels (0.375 m) thick
+    // underside rims: solid stringers, one per ~3 blocks of walking width,
+    // evenly spread across the band (edges first — flush under the rails),
+    // each 1 block wide, filled ground-to-tread-line as closed wedges
     if (s.chunky && s.underside === 'rims') s.underside = 'solid';
     var rimCount = Math.max(1, Math.ceil(walkW / 3));
     var rims = [];
     if (s.underside === 'rims')
       for (var ri2 = 0; ri2 < rimCount; ri2++) {
-        var rc = Math.round(((ri2 + 0.5) / rimCount) * bandWv);
-        var r0 = clamp(rc - 8, 0, Math.max(0, bandWv - 16));
-        rims.push([r0, r0 + 16]);
+        var rc = rimCount > 1
+          ? Math.round(ri2 * (bandWv - 16) / (rimCount - 1))
+          : Math.round((bandWv - 16) / 2);
+        rims.push([rc, rc + 16]);
       }
     cfg.rims = rims; cfg.rimT = 6;
     var N = Math.max(1, Math.round(s.rise * VOX / cfg.rsV));
