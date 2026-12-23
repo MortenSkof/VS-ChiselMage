@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STUDIO SMOKE RUNNING</title>
+  <style>
+    body { margin: 0; background: #101310; color: #eef2e9; font: 13px/1.5 system-ui, sans-serif; }
+    #res { position: fixed; z-index: 5; top: 0; left: 0; right: 0; max-height: 42vh; overflow: auto; margin: 0; padding: 12px 18px; background: #101310f2; border-bottom: 1px solid #56634f; white-space: pre-wrap; }
+    iframe { position: absolute; top: 42vh; left: 0; width: 100%; height: 58vh; border: 0; }
+  </style>
+</head>
+<body>
+<pre id="res">Starting ChiselMage Studio end-to-end smoke…</pre>
+<iframe id="app" src="../index.html" title="ChiselMage Studio under test"></iframe>
+<script>
+"use strict";
+const lines = [];
+const out = document.getElementById("res");
+const frame = document.getElementById("app");
+const reviewMode = new URLSearchParams(location.search).get("review");
+if (reviewMode) {
+  out.style.display = "none";
+  frame.style.top = "0";
+  frame.style.height = "100vh";
+}
+function log(s) { lines.push(s); out.textContent = lines.join("\n"); console.log(s); }
+function fail(s) { log("FAIL " + s); document.title = "STUDIO SMOKE FAIL"; }
+function assert(condition, message) { if (!condition) throw new Error(message); log("PASS " + message); }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function waitFor(fn, label, timeout = 30000) {
+  const start = performance.now();
+  while (performance.now() - start < timeout) {
+    try { const value = fn(); if (value) return value; } catch (_) {}
+    await sleep(60);
+  }
+  throw new Error("Timed out: " + label);
+}
+
+frame.addEventListener("load", () => { run().catch(error => fail(String(error && error.stack || error))); }, { once: true });
+async function run() {
+  const w = frame.contentWindow;
+  const d = frame.contentDocument;
+  const runtimeErrors = [];
+  w.confirm = () => true; // accept the explicit unmapped-cell export warning if present
+  w.addEventListener("error", event => runtimeErrors.push(event.message));
+  const ev = expression => w.eval(expression);
+  const el = id => d.getElementById(id);
+  const click = id => el(id).click();
+  const input = (id, value, type = "input") => {
+    const node = el(id);
+    if (typeof value === "boolean") node.checked = value; else node.value = value;
+    node.dispatchEvent(new w.Event(type, { bubbles: true }));
+  };
+
+  await waitFor(() => w.CMStudio && ev("!!paletteReady"), "studio boot");
+  await ev("paletteReady");
+  assert(ev("gamePalette.length") === 187, "full 187-block runtime palette loaded");
+  assert(d.querySelectorAll("[data-studio-source]").length === 4, "four direct workflow switches present");
+  assert(el("wizRail").hidden && el("srcNextBtn").hidden, "legacy wizard chrome is hidden");
+  if (reviewMode === "reset") {
+    w.CMStudio.openWorkflow("text");
+    await waitFor(() => ev("!!result"), "reset-check text result");
+    ev("resetAllState()");
+    assert(d.body.dataset.studioMode === "image" && !ev("usingText"), "standard Reset restores both image state and workflow navigation");
+    assert(d.querySelector('[data-studio-source="image"]').classList.contains("active"), "Reset highlights the image workflow");
+    document.title = "STUDIO RESET PASS";
+    return;
+  }
+
+  // Text-to-build through the actual navigation and processing path.
+  w.CMStudio.openWorkflow("text");
+  await waitFor(() => ev("!!result && activePalette.length > 0"), "text result");
+  assert(d.querySelector('.wiz-step[data-step="7"]').classList.contains("active"), "lettering opens the 2D workbench without Next");
+  assert(el("textControls").style.display === "block", "text source controls are visible");
+  assert(el("wsResultView").style.display === "block", "lettering opens on its live result");
+  const textBefore = ev("Array.from(result.data).join(',')");
+  input("textInput", "HI");
+  input("textOutline", "1", "change");
+  await waitFor(() => ev("Array.from(result.data).join(',')") !== textBefore, "text edits update voxels");
+  assert(!el("exportPng").disabled && !el("exportSchem").disabled, "2D exports unlock for a current result");
+  assert(el("studioReadyBadge").textContent === "READY", "2D preflight reports ready");
+
+  // Settings-only preset save/apply through real controls and localStorage.
+  input("blocksX", "3");
+  input("blocksY", "2");
+  input("dither", "bayer", "change");
+  el("studioPresetName").value = "Smoke preset";
+  click("studioSavePreset");
+  assert(ev(`JSON.parse(localStorage.getItem(CMStudio.storageKey))[0].name`) === "Smoke preset", "named preset saves to local storage");
+  assert(ev(`JSON.parse(localStorage.getItem(CMStudio.storageKey))[0].pixels`) === undefined, "preset does not persist source pixels");
+  input("blocksX", "1");
+  input("dither", "none", "change");
+  el("studioPresetSelect").value = "0";
+  click("studioApplyPreset");
+  await waitFor(() => el("blocksX").value === "3" && el("dither").value === "bayer", "preset apply");
+  assert(el("blocksY").value === "2", "preset restores grid and conversion settings");
+
+  // Deterministic pattern workflow, including exact generator-to-result mapping.
+  w.CMStudio.openWorkflow("eyesore");
+  input("eyesoreSeed", "123456", "change");
+  input("eyesoreStyle", "checker", "change");
+  input("eyesoreSymmetry", "xy", "change");
+  await waitFor(() => ev("usingEyesore && !!result"), "pattern result");
+  assert(ev("activePalette.length") >= 2 && ev("activePalette.length") <= 16, "pattern uses 2–16 materials");
+  assert(ev(`(() => { const expected = EYESORE.renderPattern(readEyesoreSpec(), result.w, result.h, activePalette.map(p => hexToRgb(p.color))); return expected.every((v, i) => v === result.data[i]); })()`), "pattern preview/export pixels match the deterministic generator exactly");
+
+  // Image load, crop, mirror, and all three standard export formats.
+  w.CMStudio.openWorkflow("image");
+  input("bgMode", "keep", "change");
+  const art = document.createElement("canvas"); art.width = 64; art.height = 32;
+  const g = art.getContext("2d");
+  g.fillStyle = "#f4f1e8"; g.fillRect(0, 0, 64, 32);
+  g.fillStyle = "#d64b3c"; g.fillRect(4, 4, 22, 24);
+  g.fillStyle = "#315db5"; g.fillRect(30, 8, 12, 16);
+  g.fillStyle = "#23361f"; g.fillRect(48, 2, 10, 28);
+  const artBlob = await new Promise(resolve => art.toBlob(resolve, "image/png"));
+  const artFile = new w.File([artBlob], "studio-source.png", { type: "image/png" });
+  const fileTransfer = new w.DataTransfer(); fileTransfer.items.add(artFile);
+  el("fileInput").files = fileTransfer.files;
+  el("fileInput").dispatchEvent(new w.Event("change", { bubbles: true }));
+  await waitFor(() => ev("img && img.naturalWidth === 64 && !!result"), "file-input image result");
+  assert(ev("srcCanvas.width") === 64 && ev("srcCanvas.height") === 32, "image file input loads native source pixels");
+
+  const alternate = document.createElement("canvas"); alternate.width = 32; alternate.height = 16;
+  const altCtx = alternate.getContext("2d"); altCtx.fillStyle = "#b04db2"; altCtx.fillRect(0, 0, 32, 16);
+  const altBlob = await new Promise(resolve => alternate.toBlob(resolve, "image/png"));
+  const altFile = new w.File([altBlob], "studio-drop.png", { type: "image/png" });
+  const dropTransfer = new w.DataTransfer(); dropTransfer.items.add(altFile);
+  const dropEvent = new w.Event("drop", { bubbles: true, cancelable: true });
+  Object.defineProperty(dropEvent, "dataTransfer", { value: dropTransfer });
+  el("editorShell").dispatchEvent(dropEvent);
+  await waitFor(() => ev("img && img.naturalWidth === 32 && !!result"), "drag/drop image result");
+  log("PASS drag/drop loads an image through the editor shell");
+
+  const pasteTransfer = new w.DataTransfer(); pasteTransfer.items.add(artFile);
+  const pasteEvent = new w.Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(pasteEvent, "clipboardData", { value: pasteTransfer });
+  d.dispatchEvent(pasteEvent);
+  await waitFor(() => ev("img && img.naturalWidth === 64 && !!result"), "clipboard image result");
+  log("PASS clipboard paste restores the original image");
+  assert(+el("cropW").value * 2 === +el("cropH").value * 3, "ratio lock snaps the crop to the active 3:2 block grid");
+  click("nudgeR");
+  assert(el("cropX").value === "1", "one-pixel crop nudge updates numeric coordinates");
+  click("fullCrop");
+  assert(el("cropX").value === "0" && el("cropW").value === "64" && el("cropH").value === "32", "full-image reset restores the complete source crop");
+  click("snapRatio");
+  assert(+el("cropW").value * 2 === +el("cropH").value * 3, "snap-to-ratio reapplies the target grid ratio");
+  const beforeFlip = ev("Array.from(result.data).join(',')");
+  input("flipX", true, "change");
+  await waitFor(() => ev("Array.from(result.data).join(',')") !== beforeFlip, "mirror updates result");
+  assert(ev("imgFlip().x"), "mirror is baked into export state");
+  click("wsViewCompare");
+  await waitFor(() => el("wsCompareView").style.display === "block" && el("compareResult").width === el("preview").width, "comparison render");
+  assert(el("compareSource").width === 64 && el("compareSource").height === 32, "Compare uses native source pixels and crop overlay");
+  assert(ev(`document.getElementById('compareResult').getContext('2d').getImageData(0,0,document.getElementById('compareResult').width,document.getElementById('compareResult').height).data.some(v => v !== 0)`), "Compare renders the live voxel result, not a placeholder");
+  const backdropBefore = d.querySelector('.wiz-step[data-step="7"] .studio-stage').dataset.previewBackdrop;
+  click("studioBackdrop");
+  assert(d.querySelector('.wiz-step[data-step="7"] .studio-stage').dataset.previewBackdrop !== backdropBefore, "preview backdrop cycles for material inspection");
+  click("studioFocus");
+  assert(d.body.classList.contains("studio-focus-mode"), "Focus maximizes the editor");
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert(!d.body.classList.contains("studio-focus-mode"), "Escape exits editor focus mode");
+  if (reviewMode === "compare") { document.title = "STUDIO REVIEW READY"; return; }
+
+  const downloads = [];
+  const blobs = new Map(); let blobId = 0;
+  w.URL.createObjectURL = blob => { const url = "blob:studio-smoke/" + (++blobId); blobs.set(url, blob); return url; };
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () {
+    if (this.download) downloads.push({ name: this.download, blob: blobs.get(this.href) });
+  };
+  w.__smokeDownloads = downloads;
+  click("exportPng"); click("exportJson"); click("exportSchem");
+  await waitFor(() => downloads.length === 3, "PNG, plan JSON and schematic downloads");
+  assert(downloads.some(x => x.name.endsWith(".png") && x.blob.size > 100), "ChiselGraph PNG export produces real bytes");
+  const plan = JSON.parse(await downloads.find(x => x.name === "chisel-plan.json").blob.text());
+  assert(plan.grid.w === 48 && plan.grid.h === 32 && plan.flip.x === true, "plan JSON preserves grid and mirror");
+  const schematicDownload = downloads.find(x => /^chiselmage-.*\.json$/.test(x.name));
+  const schematic = JSON.parse(await schematicDownload.blob.text());
+  assert(schematic.SizeX === 3 && schematic.SizeY === 2 && schematic.BlockIds.every(Number.isFinite), "VS schematic has exact block dimensions and finite BlockIds");
+  assert(w.CMStudio.importGuide(false).includes(schematicDownload.name), "standard import guide uses the exact schematic download filename");
+  if (reviewMode === "guide") { document.title = "STUDIO GUIDE PASS"; return; }
+
+  // Re-quantize path: import the schematic just exported by the real UI.
+  const schematicFile = new w.File([JSON.stringify(schematic)], "roundtrip.json", { type: "application/json" });
+  const schematicTransfer = new w.DataTransfer(); schematicTransfer.items.add(schematicFile);
+  el("schemInput").files = schematicTransfer.files;
+  el("schemInput").dispatchEvent(new w.Event("change", { bubbles: true }));
+  await waitFor(() => ev("img && img.naturalWidth === 48 && !!result"), "VS schematic re-import");
+  log("PASS exported VS schematic re-imports through the file input for re-quantization");
+  assert(el("blocksX").value === "3" && el("blocksY").value === "2", "VS import restores 1 source pixel per voxel grid");
+
+  // Real Minecraft parse -> worker transform -> WebGL preview -> current export.
+  w.CMStudio.openWorkflow("minecraft");
+  assert(el("mcControls").style.display === "block", "Minecraft source dropzone opens directly");
+  const mcBuffer = await fetch("../demo/Dwarf.litematic").then(response => response.arrayBuffer());
+  w.__smokeMcFile = new w.File([mcBuffer], "Dwarf.litematic", { type: "application/gzip" });
+  ev("mcHandleFile(window.__smokeMcFile)");
+  await waitFor(() => ev("!!mcState.parsed"), "Minecraft parse", 45000);
+  log("NOTE studio smoke uses the app's real main-thread build path; headless virtual time otherwise starves Web Worker jobs");
+  ev("if (mcWorker) mcWorker.terminate(); mcWorker = null; mcWorkerFailed = true; mcRunBuild();");
+  await waitFor(() => ev("mcState.lastJson && !mcState.buildPending"), "initial Minecraft build", 45000);
+  assert(ev("mcState.parsed.size.join(',')") === "31,58,35", "Dwarf.litematic dimensions parse correctly in the studio");
+  assert(el("mc3dHost").style.display === "block", "real Three.js viewer is mounted");
+  assert(el("mcViewOrig").classList.contains("active"), "source preview is available");
+  assert(!el("mcExportSchem").disabled && el("mcReadyBadge").textContent === "READY", "current Minecraft export unlocks");
+
+  ev("mcSetScale(0.5, 'smoke')");
+  assert(el("mcExportSchem").disabled, "scale change immediately locks stale export");
+  await waitFor(() => ev("mcState.lastJson && !mcState.buildPending && mcState.lastOutput.scale.mode === 'down'"), "scaled Minecraft build", 45000);
+  assert(ev("mcState.lastOutput.size.join(',')") === "15,29,17", "half-scale output dimensions match crop → scale");
+  assert(ev("mcState.view") === "result", "scale change switches to VS result preview");
+  assert(ev("mcState.lastStats.chiseledBlocks") > 0, "mixed downscale cells preserve detail as chiseled blocks");
+  assert(el("mcSizeWarn").style.display === "block" && /server-side/.test(el("mcSizeWarn").textContent), "large export shows the server-side WorldEdit size warning");
+  input("mcCutBottom", "2");
+  assert(el("mcExportSchem").disabled, "layer crop immediately locks stale export");
+  await waitFor(() => ev("mcState.lastJson && !mcState.buildPending"), "layer-cropped Minecraft build", 45000);
+  assert(ev("mcState.lastOutput.size.join(',')") === "15,28,17", "bottom-layer cut updates the visible/exported result");
+  const jsonBeforeMicro = ev("mcState.lastJson");
+  input("mcShowMicro", true, "change");
+  await sleep(800);
+  assert(ev("mcState.lastJson") === jsonBeforeMicro, "micro-voxel preview toggle does not alter export data");
+  input("mcFlipX", true, "change");
+  assert(el("mcExportSchem").disabled, "flip change also locks stale export");
+  await waitFor(() => ev("mcState.lastJson && !mcState.buildPending"), "flipped Minecraft build", 45000);
+  assert(ev("mcState.flip.x"), "flip is present in the current export state");
+  const oldDownloadCount = downloads.length;
+  click("mcExportSchem");
+  await waitFor(() => downloads.length === oldDownloadCount + 1, "Minecraft schematic download");
+  const mcOut = JSON.parse(await downloads[downloads.length - 1].blob.text());
+  assert(mcOut.SizeX === 15 && mcOut.SizeY === 28 && mcOut.SizeZ === 17, "Minecraft export dimensions match the visible result");
+  assert(mcOut.BlockIds.every(Number.isFinite), "Minecraft export never serializes undefined BlockIds");
+  w.CMStudio.openWorkflow("text");
+  ev("resetAllState()");
+  assert(d.body.dataset.studioMode === "image" && !ev("usingText"), "standard Reset restores both image state and workflow navigation");
+  assert(d.querySelector('[data-studio-source="image"]').classList.contains("active"), "Reset highlights the image workflow");
+  assert(runtimeErrors.length === 0, "no runtime errors across all exercised workflows");
+
+  log("ALL STUDIO FLOWS GOOD");
+  document.title = "STUDIO SMOKE PASS";
+}
+</script>
+</body>
+</html>

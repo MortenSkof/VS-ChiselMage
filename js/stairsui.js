@@ -97,6 +97,9 @@
       $('st3dEmpty').style.display = 'block';
       $('st3dHost').style.display = 'none';
       $('stExportSchem').disabled = true;
+      var badge = $('stReadyBadge');
+      badge.textContent = 'WAITING';
+      badge.classList.remove('ready');
       if (state.pending) { state.pending = false; setTimeout(rebuild, 50); }
       return;
     }
@@ -108,7 +111,7 @@
     $('st3dHost').style.display = 'block';
     $('stExportSchem').disabled = false;
 
-    updateHints(model, exp.stats);
+    updateHints(model, exp);
     renderMatRows();
     var colors = {};
     model.codes.forEach(function (c, i) { colors[i] = colorFor(c); });
@@ -122,7 +125,8 @@
     if (state.pending) { state.pending = false; setTimeout(rebuild, 50); }
   }
 
-  function updateHints(model, stats) {
+  function updateHints(model, exp) {
+    var stats = exp.stats;
     var s = model.spec;
     $('stShapeHint').textContent = { straight: 'straight', L: 'L-turn', U: 'U-turn' }[s.shape];
     $('stDimHint').textContent = s.width + ' wide · rise ' + s.rise + (s.chunky ? ' · chunky' : ' · half-steps');
@@ -131,14 +135,13 @@
     $('stLandingRow').style.display = s.shape === 'straight' ? 'none' : 'block';
     $('stWidthNote').textContent = s.widthMode === 'clear' ? '(clear walking)' : '(total incl. rails)';
     $('stGoing').disabled = s.chunky;
-    var plan = model.size[0] + ' × ' + model.size[2] + ' blocks footprint · ' +
-               model.size[1] + ' tall · ' + stats.blocks + ' blocks (' +
-               stats.plainCells + ' plain, ' + stats.chiseledCells + ' chiseled)';
-    $('stDimInfo').textContent = plan;
+    $('stSourceContext').textContent = s.shape + ' · ' + model.size[0] + '×' + model.size[2] +
+      ' plan · rise ' + s.rise;
     $('stExportSize').textContent = model.size.join('×') + ' · ' +
       Math.round(stats.jsonBytes / 1024) + ' KiB';
     $('stStatsSummary').textContent = stats.blocks + ' blocks · ' + stats.chiselOps +
-      ' chisel ops · ' + stats.materials + ' materials';
+      ' chisel ops · ' + stats.materials + ' materials · walking rise per step ' +
+      (s.chunky ? '1 block (jump)' : '0.5 block (slab)');
     var cards = [
       ['Size', model.size.join(' × ')],
       ['Blocks', stats.blocks],
@@ -149,6 +152,28 @@
       return '<div class="stat-card"><div class="stat-card-label">' + c[0] +
              '</div><div class="stat-card-value">' + c[1] + '</div></div>';
     }).join('');
+    var items = [
+      { ok: true, text: s.shape + ' staircase · width ' + s.width + ' (' + s.widthMode +
+        ') · rise ' + s.rise + ' blocks' },
+      { ok: true, text: s.chunky ? 'Chunky 1-block steps — needs jumping or a stepup mod'
+                                 : 'Chiseled half-steps — 0.5 m rise, walkable unmodded' },
+      { ok: true, text: 'Going ' + s.going + ' block/step · rails: ' + s.railStyle +
+        (s.railStyle !== 'none' ? (s.railLeft ? ' left' : '') + (s.railRight ? ' right' : '') : '') },
+      { ok: true, text: 'Underside ' + s.underside + ' · landing depth ' + s.landingDepth },
+      { ok: stats.jsonBytes <= 200 * 1024,
+        warn: stats.jsonBytes > 200 * 1024,
+        text: stats.jsonBytes > 200 * 1024
+          ? (stats.jsonBytes / 1024).toFixed(0) + ' KiB — use server-side WorldEdit (client dialog limit ~200 KiB).'
+          : (stats.jsonBytes / 1024).toFixed(0) + ' KiB — within the approximate client dialog limit.' }
+    ];
+    $('stPreflight').innerHTML = items.map(function (item) {
+      return '<li class="' + (item.warn ? 'warn' : item.ok ? 'ok' : '') + '">' + item.text + '</li>';
+    }).join('');
+    var badge = $('stReadyBadge');
+    badge.textContent = 'READY';
+    badge.classList.add('ready');
+    badge.classList.remove('busy');
+    $('stExportSchem').disabled = false;
   }
 
   /* ------------------------------------------------- materials legend */
@@ -247,6 +272,10 @@
 
   /* ------------------------------------------------------------ entry */
   function activateCard() {
+    if (window.CMStudio && typeof window.CMStudio.openWorkflow === 'function') {
+      window.CMStudio.openWorkflow('stairs');   // studio owns navigation
+      return;
+    }
     ['choiceImage', 'choiceText', 'choiceEyesore', 'choiceMinecraft', 'choiceStairs']
       .forEach(function (id) { if ($(id)) $(id).classList.remove('active'); });
     $('choiceStairs').classList.add('active');
@@ -323,6 +352,16 @@
 
     loadPalette();
   }
+
+  window.StairsUI = Object.freeze({
+    rebuild: function () { rebuild(); },
+    status: function () {
+      if (!state.lastStats) return null;
+      var s = state.model.spec;
+      return 'Stairs workspace · ' + s.shape + ' · rise ' + s.rise + ' · ' +
+             state.lastStats.blocks + ' blocks · current schematic ready.';
+    }
+  });
 
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', wire);
