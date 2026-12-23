@@ -40,7 +40,8 @@ let paletteReady = null;
    ========================================================= */
 const WIZARD_STEPS = {
   standard: { names: ["Source", "Workspace"], sections: [1, 7] },
-  mc:       { names: ["Source", "Workspace"], sections: [1, 6] }
+  mc:       { names: ["Source", "Workspace"], sections: [1, 6] },
+  stairs:   { names: ["Source", "Workspace"], sections: [1, 8] }
 };
 let wizMode = "standard";
 let currentStep = 1;
@@ -68,10 +69,10 @@ function goStep(n) {
   document.querySelectorAll(".wiz-step").forEach(el =>
     el.classList.toggle("active", +el.dataset.step === sec));
   renderRail();
-  // Full-width breakout for any workspace step (MC = 6, standard = 7) —
-  // class fallback alongside the :has() CSS rules.
+  // Full-width breakout for any workspace step (MC = 6, standard = 7,
+  // stairs = 8) — class fallback alongside the :has() CSS rules.
   const main = document.querySelector(".wiz-main");
-  if (main) main.classList.toggle("mcwide", sec === 6 || sec === 7);
+  if (main) main.classList.toggle("mcwide", sec === 6 || sec === 7 || sec === 8);
   if (sec === 6 || sec === 7) requestAnimationFrame(() => sizePreview());
   window.scrollTo({top: 0, behavior: "smooth"});
 }
@@ -525,6 +526,8 @@ function showTab(which) {
   $("choiceImage").classList.toggle("active", which === "image");
   $("choiceText").classList.toggle("active", usingText);
   $("choiceEyesore").classList.toggle("active", usingEyesore);
+  $("choiceStairs").classList.remove("active");
+  if (wizMode !== "standard") setWizardMode("standard");
   $("imageControls").style.display = which === "image" ? "block" : "none";
   $("textControls").style.display = usingText ? "block" : "none";
   $("eyesoreControls").style.display = usingEyesore ? "block" : "none";

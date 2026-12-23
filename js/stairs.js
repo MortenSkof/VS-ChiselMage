@@ -1,0 +1,518 @@
+/* ChiselMage stairway designer — pure geometry + VS WorldEdit export.
+ *
+ * Generates parametric staircases (straight / L / U) as real 3D voxel models:
+ * chiseled half-steps (0.5 m rise = slab height, walkable in unmodded VS),
+ * going selector (0.5/0.75/1.0), handrails (posts+rail / solid balustrade),
+ * mid-rise landing for L/U, open or solid underside, clear/total width modes,
+ * three material roles (main / railing accent / tread-nosing accent) and a
+ * baked-in ascent orientation. Chunky mode = one full block per step (needs a
+ * jump or a stepup mod) exported as cheap plain blocks.
+ *
+ * Architecture: build() produces per-block cells (16³ micro-voxel grids with
+ * global material slots 0..2 / 255=air), classified as plain full blocks or
+ * chiseled block entities. toSchematic() writes the proven VS WorldEdit JSON
+ * container (same format as js/mcexport.js) using CMSchem primitives.
+ *
+ * Side-rail flags are per flight, in walk-hand terms: while ascending arm 1
+ * (+X) the left hand is the -Z side; arm 2 of an L walks +Z (left hand = +X)
+ * and of a U walks -X (left hand = +Z). The adjacent inner edges of a U's two
+ * arms ship railless by design (the flights share a boundary; a central
+ * divider rail is a follow-up).
+ *
+ * Exposes window.Stairs (browser) and module.exports (node tests).
+ */
+(function (root) {
+  'use strict';
+
+  var VOX = 16;          // micro-voxels per meter/block
+  var HALF = 8;          // 0.5 m in voxels
+  var AIRVOX = 255;      // air marker inside micro grids
+  var MAXMATS = 16;      // VS per-block material limit
+  var MAX_AXIS = 1024;   // 10-bit position packing
+  var MAX_CELLS = 262144;// bbox cell guard (64³) for the browser
+
+  function int(v, d) { v = Math.round(+v); return isFinite(v) ? v : d; }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function normCode(c, d) {
+    c = String(c === undefined || c === null ? '' : c).trim();
+    if (!c) return d;
+    return c.indexOf(':') < 0 ? 'game:' + c : c;
+  }
+
+  /* ------------------------------------------------------------ spec */
+  function normalizeSpec(spec) {
+    spec = spec || {};
+    var m = spec.mats || {};
+    var s = {
+      shape: spec.shape === 'L' || spec.shape === 'U' ? spec.shape : 'straight',
+      width: clamp(int(spec.width, 5), 1, 7),
+      rise: clamp(int(spec.rise, 6), 1, 255),
+      going: [0.5, 0.75, 1].indexOf(+spec.going) >= 0 ? +spec.going : 0.5,
+      chunky: !!spec.chunky,
+      railStyle: ['posts', 'balustrade', 'none'].indexOf(spec.railStyle) >= 0
+        ? spec.railStyle : 'posts',
+      railLeft: spec.railLeft !== false,
+      railRight: spec.railRight !== false,
+      underside: spec.underside === 'solid' ? 'solid' : 'open',
+      nosing: spec.nosing !== false,
+      widthMode: spec.widthMode === 'total' ? 'total' : 'clear',
+      orientation: ['N', 'E', 'S', 'W'].indexOf(spec.orientation) >= 0
+        ? spec.orientation : 'N',
+      mats: {
+        main: normCode(m.main, 'game:stonebricks-andesite'),
+        rail: normCode(m.rail, 'game:planks-oak'),
+        tread: normCode(m.tread, 'game:planks-oak')
+      }
+    };
+    if (s.chunky) s.going = 1;
+    var d = int(spec.landingDepth, 0);
+    s.landingDepth = clamp(d || s.width, 1, 8);
+    return s;
+  }
+
+  /* -------------------------------------------------------- primitives */
+  /* Every solid is an axis-aligned box in ABSOLUTE voxel coordinates
+   * (1 voxel = 1/16 m). slot: 0 main / 1 railing / 2 tread accent.
+   * role: step | landing | underside | rail | nosing. Overlaps resolve
+   * last-writer-wins during rasterization. */
+  function makeBuilder() {
+    var prims = [];
+    function box(x0, y0, z0, x1, y1, z1, slot, role) {
+      if (x1 > x0 && y1 > y0 && z1 > z0)
+        prims.push({ x0: x0, y0: y0, z0: z0, x1: x1, y1: y1, z1: z1, slot: slot, role: role });
+    }
+    return { prims: prims, box: box };
+  }
+
+  /* Flight context carried in cfg: goV (going in voxels), rsV (rise in
+   * voxels), bandMinv (min across offset), bandWv (across width in voxels),
+   * sideMin/sideMax (rail flags per geometric side), railStyle, chunky. */
+
+  /* Emit one flight of steps. dir: {ax:'x'|'z', sg:+1|-1}; (ox,oz) is the
+   * walk-band origin (min corner of the across band, walk start); start =
+   * steps already climbed before this flight; K = steps in this flight. */
+  function addFlight(B, s, cfg, dir, ox, oz, start, K) {
+    var goV = cfg.goV, rsV = cfg.rsV, bandW = cfg.bandWv, yBase = start * rsV;
+    var i, u0, u1, y0, y1, top;
+    for (i = 0; i < K; i++) {
+      u0 = i * goV; u1 = (i + 1) * goV;
+      y0 = yBase + i * rsV; y1 = y0 + rsV; top = y1;
+      boxUV(B, dir, ox, oz, u0, u1, 0, bandW, y0, y1, 0, 'step');           // tread
+      if (s.underside === 'solid' && y0 > 0)
+        boxUV(B, dir, ox, oz, u0, u1, 0, bandW, 0, y0, 0, 'underside');     // column fill
+      if (cfg.nosing && u1 - u0 >= 2)
+        boxUV(B, dir, ox, oz, u0, u0 + 2, 0, bandW, y1 - 2, y1, cfg.slotTread, 'nosing');
+      if (cfg.rail) {
+        if (i % 2 === 0) railPost(B, cfg, dir, ox, oz, u0, top);
+        railBeam(B, cfg, dir, ox, oz, u0, u1, top);
+        if (i < K - 1 && rsV < VOX)
+          railJoint(B, cfg, dir, ox, oz, u1, top, top + rsV);
+      }
+    }
+  }
+
+  /* Map flight-local (u = along walk with sign, v = across from band min)
+   * to absolute boxes. */
+  function boxUV(B, dir, ox, oz, u0, u1, v0, v1, y0, y1, slot, role) {
+    if (dir.ax === 'x' && dir.sg > 0) B.box(ox + u0, y0, oz + v0, ox + u1, y1, oz + v1, slot, role);
+    else if (dir.ax === 'x') B.box(ox - u1, y0, oz + v0, ox - u0, y1, oz + v1, slot, role);
+    else if (dir.sg > 0) B.box(ox + v0, y0, oz + u0, ox + v1, y1, oz + u1, slot, role);
+    else B.box(ox + v0, y0, oz - u1, ox + v1, y1, oz - u0, slot, role);
+  }
+
+  /* v extent of a rail plane: side -1 = block column before the band's min
+   * edge, +1 = block column after its max edge. */
+  function railV(cfg, side) {
+    return side < 0 ? [-VOX, 0] : [cfg.bandWv, cfg.bandWv + VOX];
+  }
+
+  function railSides(B, cfg, dir, ox, oz, fn) {
+    /* rail planes are band-relative (boxUV adds oz = bandMinv itself) */
+    if (cfg.sideMin) { var a = railV(cfg, -1); fn(a[0], a[1], -1); }
+    if (cfg.sideMax) { var b = railV(cfg, +1); fn(b[0], b[1], +1); }
+  }
+
+  function railBeam(B, cfg, dir, ox, oz, u0, u1, top) {
+    railSides(B, cfg, dir, ox, oz, function (v0, v1, side) {
+      if (cfg.chunky) {
+        boxUV(B, dir, ox, oz, u0, u1, v0, v1, top + VOX, top + 2 * VOX, cfg.slotRail, 'rail');
+      } else if (cfg.railStyle === 'balustrade') {
+        // 2-voxel thin wall hugging the walk-band edge of the rail block
+        var w0 = side < 0 ? v1 - 2 : v0, w1 = side < 0 ? v1 : v0 + 2;
+        boxUV(B, dir, ox, oz, u0, u1, w0, w1, top, top + VOX, cfg.slotRail, 'rail');
+      } else {
+        // 2-voxel beam centred in the rail block, at +1 m above the tread
+        boxUV(B, dir, ox, oz, u0, u1, v0 + 7, v0 + 9, top + VOX - 2, top + VOX, cfg.slotRail, 'rail');
+      }
+    });
+  }
+
+  /* Diagonal joint between consecutive beams (chiseled posts style only). */
+  function railJoint(B, cfg, dir, ox, oz, uAt, prevTop, nextTop) {
+    railSides(B, cfg, dir, ox, oz, function (v0, v1) {
+      boxUV(B, dir, ox, oz, uAt - 2, uAt + 2, v0 + 7, v0 + 9,
+            prevTop + VOX - 2, nextTop + VOX, cfg.slotRail, 'rail');
+    });
+  }
+
+  function railPost(B, cfg, dir, ox, oz, u0, top) {
+    railSides(B, cfg, dir, ox, oz, function (v0, v1) {
+      if (cfg.chunky) {
+        boxUV(B, dir, ox, oz, u0, u0 + VOX, v0, v1, top, top + VOX, cfg.slotRail, 'rail');
+      } else if (cfg.railStyle === 'balustrade') {
+        // walls are continuous — no posts
+      } else {
+        boxUV(B, dir, ox, oz, u0, u0 + 2, v0 + 7, v0 + 9, top, top + VOX, cfg.slotRail, 'rail');
+      }
+    });
+  }
+
+  /* Landing rails. edges: [{axis:'x'|'z' (run direction), at (voxel coord on
+   * the other axis), from, to (range along the run axis), outward:+1|-1}] */
+  function landingRails(B, cfg, top, edges) {
+    edges.forEach(function (e) {
+      var len = e.to - e.from;
+      if (len <= 0) return;
+      var t0 = e.outward > 0 ? e.at : e.at - 2, t1 = e.outward > 0 ? e.at + 2 : e.at;
+      function seg(u0, u1, y0, y1) {
+        if (e.axis === 'x') B.box(u0, y0, t0, u1, y1, t1, cfg.slotRail, 'rail');
+        else B.box(t0, y0, u0, t1, y1, u1, cfg.slotRail, 'rail');
+      }
+      if (cfg.chunky) {
+        seg(e.from, e.to, top, top + VOX);
+      } else if (cfg.railStyle === 'balustrade') {
+        seg(e.from, e.to, top, top + VOX);
+      } else {
+        seg(e.from, e.to, top + VOX - 2, top + VOX);
+        for (var u = e.from; u < e.to; u += 2 * VOX)
+          seg(u, Math.min(u + 2, e.to), top, top + VOX);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------- build */
+  function build(specIn) {
+    var s = normalizeSpec(specIn);
+    // resolve material slots up front: steps/underside/landing use main (0),
+    // rails use the railing code's slot, nosing the tread accent's slot
+    var codes0 = [s.mats.main];
+    if (codes0.indexOf(s.mats.rail) < 0) codes0.push(s.mats.rail);
+    if (codes0.indexOf(s.mats.tread) < 0) codes0.push(s.mats.tread);
+    var slotOf0 = {};
+    codes0.forEach(function (c, i) { slotOf0[c] = i; });
+    var cfg = {
+      goV: Math.round(s.going * VOX),
+      rsV: s.chunky ? VOX : HALF,
+      chunky: s.chunky,
+      nosing: s.nosing && !s.chunky,
+      rail: s.railStyle !== 'none',
+      railStyle: s.railStyle,
+      slotRail: slotOf0[s.mats.rail],
+      slotTread: slotOf0[s.mats.tread]
+    };
+    var perL = cfg.rail && s.railLeft ? 1 : 0;
+    var perR = cfg.rail && s.railRight ? 1 : 0;
+    var walkW = s.widthMode === 'total' ? Math.max(1, s.width - perL - perR) : s.width;
+    var bandWv = walkW * VOX;
+    var z0v = perL * VOX;
+    var N = Math.max(1, Math.round(s.rise * VOX / cfg.rsV));
+
+    var hasLanding = s.shape !== 'straight';
+    if (hasLanding && N < 4) { hasLanding = false; s.shape = 'straight'; }
+    var K1 = hasLanding ? Math.floor(N / 2) : N;
+    var K2 = N - K1;
+
+    var B = makeBuilder();
+    // arm 1: +X walk, band z [z0v, z0v+bandWv); left hand = -Z (min side)
+    cfg.bandMinv = z0v; cfg.bandWv = bandWv;
+    cfg.sideMin = cfg.rail && s.railLeft;
+    cfg.sideMax = cfg.rail && s.railRight && s.shape !== 'U';
+    addFlight(B, s, cfg, { ax: 'x', sg: 1 }, 0, z0v, 0, K1);
+
+    var landX0 = K1 * cfg.goV, top;
+    if (hasLanding) {
+      var Dv = s.landingDepth * VOX;
+      var landX1 = landX0 + Dv;
+      top = K1 * cfg.rsV;
+      var landZw = s.shape === 'U' ? 2 * bandWv : bandWv;
+      // landing platform: 1 m thick (chiseled) or solid to ground
+      B.box(landX0, s.underside === 'solid' ? 0 : Math.max(0, top - VOX),
+            z0v, landX1, top, z0v + landZw, 0, 'landing');
+
+      if (s.shape === 'L') {
+        // arm 2: +Z walk, band x [landX0, landX0+bandWv); left hand = +X (max)
+        cfg.bandMinv = landX0;
+        cfg.sideMin = cfg.rail && s.railRight;
+        cfg.sideMax = cfg.rail && s.railLeft;
+        addFlight(B, s, cfg, { ax: 'z', sg: 1 }, landX0, z0v + bandWv, K1, K2);
+        if (cfg.rail) landingRails(B, cfg, top, [
+          { axis: 'z', at: landX1, from: z0v, to: z0v + bandWv, outward: +1 },
+          { axis: 'x', at: z0v - VOX, from: landX0, to: landX1, outward: +1 },
+          { axis: 'x', at: z0v + bandWv, from: landX0 + bandWv, to: landX1, outward: +1 }
+        ]);
+      } else {
+        // arm 2: -X walk, band z [z0v+bandWv, z0v+2*bandWv); left hand = +Z
+        cfg.bandMinv = z0v + bandWv;
+        cfg.sideMin = false;                 // inner edge ships railless
+        cfg.sideMax = cfg.rail && s.railLeft;
+        addFlight(B, s, cfg, { ax: 'x', sg: -1 }, landX1, z0v + bandWv, K1, K2);
+        if (cfg.rail) landingRails(B, cfg, top, [
+          { axis: 'x', at: z0v - VOX, from: landX0, to: landX1, outward: +1 },
+          { axis: 'x', at: z0v + 2 * bandWv, from: landX0, to: landX1, outward: -1 },
+          { axis: 'z', at: landX1, from: z0v, to: z0v + 2 * bandWv, outward: +1 }
+        ]);
+      }
+    }
+
+    // orientation: 90° steps around Y, then shift into the positive octant
+    var k = ['N', 'E', 'S', 'W'].indexOf(s.orientation);
+    var prims = B.prims, pi, p, bi;
+    for (bi = 0; bi < k; bi++) {
+      for (pi = 0; pi < prims.length; pi++) {
+        p = prims[pi];
+        var nx0 = -p.z1, nx1 = -p.z0, nz0 = p.x0, nz1 = p.x1;
+        p.x0 = nx0; p.x1 = nx1; p.z0 = nz0; p.z1 = nz1;
+      }
+    }
+    var mn = bbox(prims);
+    for (bi = 0; bi < prims.length; bi++) {
+      p = prims[bi];
+      p.x0 -= mn.x0; p.x1 -= mn.x0; p.y0 -= mn.y0; p.y1 -= mn.y0;
+      p.z0 -= mn.z0; p.z1 -= mn.z0;
+    }
+    var bb = bbox(prims);
+    var size = [Math.ceil(bb.x1 / VOX), Math.ceil(bb.y1 / VOX), Math.ceil(bb.z1 / VOX)];
+    if (size[0] > MAX_AXIS || size[1] > MAX_AXIS || size[2] > MAX_AXIS)
+      throw new Error('staircase exceeds the ' + MAX_AXIS + ' block axis limit');
+    if (size[0] * size[1] * size[2] > MAX_CELLS)
+      throw new Error('staircase bbox ' + size.join('x') + ' is over the ' +
+        MAX_CELLS + ' cell guard — reduce rise or width');
+
+    // global material slots (max 3 distinct codes)
+    var codes = [s.mats.main];
+    if (codes.indexOf(s.mats.rail) < 0) codes.push(s.mats.rail);
+    if (codes.indexOf(s.mats.tread) < 0) codes.push(s.mats.tread);
+    var slotOf = {};
+    codes.forEach(function (c, i) { slotOf[c] = i; });
+
+    var model = {
+      spec: s, size: size, codes: codes, slotOf: slotOf,
+      prims: prims, cells: new Map()
+    };
+    rasterize(model, prims);
+    classify(model);
+    model.stats = computeStats(model, prims);
+    return model;
+  }
+
+  function bbox(prims) {
+    var b = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
+    for (var i = 0; i < prims.length; i++) {
+      var p = prims[i];
+      if (p.x0 < b.x0) b.x0 = p.x0; if (p.y0 < b.y0) b.y0 = p.y0; if (p.z0 < b.z0) b.z0 = p.z0;
+      if (p.x1 > b.x1) b.x1 = p.x1; if (p.y1 > b.y1) b.y1 = p.y1; if (p.z1 > b.z1) b.z1 = p.z1;
+    }
+    return b;
+  }
+
+  function key(x, y, z) { return x | (z << 10) | (y << 20); }
+
+  function rasterize(model, prims) {
+    for (var i = 0; i < prims.length; i++) {
+      var p = prims[i];
+      var cx0 = p.x0 >> 4, cx1 = (p.x1 - 1) >> 4;
+      var cy0 = p.y0 >> 4, cy1 = (p.y1 - 1) >> 4;
+      var cz0 = p.z0 >> 4, cz1 = (p.z1 - 1) >> 4;
+      for (var cy = cy0; cy <= cy1; cy++)
+        for (var cz = cz0; cz <= cz1; cz++)
+          for (var cx = cx0; cx <= cx1; cx++) {
+            var k = key(cx, cy, cz);
+            var cell = model.cells.get(k);
+            if (!cell) {
+              cell = { x: cx, y: cy, z: cz, vox: new Uint8Array(VOX * VOX * VOX).fill(AIRVOX) };
+              model.cells.set(k, cell);
+            }
+            var lx0 = Math.max(p.x0, cx * VOX) - cx * VOX, lx1 = Math.min(p.x1, (cx + 1) * VOX) - cx * VOX;
+            var ly0 = Math.max(p.y0, cy * VOX) - cy * VOX, ly1 = Math.min(p.y1, (cy + 1) * VOX) - cy * VOX;
+            var lz0 = Math.max(p.z0, cz * VOX) - cz * VOX, lz1 = Math.min(p.z1, (cz + 1) * VOX) - cz * VOX;
+            for (var ly = ly0; ly < ly1; ly++)
+              for (var lz = lz0; lz < lz1; lz++) {
+                var base = (ly * VOX + lz) * VOX;
+                for (var lx = lx0; lx < lx1; lx++) cell.vox[base + lx] = p.slot;
+              }
+          }
+    }
+  }
+
+  function classify(model) {
+    model.plainCells = 0; model.chiseledCells = 0;
+    var drop = [];
+    model.cells.forEach(function (cell, k) {
+      var seen = {}, i, v, any = false;
+      for (i = 0; i < cell.vox.length; i++) {
+        v = cell.vox[i];
+        if (v === AIRVOX) continue;
+        any = true; seen[v] = 1;
+      }
+      if (!any) { drop.push(k); return; }
+      var mats = Object.keys(seen).map(Number);
+      if (mats.length > MAXMATS)
+        throw new Error('cell has more than ' + MAXMATS + ' materials — VS per-block limit');
+      var full = null;
+      if (mats.length === 1) {
+        var m0 = mats[0], all = true;
+        for (i = 0; i < cell.vox.length; i++) if (cell.vox[i] !== m0) { all = false; break; }
+        if (all) full = m0;
+      }
+      if (full !== null) { cell.plain = true; cell.code = model.codes[full]; model.plainCells++; }
+      else { cell.plain = false; cell.mats = mats; model.chiseledCells++; }
+    });
+    drop.forEach(function (k) { model.cells.delete(k); });
+  }
+
+  function computeStats(model, prims) {
+    var perRole = {}, perSlot = [0, 0, 0];
+    prims.forEach(function (p) {
+      var v = (p.x1 - p.x0) * (p.y1 - p.y0) * (p.z1 - p.z0);
+      perRole[p.role] = (perRole[p.role] || 0) + v;
+      perSlot[p.slot] += v;
+    });
+    return {
+      size: model.size.slice(),
+      cells: model.cells.size,
+      plainCells: model.plainCells,
+      chiseledCells: model.chiseledCells,
+      blocks: model.plainCells + model.chiseledCells,
+      perRole: perRole,           // voxel sums per role (pre-overlap, approximate)
+      perSlot: perSlot,           // voxel sums per material slot
+      materials: model.codes.length
+    };
+  }
+
+  /* ------------------------------------------------------------ export */
+  function toSchematic(model, opts) {
+    opts = opts || {};
+    var CMS = root.CMSchem;
+    if (!CMS) throw new Error('CMSchem not loaded');
+    var sx = model.size[0], sy = model.size[1], sz = model.size[2];
+
+    var blockCodes = { '0': 'game:air' };
+    var nextId = 1, codeToId = {};
+    function idFor(code) {
+      if (codeToId[code] === undefined) {
+        codeToId[code] = nextId;
+        blockCodes[String(nextId)] = code;
+        nextId++;
+      }
+      return codeToId[code];
+    }
+    var chisId = idFor('game:chiseledblock');
+    model.codes.forEach(function (c) { idFor(c); });
+
+    var indices = new Array(sx * sy * sz);
+    var blockIds = new Array(sx * sy * sz);
+    var entities = {};
+    var i = 0, chiselOps = 0;
+    for (var y = 0; y < sy; y++)
+      for (var z = 0; z < sz; z++)
+        for (var x = 0; x < sx; x++) {
+          var k = key(x, y, z);
+          var cell = model.cells.get(k);
+          indices[i] = k;
+          if (!cell) { blockIds[i] = 0; i++; continue; }
+          if (cell.plain) { blockIds[i] = codeToId[cell.code]; i++; continue; }
+          blockIds[i] = chisId;
+          var matCodes = cell.mats.map(function (m2) { return model.codes[m2]; });
+          var matIds = matCodes.map(function (c) { return codeToId[c]; });
+          var vol = new Uint8Array(VOX * VOX * VOX);
+          for (var v = 0; v < vol.length; v++) vol[v] = cell.vox[v];
+          var cuboids = CMS.mergeBest(vol);
+          chiselOps += cuboids.length;
+          entities[String(k)] = CMS.a85encode(
+            CMS.chiselBlockEntity(x, y, z, matIds, matCodes, cuboids));
+          i++;
+        }
+
+    var schematic = {
+      GameVersion: opts.gameVersion || '1.22.7',
+      SizeX: sx, SizeY: sy, SizeZ: sz,
+      BlockCodes: blockCodes,
+      ItemCodes: {},
+      Indices: indices,
+      BlockIds: blockIds,
+      DecorIndices: [], DecorIds: [],
+      BlockEntities: entities,
+      Entities: [],
+      ReplaceMode: 2,
+      EntranceRotation: -1,
+      OriginalPos: { X: 0, Z: 0, InternalY: 0 }
+    };
+    return {
+      schematic: schematic,
+      stats: {
+        size: model.size, blocks: model.plainCells + model.chiseledCells,
+        plainCells: model.plainCells, chiseledCells: model.chiseledCells,
+        chiselOps: chiselOps, materials: model.codes.length,
+        jsonBytes: JSON.stringify(schematic).length
+      }
+    };
+  }
+
+  /* ----------------------------------------------------------- preview */
+  /* mcview-ready: {size, blocks, kind, matIdx, microMap} + colors from caller */
+  function preview(model) {
+    var sx = model.size[0], sy = model.size[1], sz = model.size[2];
+    var n = sx * sy * sz;
+    var blocks = new Uint32Array(n);
+    var kind = new Uint8Array(n);
+    var micro = new Map();
+    model.cells.forEach(function (cell) {
+      var i = (cell.y * sz + cell.z) * sx + cell.x;
+      if (cell.plain) {
+        kind[i] = 1; blocks[i] = model.slotOf[cell.code];
+        return;
+      }
+      kind[i] = 2;
+      var tally = {}, best = 0, bestN = 0, v;
+      var mv = new Uint8Array(VOX * VOX * VOX);
+      for (var j = 0; j < cell.vox.length; j++) {
+        v = cell.vox[j];
+        mv[j] = v;                    // AIRVOX=255 stays the air marker
+        if (v === AIRVOX) continue;
+        tally[v] = (tally[v] || 0) + 1;
+        if (tally[v] > bestN) { bestN = tally[v]; best = v; }
+      }
+      blocks[i] = best;
+      micro.set(i, mv);
+    });
+    return { size: model.size.slice(), blocks: blocks, kind: kind, matIdx: blocks, microMap: micro };
+  }
+
+  /* ------------------------------------------------------------- recap */
+  /* Per-slot block counts (dominant material per cell) for the
+   * material-replace confirm dialog. Returns [slot0, slot1, slot2] — map a
+   * role to its slot via model.slotOf[model.spec.mats[role]]. */
+  function roleRecap(model) {
+    var out = [0, 0, 0];
+    model.cells.forEach(function (cell) {
+      if (cell.plain) { out[model.slotOf[cell.code]]++; return; }
+      var tally = {}, bn = 0, dom = 0;
+      for (var i = 0; i < cell.vox.length; i++) {
+        var v = cell.vox[i];
+        if (v === AIRVOX) continue;
+        tally[v] = (tally[v] || 0) + 1;
+        if (tally[v] > bn) { bn = tally[v]; dom = v; }
+      }
+      out[dom]++;
+    });
+    return out;
+  }
+
+  var API = {
+    VOX: VOX, AIRVOX: AIRVOX, MAXMATS: MAXMATS, HALF: HALF,
+    normalizeSpec: normalizeSpec, build: build,
+    toSchematic: toSchematic, preview: preview, roleRecap: roleRecap
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  root.Stairs = API;
+})(typeof window !== 'undefined' ? window : globalThis);

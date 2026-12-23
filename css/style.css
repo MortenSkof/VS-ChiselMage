@@ -471,6 +471,7 @@
 .wiz-main.mcwide { max-width: none; }
 .wiz-main:has(.wiz-step[data-step="6"].active) { max-width: none; }
 .wiz-main:has(.wiz-step[data-step="7"].active) { max-width: none; }
+.wiz-main:has(.wiz-step[data-step="8"].active) { max-width: none; }
 .mc-work {
   display: grid; grid-template-columns: minmax(300px, 360px) 1fr;
   gap: 16px; align-items: start;
@@ -522,3 +523,30 @@
 #wsCropView .crop-toolbar { margin-top: 10px; }
 
 
+
+/* ========================= Stairs designer (v2.17) ===================== */
+.st-mat-row {
+  display: flex; align-items: center; gap: 8px; margin: 6px 0;
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card);
+}
+.st-mat-chip {
+  width: 20px; height: 20px; border-radius: 4px; flex: none;
+  border: 1px solid rgba(0, 0, 0, .45);
+}
+.st-mat-info { flex: 1; min-width: 0; }
+.st-mat-role { font-size: .7rem; color: var(--dim); letter-spacing: .03em; }
+.st-mat-name {
+  font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.st-mat-count { font-size: .7rem; color: var(--muted); }
+.st-mat-list {
+  max-height: 230px; overflow-y: auto; border: 1px solid var(--border);
+  border-radius: 8px; margin-top: 6px; background: var(--card);
+}
+.st-mat-item {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+  cursor: pointer; font-size: .8rem;
+}
+.st-mat-item:hover { background: rgba(255, 255, 255, .07); }
+.st-mat-item .st-mat-chip { width: 16px; height: 16px; }

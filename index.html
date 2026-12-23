@@ -10,8 +10,8 @@
 <body>
 
 <header class="app-header">
-  <h1>⛏ VS ChiselMage <span class="ver">v2.16.6</span></h1>
-  <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks (workspace: scale, flip, chiseled downscale) · local processing</div>
+  <h1>⛏ VS ChiselMage <span class="ver">v2.17.0</span></h1>
+  <div class="sub">Image / Text → <b>ChiselGraph</b> build guide · <b>Minecraft .litematic/.schem</b> → VS blocks · <b>Stair designer</b> → WorldEdit build · local processing</div>
 </header>
 
 <nav class="wiz-rail" id="wizRail" aria-label="Wizard steps"></nav>
@@ -42,6 +42,11 @@
         <span class="icon">🧱</span>
         <span class="ttl">Minecraft build</span>
         <span class="dsc">Import a .litematic or .schem build — view in 3D, crop, remap materials, place it in VS</span>
+      </div>
+      <div class="choice" id="choiceStairs">
+        <span class="icon">⇅</span>
+        <span class="ttl">Stairs</span>
+        <span class="dsc">Parametric staircase — straight, L or U with handrails, half-step chiseled treads, WorldEdit export</span>
       </div>
     </div>
 
@@ -617,6 +622,156 @@
     </div>
   </section>
 
+  <!-- ============ STAIRS WORKSPACE (step 2, v2.17) ============ -->
+  <!-- Same one-page pattern: every knob in a left sidebar accordion, one
+       live 3D preview on the right. Geometry in js/stairs.js. -->
+  <section class="card wiz-step" data-step="8">
+    <h2><span class="num">2</span> Stair designer <span class="tag">every knob live — tune while you watch</span></h2>
+
+    <div class="mc-work">
+      <aside class="mc-side" id="stSide">
+
+        <details class="mc-sec" open>
+          <summary>Stairs <span class="mc-sec-hint" id="stShapeHint">straight</span></summary>
+          <div class="row">
+            <div class="grow"><label class="fl">Shape</label>
+              <select id="stShape">
+                <option value="straight" selected>Straight run</option>
+                <option value="L">L — quarter turn</option>
+                <option value="U">U — half turn</option>
+              </select>
+            </div>
+            <div class="grow"><label class="fl">Ascent faces</label>
+              <select id="stOrient">
+                <option value="N" selected>North</option>
+                <option value="E">East</option>
+                <option value="S">South</option>
+                <option value="W">West</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="grow"><label class="fl">Going per step</label>
+              <select id="stGoing">
+                <option value="0.5" selected>½ block — steep 45°</option>
+                <option value="0.75">¾ block</option>
+                <option value="1">1 block — gentle</option>
+              </select>
+            </div>
+          </div>
+          <label class="switch" style="margin-top:8px" title="One full block per step — cheaper plain blocks, but you must jump or use a stepup mod to climb">
+            <input type="checkbox" id="stChunky"> Chunky full-block steps (jump to climb)
+          </label>
+          <div class="hint" style="margin-top:4px">Default: chiseled half-steps — 0.5&nbsp;m rise, the slab height you can walk up in unmodded Vintage Story without jumping.</div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Dimensions <span class="mc-sec-hint" id="stDimHint">—</span></summary>
+          <div class="row">
+            <div class="grow"><label class="fl">Width <span id="stWidthNote" style="color:var(--dim)">(clear walking)</span></label>
+              <input type="number" id="stWidth" min="1" max="7" value="5"></div>
+            <div class="grow"><label class="fl">Total rise (blocks)</label>
+              <input type="number" id="stRise" min="1" max="255" value="6"></div>
+          </div>
+          <div class="mc-quick" id="stRiseQuick">
+            <button type="button" data-rise="3">3</button>
+            <button type="button" data-rise="4">4</button>
+            <button type="button" data-rise="6">6</button>
+            <button type="button" data-rise="12">12</button>
+            <button type="button" data-rise="20">20</button>
+            <button type="button" data-rise="40">40</button>
+          </div>
+          <div class="row" style="margin-top:8px" id="stLandingRow">
+            <div class="grow"><label class="fl">Landing depth (blocks)</label>
+              <input type="number" id="stLanding" min="1" max="8" value="5"></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="grow"><label class="fl">Width counts</label>
+              <select id="stWidthMode">
+                <option value="clear" selected>Clear walking — rails added outside</option>
+                <option value="total">Total — rails eat into the width</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="grow"><label class="fl">Underside</label>
+              <select id="stUnderside">
+                <option value="open" selected>Open and airy — treads only</option>
+                <option value="solid">Solid — filled below the steps</option>
+              </select>
+            </div>
+          </div>
+          <div class="hint" id="stDimInfo" style="margin-top:6px">—</div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Handrails <span class="mc-sec-hint" id="stRailHint">posts + rail</span></summary>
+          <div class="row">
+            <div class="grow"><label class="fl">Style</label>
+              <select id="stRailStyle">
+                <option value="posts" selected>Posts + rail (open look)</option>
+                <option value="balustrade">Solid balustrade wall</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="switch"><input type="checkbox" id="stRailLeft" checked> Left side</label>
+            <label class="switch"><input type="checkbox" id="stRailRight" checked> Right side</label>
+          </div>
+          <div class="hint" style="margin-top:4px">Rails run continuously around the landing's open edges. The inner edges of a U's two adjacent arms ship railless.</div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Materials <span class="mc-sec-hint" id="stMatHint">—</span></summary>
+          <label class="switch" style="display:block;margin-bottom:8px">
+            <input type="checkbox" id="stNosing" checked> Nosing accent on each tread edge
+          </label>
+          <div id="stMatMain" class="st-mat-row"></div>
+          <div id="stMatRail" class="st-mat-row"></div>
+          <div id="stMatTread" class="st-mat-row"></div>
+          <div id="stMatPicker" style="display:none; margin-top:8px">
+            <input type="text" id="stMatSearch" class="search-box" placeholder="Search blocks…" autocomplete="off">
+            <div id="stMatList" class="st-mat-list"></div>
+          </div>
+          <div class="hint" style="margin-top:6px">Pick a role, search all VS blocks, and a recap dialog shows exactly what changes before it rebuilds.</div>
+        </details>
+
+        <details class="mc-sec" open>
+          <summary>Export <span class="mc-sec-hint" id="stExportSize">—</span></summary>
+          <div class="hint" id="stStatsSummary">—</div>
+          <div class="stats-cards" id="stStatsCards" style="margin-top:8px"></div>
+          <div class="export-row">
+            <button type="button" id="stExportSchem" disabled>⬇ Download VS schematic (.json)</button>
+            <button type="button" class="ghost" id="stBackToStart">↺ Start over</button>
+          </div>
+          <div class="hint">The export is a Vintage Story WorldEdit schematic: plain blocks plus chiseled stair blocks with voxel block entities. Put it under the server's <code>WorldEdit/</code> folder (for example <code>WorldEdit/Schematics/</code>) and import with <code>/we import Schematics/name.json</code>. The base step sits on the block you import onto; the top step arrives flush at the upper floor.</div>
+        </details>
+
+      </aside>
+
+      <div class="mc-preview">
+        <div class="mc-viewbar">
+          <label class="switch" id="stMicroWrap" title="Preview only: render each chiseled block's 16³ micro-voxels; this does not affect the exported schematic">
+            <input type="checkbox" id="stShowMicro"> Show chiseled micro-voxels (preview only)
+          </label>
+          <span class="grow"></span>
+          <span class="hint" id="st3dHud" style="margin:0"></span>
+        </div>
+        <div class="editor-shell mc3d-shell" id="st3dShell" tabindex="0" aria-label="3D stair preview — drag to orbit, wheel to zoom">
+          <div class="editor-empty" id="st3dEmpty">
+            <div class="big">⇅</div>
+            The staircase renders here in 3D as you tune the knobs.
+          </div>
+          <div id="st3dHost" style="display:none; position:relative; width:100%">
+            <canvas id="st3d" style="display:block; width:100%; height:520px"></canvas>
+          </div>
+        </div>
+        <div class="hint">Drag to orbit · wheel to zoom. What you see is exactly what the export contains — the chiseled micro-voxel toggle only changes how it is drawn.</div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <div class="footer-note">
@@ -627,6 +782,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
+<script src="js/stairs.js"></script>
 <script src="js/eyesore.js"></script>
 <script src="js/mcnbt.js"></script>
 <script src="js/mcformats.js"></script>
@@ -637,5 +793,6 @@
 <script src="js/mcview.js"></script>
 <script src="js/mcfilename.js?v=2165"></script>
 <script src="js/mcimport.js?v=2166"></script>
+<script src="js/stairsui.js?v=2170"></script>
 </body>
 </html>
