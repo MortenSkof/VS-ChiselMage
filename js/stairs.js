@@ -1,6 +1,7 @@
 /* ChiselMage stairway designer — pure geometry + VS WorldEdit export.
  *
- * Generates parametric staircases (straight / L / U) as real 3D voxel models:
+ * Generates parametric staircases (straight / L / U / switchback tower) as
+ * real 3D voxel models:
  * chiseled half-steps (0.5 m rise = slab height, walkable in unmodded VS),
  * going selector (0.5/0.75/1.0), handrails (posts+rail / solid balustrade),
  * mid-rise landing for L/U, open or solid underside, clear/total width modes,
@@ -44,7 +45,9 @@
     spec = spec || {};
     var m = spec.mats || {};
     var s = {
-      shape: spec.shape === 'L' || spec.shape === 'U' ? spec.shape : 'straight',
+      shape: ['straight', 'L', 'U', 'switchback'].indexOf(spec.shape) >= 0
+        ? spec.shape : 'straight',
+      headroom: clamp(int(spec.headroom, 4), 3, 5),   // switchback clearance, blocks
       width: clamp(int(spec.width, 5), 1, 7),
       rise: clamp(int(spec.rise, 6), 1, 255),
       going: [0.5, 0.75, 1].indexOf(+spec.going) >= 0 ? +spec.going : 0.5,
@@ -99,17 +102,19 @@
       u0 = i * goV; u1 = (i + 1) * goV;
       y0 = yBase + i * rsV; y1 = y0 + rsV; top = y1;
       boxUV(B, dir, ox, oz, u0, u1, 0, bandW, y0, y1, 0, 'step');           // tread
-      // underside: solid = full-width column fill to the tread bottom line
-      // (a flat angled surface); rims = SOLID stringer wedges in evenly
-      // spaced 1-block slices across the width, filled from the ground line
-      // up to the tread-bottom line — closed on all sides, hugging the step
-      // line without ever protruding past the staircase silhouette
-      if (s.underside === 'solid' && y0 > 0)
-        boxUV(B, dir, ox, oz, u0, u1, 0, bandW, 0, y0, 0, 'underside');
+      // underside: solid = full-width column fill from the flight's own base
+      // line up to the tread bottom line (a flat angled surface; never below
+      // the flight base so switchback crossings keep their headroom);
+      // rims = stringer BEAMS in evenly spaced 1-block slices across the
+      // width (edges first), each rsV thick hugging the tread-bottom line —
+      // exactly filling the under-tread notch at the beam slice while staying
+      // open and airy underneath everywhere else
+      if (s.underside === 'solid' && y0 > yBase)
+        boxUV(B, dir, ox, oz, u0, u1, 0, bandW, yBase, y0, 0, 'underside');
       else if (s.underside === 'rims' && y0 > 0)
         for (ri = 0; ri < cfg.rims.length; ri++)
           boxUV(B, dir, ox, oz, u0, u1, cfg.rims[ri][0], cfg.rims[ri][1],
-                0, y0, 0, 'underside');
+                Math.max(yBase, y0 - cfg.rimT), y0, 0, 'underside');
       if (cfg.nosing && u1 - u0 >= 2)
         boxUV(B, dir, ox, oz, u0, u0 + 2, 0, bandW, y1 - 2, y1, cfg.slotTread, 'nosing');
       if (cfg.rail) {
@@ -130,9 +135,13 @@
     else B.box(ox + v0, y0, oz - u1, ox + v1, y1, oz - u0, slot, role);
   }
 
-  /* v extent of a rail plane: side -1 = block column before the band's min
-   * edge, +1 = block column after its max edge. */
+  /* v extent of a rail plane. Clear mode: the dedicated block column just
+   * outside the walk band. Total (rails-inclusive) mode: the outer 2 voxels
+   * OF the walk band's own edge blocks — the rail shares the cell with the
+   * stair tread (R+W combined block), so the footprint stays `width` wide. */
   function railV(cfg, side) {
+    if (cfg.railInside)
+      return side < 0 ? [0, 2] : [cfg.bandWv - 2, cfg.bandWv];
     return side < 0 ? [-VOX, 0] : [cfg.bandWv, cfg.bandWv + VOX];
   }
 
@@ -228,14 +237,20 @@
       slotRail: slotOf0[s.mats.rail],
       slotTread: slotOf0[s.mats.tread]
     };
-    var perL = cfg.rail && s.railLeft ? 1 : 0;
-    var perR = cfg.rail && s.railRight ? 1 : 0;
-    var walkW = s.widthMode === 'total' ? Math.max(1, s.width - perL - perR) : s.width;
+    // width modes: 'clear' = rails get their own block columns just outside
+    // the walk band (footprint = width + rails: R W W W R); 'total' = rails
+    // inclusive — they sit ON the outer walkway blocks' outer 2 voxels
+    // (R+W combined cells, footprint = width: R+WWW+R)
+    var railInside = s.widthMode === 'total';
+    var perL = !railInside && cfg.rail && s.railLeft ? 1 : 0;
+    var perR = !railInside && cfg.rail && s.railRight ? 1 : 0;
+    var walkW = s.width;
     var bandWv = walkW * VOX;
     var z0v = perL * VOX;
-    // underside rims: solid stringers, one per ~3 blocks of walking width,
+    cfg.railInside = railInside;
+    // underside rims: stringer beams, one per ~3 blocks of walking width,
     // evenly spread across the band (edges first — flush under the rails),
-    // each 1 block wide, filled ground-to-tread-line as closed wedges
+    // each 1 block wide and rsV (0.5 m) thick hugging the tread-bottom line
     if (s.chunky && s.underside === 'rims') s.underside = 'solid';
     var rimCount = Math.max(1, Math.ceil(walkW / 3));
     var rims = [];
@@ -246,60 +261,109 @@
           : Math.round((bandWv - 16) / 2);
         rims.push([rc, rc + 16]);
       }
-    cfg.rims = rims; cfg.rimT = 6;
+    cfg.rims = rims; cfg.rimT = cfg.rsV;
     var N = Math.max(1, Math.round(s.rise * VOX / cfg.rsV));
 
-    var hasLanding = s.shape !== 'straight';
+    var hasLanding = s.shape === 'L' || s.shape === 'U';
     if (hasLanding && N < 4) { hasLanding = false; s.shape = 'straight'; }
     var K1 = hasLanding ? Math.floor(N / 2) : N;
     var K2 = N - K1;
 
     var B = makeBuilder();
-    // arm 1: +X walk, band z [z0v, z0v+bandWv); left hand = -Z (min side)
-    cfg.bandMinv = z0v; cfg.bandWv = bandWv;
-    cfg.sideMin = cfg.rail && s.railLeft;
-    cfg.sideMax = cfg.rail && s.railRight && s.shape !== 'U';
-    addFlight(B, s, cfg, { ax: 'x', sg: 1 }, 0, z0v, 0, K1);
+    cfg.bandWv = bandWv;
 
-    var landX0 = K1 * cfg.goV, top;
-    if (hasLanding) {
+    /* Exposed-edge specs of a landing spanning x [lx0, lx1], z [z0v, z0v+landZw):
+     * the far end (away from the flights) plus both z edges. railInside
+     * (width mode "total") puts the rail ON the landing's own outer blocks;
+     * clear mode uses the dedicated rail blocks one column out. rightFrom
+     * trims the max-z edge where an arm departs (L shape). */
+    function landEdges(lx0, lx1, farX, landZw, rightFrom) {
+      var rf = rightFrom === undefined ? lx0 : rightFrom;
+      if (cfg.railInside) return [
+        { axis: 'z', b0: farX - VOX, b1: farX, face: 'max', from: z0v, to: z0v + landZw },
+        { axis: 'x', b0: z0v, b1: z0v + VOX, face: 'min', from: lx0, to: lx1 },
+        { axis: 'x', b0: z0v + landZw - VOX, b1: z0v + landZw, face: 'max', from: rf, to: lx1 }
+      ];
+      return [
+        { axis: 'z', b0: farX, b1: farX + VOX, face: 'min', from: z0v, to: z0v + landZw },
+        { axis: 'x', b0: z0v - VOX, b1: z0v, face: 'max', from: lx0, to: lx1 },
+        { axis: 'x', b0: z0v + landZw, b1: z0v + landZw + VOX, face: 'min', from: rf, to: lx1 }
+      ];
+    }
+
+    if (s.shape === 'switchback') {
+      /* Repeating U-turn tower: segments of segSteps steps, alternating
+       * walk direction and band, all stacking in the same 2-band footprint
+       * so the tower climbs with minimal groundspace. Headroom H blocks
+       * between stacked same-band flights: segSteps = H+1 half-steps
+       * (chiseled) gives a clear gap of (2*segSteps-1)*rsV = H+0.5 m;
+       * chunky uses segSteps = H full blocks (gap 2H-1 m). Landings sit at
+       * alternating ends, flush with the next flight's first tread. */
+      var H = s.headroom;
+      var segSteps = s.chunky ? H : H + 1;
+      var numSeg = Math.max(1, Math.ceil(N / segSteps));
+      var L = segSteps * cfg.goV;
       var Dv = s.landingDepth * VOX;
-      var landX1 = landX0 + Dv;
-      top = K1 * cfg.rsV;
-      var landZw = s.shape === 'U' ? 2 * bandWv : bandWv;
-      // landing platform: 1 m thick (chiseled) or solid to ground
-      B.box(landX0, s.underside === 'solid' ? 0 : Math.max(0, top - VOX),
-            z0v, landX1, top, z0v + landZw, 0, 'landing');
+      for (var m = 0; m < numSeg; m++) {
+        var Km = Math.min(segSteps, N - m * segSteps);
+        var odd = (m % 2) === 1;
+        cfg.bandMinv = odd ? z0v + bandWv : z0v;
+        cfg.sideMin = cfg.rail && s.railLeft && !odd;  // outer edge of band A
+        cfg.sideMax = cfg.rail && s.railLeft && odd;   // outer edge of band B
+        addFlight(B, s, cfg, { ax: 'x', sg: odd ? -1 : 1 }, odd ? L : 0,
+                  odd ? z0v + bandWv : z0v, m * segSteps, Km);
+        if (m < numSeg - 1) {
+          var lx0 = odd ? -Dv : L;
+          var lx1 = lx0 + Dv;
+          var ltop = (m + 1) * segSteps * cfg.rsV;
+          // solid underside fills down only to the previous same-end
+          // landing's top (or ground), preserving headroom at crossings
+          var lbase = (s.underside === 'solid' && m >= 2)
+            ? (m - 1) * segSteps * cfg.rsV : 0;
+          B.box(lx0, s.underside === 'solid' ? lbase : Math.max(0, ltop - VOX),
+                z0v, lx1, ltop, z0v + 2 * bandWv, 0, 'landing');
+          if (cfg.rail)
+            landingRails(B, cfg, ltop, landEdges(lx0, lx1, odd ? lx0 : lx1, 2 * bandWv));
+        }
+      }
+    } else {
+      // arm 1: +X walk, band z [z0v, z0v+bandWv); left hand = -Z (min side)
+      cfg.bandMinv = z0v;
+      cfg.sideMin = cfg.rail && s.railLeft;
+      cfg.sideMax = cfg.rail && s.railRight && s.shape !== 'U';
+      addFlight(B, s, cfg, { ax: 'x', sg: 1 }, 0, z0v, 0, K1);
 
-      if (s.shape === 'L') {
-        // arm 2: +Z walk, band x [landX0, landX0+bandWv); left hand = +X (max)
-        cfg.bandMinv = landX0;
-        cfg.sideMin = cfg.rail && s.railRight;
-        cfg.sideMax = cfg.rail && s.railLeft;
-        addFlight(B, s, cfg, { ax: 'z', sg: 1 }, landX0, z0v + bandWv, K1, K2);
-        if (cfg.rail) landingRails(B, cfg, top, [
-          { axis: 'z', b0: landX1, b1: landX1 + VOX, face: 'min', from: z0v, to: z0v + bandWv },
-          { axis: 'x', b0: z0v - VOX, b1: z0v, face: 'max', from: landX0, to: landX1 },
-          { axis: 'x', b0: z0v + bandWv, b1: z0v + bandWv + VOX, face: 'min',
-            from: landX0 + bandWv, to: landX1 }
-        ]);
-      } else {
-        // arm 2: -X walk, band z [z0v+bandWv, z0v+2*bandWv); left hand = +Z.
-        // Both flights span x [0, landX0) side by side; the landing platform
-        // [landX0, landX1) sits disjoint at the far end. The flight starts
-        // flush at the platform's near corner (its first tread occupies
-        // [landX0-goV, landX0)) — no overlap with the platform surface.
-        cfg.bandMinv = z0v + bandWv;
-        cfg.sideMin = false;                 // inner edge ships railless
-        cfg.sideMax = cfg.rail && s.railLeft;
-        addFlight(B, s, cfg, { ax: 'x', sg: -1 }, landX0, z0v + bandWv, K1, K2);
-        if (cfg.rail) landingRails(B, cfg, top, [
-          { axis: 'x', b0: z0v - VOX, b1: z0v, face: 'max', from: landX0, to: landX1 },
-          { axis: 'x', b0: z0v + 2 * bandWv, b1: z0v + 2 * bandWv + VOX, face: 'min',
-            from: landX0, to: landX1 },
-          { axis: 'z', b0: landX1, b1: landX1 + VOX, face: 'min',
-            from: z0v, to: z0v + 2 * bandWv }
-        ]);
+      var landX0 = K1 * cfg.goV, top;
+      if (hasLanding) {
+        var Dv2 = s.landingDepth * VOX;
+        var landX1 = landX0 + Dv2;
+        top = K1 * cfg.rsV;
+        var landZw = s.shape === 'U' ? 2 * bandWv : bandWv;
+        // landing platform: 1 m thick (chiseled) or solid to ground
+        B.box(landX0, s.underside === 'solid' ? 0 : Math.max(0, top - VOX),
+              z0v, landX1, top, z0v + landZw, 0, 'landing');
+
+        if (s.shape === 'L') {
+          // arm 2: +Z walk, band x [landX0, landX0+bandWv); left hand = +X (max)
+          cfg.bandMinv = landX0;
+          cfg.sideMin = cfg.rail && s.railRight;
+          cfg.sideMax = cfg.rail && s.railLeft;
+          addFlight(B, s, cfg, { ax: 'z', sg: 1 }, landX0, z0v + bandWv, K1, K2);
+          if (cfg.rail) landingRails(B, cfg, top,
+            landEdges(landX0, landX1, landX1, bandWv, landX0 + bandWv));
+        } else {
+          // arm 2: -X walk, band z [z0v+bandWv, z0v+2*bandWv); left hand = +Z.
+          // Both flights span x [0, landX0) side by side; the landing platform
+          // [landX0, landX1) sits disjoint at the far end. The flight starts
+          // flush at the platform's near corner (its first tread occupies
+          // [landX0-goV, landX0)) — no overlap with the platform surface.
+          cfg.bandMinv = z0v + bandWv;
+          cfg.sideMin = false;                 // inner edge ships railless
+          cfg.sideMax = cfg.rail && s.railLeft;
+          addFlight(B, s, cfg, { ax: 'x', sg: -1 }, landX0, z0v + bandWv, K1, K2);
+          if (cfg.rail)
+            landingRails(B, cfg, top, landEdges(landX0, landX1, landX1, 2 * bandWv));
+        }
       }
     }
 
@@ -341,7 +405,7 @@
 
     var model = {
       spec: s, size: size, codes: codes, slotOf: slotOf,
-      prims: prims, cells: new Map(), rimCount: rimCount, rimT: 6
+      prims: prims, cells: new Map(), rimCount: rimCount, rimT: cfg.rsV,
     };
     rasterize(model, prims);
     classify(model);

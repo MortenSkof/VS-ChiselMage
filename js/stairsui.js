@@ -66,6 +66,7 @@
       width: +$('stWidth').value,
       rise: +$('stRise').value,
       landingDepth: +$('stLanding').value,
+      headroom: +($('stHeadroom') ? $('stHeadroom').value : 4),
       widthMode: $('stWidthMode').value,
       underside: $('stUnderside').value,
       railStyle: $('stRailStyle').value,
@@ -128,17 +129,22 @@
   function updateHints(model, exp) {
     var stats = exp.stats;
     var s = model.spec;
-    $('stShapeHint').textContent = { straight: 'straight', L: 'L-turn', U: 'U-turn' }[s.shape];
+    $('stShapeHint').textContent = { straight: 'straight', L: 'L-turn', U: 'U-turn',
+      switchback: 'switchback tower' }[s.shape];
     $('stDimHint').textContent = s.width + ' wide · rise ' + s.rise + (s.chunky ? ' · chunky' : ' · half-steps');
     $('stRailHint').textContent = s.railStyle === 'none' ? 'none'
       : (s.railStyle === 'posts' ? 'posts + rail' : 'balustrade');
     $('stLandingRow').style.display = s.shape === 'straight' ? 'none' : 'block';
-    $('stWidthNote').textContent = s.widthMode === 'clear' ? '(clear walking)' : '(total incl. rails)';
+    var sb = s.shape === 'switchback';
+    if ($('stHeadroomRow')) $('stHeadroomRow').style.display = sb ? 'block' : 'none';
+    if ($('stHeadroomHint')) $('stHeadroomHint').style.display = sb ? 'block' : 'none';
+    $('stWidthNote').textContent = s.widthMode === 'clear' ? '(rails extra: R W W W R)'
+      : '(rails inclusive: R+W … +R)';
     $('stGoing').disabled = s.chunky;
     $('stUndersideHint').textContent = s.chunky && s.underside === 'rims'
       ? 'Rims are a chiseled feature — chunky full-block steps use the solid angled underside instead.'
       : s.underside === 'rims'
-      ? 'Rims: solid stringer wedges — one per ~3 blocks of walking width, outer ones flush under the rails — running along the slope from the ground line up to the treads, closing the hollow under-step look.'
+      ? 'Rims: stringer beams one per ~3 blocks of walking width (outer ones flush under the rails), ½ block thick along the tread line — closed at the beams, open and airy underneath between them.'
       : s.underside === 'solid'
       ? 'Solid: the space below the treads fills to the tread-bottom line, giving a flat angled surface from the side.'
       : 'Open: treads only — light but see-through from the side.';
@@ -167,9 +173,13 @@
       { ok: true, text: 'Going ' + s.going + ' block/step · rails: ' + s.railStyle +
         (s.railStyle !== 'none' ? (s.railLeft ? ' left' : '') + (s.railRight ? ' right' : '') : '') },
       { ok: true, text: 'Underside: ' + (s.underside === 'rims'
-          ? 'solid stringers, ' + state.model.rimCount + ' rim' + (state.model.rimCount === 1 ? '' : 's')
+          ? 'stringer beams, ' + state.model.rimCount + ' rim' + (state.model.rimCount === 1 ? '' : 's')
           : s.underside === 'solid' ? 'flat angled surface' : 'open, treads only') +
         ' · landing depth ' + s.landingDepth },
+      { ok: true, text: sb
+        ? 'Switchback tower: headroom ' + s.headroom + ' blocks at crossings (gap ' +
+          (s.headroom + 0.5) + ' m with half-steps) — repeats in the same footprint'
+        : 'Landing depth ' + s.landingDepth + ' blocks' },
       { ok: stats.jsonBytes <= 200 * 1024,
         warn: stats.jsonBytes > 200 * 1024,
         text: stats.jsonBytes > 200 * 1024
@@ -303,7 +313,7 @@
 
     // knob events: select/number -> change+input, checkbox -> change
     var ids = ['stShape', 'stOrient', 'stGoing', 'stChunky', 'stWidth', 'stRise',
-               'stLanding', 'stWidthMode', 'stUnderside', 'stRailStyle',
+               'stLanding', 'stHeadroom', 'stWidthMode', 'stUnderside', 'stRailStyle',
                'stRailLeft', 'stRailRight', 'stNosing'];
     var deb = null;
     function queueRebuild() {

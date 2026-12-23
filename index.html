@@ -14,7 +14,7 @@
 <header class="studio-header">
   <button type="button" class="studio-brand" id="studioHome" aria-label="ChiselMage Studio home">
     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.1.4</b></small></span>
+    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.2.0</b></small></span>
   </button>
   <div class="studio-header-note">From reference to finished build.</div>
   <span class="privacy-pill"><span aria-hidden="true">●</span> Local only · nothing uploaded</span>
@@ -693,6 +693,7 @@
                 <option value="straight" selected>Straight run</option>
                 <option value="L">L — quarter turn</option>
                 <option value="U">U — half turn</option>
+                <option value="switchback">Switchback tower — repeating U-turns</option>
               </select>
             </div>
             <div class="grow"><label class="fl">Ascent faces</label>
@@ -739,24 +740,33 @@
             <div class="grow"><label class="fl">Landing depth (blocks)</label>
               <input type="number" id="stLanding" min="1" max="8" value="5"></div>
           </div>
+          <div class="row" style="margin-top:8px; display:none" id="stHeadroomRow">
+            <div class="grow"><label class="fl">Headroom at crossings</label>
+              <select id="stHeadroom">
+                <option value="3">3 blocks — minimum</option>
+                <option value="4" selected>4 blocks — comfortable</option>
+                <option value="5">5 blocks — max open and airy</option>
+              </select></div>
+          </div>
+          <div class="hint" style="margin-top:4px; display:none" id="stHeadroomHint">Switchback tower repeats U-turns in the same footprint; flights passing over each other keep this clear height (effective gap is one half-step more, since treads are ½ block thick).</div>
           <div class="row" style="margin-top:8px">
             <div class="grow"><label class="fl">Width counts</label>
               <select id="stWidthMode">
-                <option value="clear" selected>Clear walking — rails added outside</option>
-                <option value="total">Total — rails eat into the width</option>
+                <option value="clear" selected>Rails extra — outside blocks (R W W W R)</option>
+                <option value="total">Rails inclusive — on the outer walkway blocks (R+W … +R)</option>
               </select>
             </div>
           </div>
           <div class="row" style="margin-top:8px">
             <div class="grow"><label class="fl">Underside</label>
               <select id="stUnderside">
-                <option value="rims" selected>Rims — solid stringer wedges under the treads</option>
+                <option value="rims" selected>Rims — angled stringer beams under the treads</option>
                 <option value="solid">Solid — flat angled surface below</option>
                 <option value="open">Open and airy — treads only</option>
               </select>
             </div>
           </div>
-          <div class="hint" style="margin-top:4px" id="stUndersideHint">Rims: solid stringer wedges — one per ~3 blocks of walking width, outer ones flush under the rails — running along the slope from the ground line up to the treads, closing the hollow under-step look.</div>
+          <div class="hint" style="margin-top:4px" id="stUndersideHint">Rims: stringer beams one per ~3 blocks of walking width (outer ones flush under the rails), ½ block thick hugging the tread line — they close the under-step notches at the beams while staying open and airy underneath.</div>
           <div class="hint" id="stDimInfo" style="margin-top:6px">—</div>
         </details>
 
@@ -844,7 +854,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
-<script src="js/stairs.js?v=3114"></script>
+<script src="js/stairs.js?v=3200"></script>
 <script src="js/eyesore.js"></script>
 <script src="js/mcnbt.js"></script>
 <script src="js/mcformats.js"></script>
@@ -856,6 +866,6 @@
 <script src="js/mcfilename.js?v=2165"></script>
 <script src="js/mcimport.js?v=2166"></script>
 <script src="js/studio.js?v=3100"></script>
-<script src="js/stairsui.js?v=3114"></script>
+<script src="js/stairsui.js?v=3200"></script>
 </body>
 </html>

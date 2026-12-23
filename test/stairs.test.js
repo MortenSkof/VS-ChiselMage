@@ -292,4 +292,127 @@ function countSlotVoxels(model, slot) {
   ok(threw, 'oversized build throws a clear error');
 }
 
+/* 15. rims are stringer BEAMS (airy below, notch closed at the beam) ----- */
+{
+  const m = Stairs.build({ shape: 'straight', width: 3, rise: 4, railStyle: 'none', underside: 'rims' });
+  // walkW=3 -> 1 rim centred z [16,32) -> bz=1,mz=8; step 2 span x [16,24) -> bx=1,mx=4;
+  // its under-tread notch is y [8,16) -> by=0,my 8..15
+  ok(voxAt(m, 1, 0, 1, 4, 8, 8) === 0, 'beam fills the notch bottom at its slice');
+  ok(voxAt(m, 1, 0, 1, 4, 15, 8) === 0, 'beam fills the notch top at its slice');
+  ok(airish(voxAt(m, 1, 0, 1, 4, 7, 8)), 'beam is only rsV thick — airy below it');
+  ok(m.rimT === 8, 'beam thickness = rise (0.5 m), got ' + m.rimT);
+  // tread sits directly on the beam; above the tread is air (no protrusion)
+  ok(voxAt(m, 1, 1, 1, 4, 7, 8) === 0, 'tread directly on the beam at the slice');
+  ok(airish(voxAt(m, 1, 1, 1, 4, 15, 8)), 'nothing above the tread at the slice');
+  // outside the rim slice the notch stays open (airy stringer look)
+  ok(airish(voxAt(m, 1, 0, 0, 4, 12, 4)), 'open between stringers');
+}
+
+/* 16. rails-inclusive (total) width mode: R+W combined cells ------------- */
+{
+  const m = Stairs.build({ shape: 'straight', width: 3, rise: 2, railStyle: 'posts',
+                           widthMode: 'total',
+                           mats: { main: 'game:stonebricks-andesite', rail: 'game:planks-oak',
+                                   tread: 'game:planks-oak' } });
+  ok(m.size[2] === 3, 'total mode footprint = width (rails on outer blocks), got z=' + m.size[2]);
+  // cell (0,0,0) = outer-left walkway block at ground level: tread (slot 0)
+  // full width INCLUDING the outer 2 voxels, plus the rail post rising from the
+  // same cell's outer edge -> one combined R+W chiseled cell
+  const c = m.cells.get(0 | (0 << 10) | (0 << 20));
+  ok(!!c, 'outer block cell exists');
+  ok(voxAt(m, 0, 0, 0, 4, 4, 8) === 0, 'tread material in the outer block (center)');
+  ok(voxAt(m, 0, 0, 0, 4, 4, 1) === 0, 'tread runs under the rail edge (full width)');
+  ok(voxAt(m, 0, 0, 0, 1, 10, 1) === 1, 'rail post on the SAME cell outer edge (R+W)');
+  ok(c.mats && c.mats.length === 2, 'combined cell carries both materials, got ' + (c.mats && c.mats.length));
+  ok(voxAt(m, 0, 1, 0, 4, 6, 1) === 1, 'rail beam above on the same column outer edge');
+  ok(voxAt(m, 0, 0, 2, 1, 10, 14) === 1, 'rail post on the max-side outer edge voxels');
+  // clear mode for contrast: rails outside, footprint grows (R W W W R)
+  const mc = Stairs.build({ shape: 'straight', width: 3, rise: 2, railStyle: 'posts',
+                            widthMode: 'clear',
+                            mats: { main: 'game:stonebricks-andesite', rail: 'game:planks-oak',
+                                    tread: 'game:planks-oak' } });
+  ok(mc.size[2] === 5, 'clear mode footprint = width + 2 rail blocks (RWWWR), got z=' + mc.size[2]);
+  ok(voxAt(mc, 0, 0, 1, 4, 4, 8) === 0 && voxAt(mc, 0, 0, 1, 4, 4, 1) === 0,
+     'clear mode: walkway block has no rail voxels');
+  ok(voxAt(mc, 0, 1, 0, 4, 6, 14) === 1, 'clear mode: rail in its own block flush to the band');
+}
+
+/* helpers for 17 -------------------------------------------------------- */
+function columnSolids(m, bx, bz, mx, mz) {
+  const ys = [];
+  m.cells.forEach(c => {
+    if (c.x === bx && c.z === bz)
+      for (let my = 0; my < 16; my++)
+        if (c.vox[(my * 16 + mz) * 16 + mx] !== 255) ys.push(c.y * 16 + my);
+  });
+  return ys.sort((a, b) => a - b);
+}
+function minCellX(m) { let x = 1e9; m.cells.forEach(c => { if (c.x < x) x = c.x; }); return x; }
+
+/* 17. switchback tower — repeating U-turns, headroom, stacking ------------ */
+{
+  // rise 8 -> N=16 half-steps; H=4 -> segSteps 5 -> segments 5,5,5,1
+  const m = Stairs.build({ shape: 'switchback', width: 2, rise: 8, headroom: 4,
+                           landingDepth: 2, railStyle: 'none', underside: 'open' });
+  const segSteps = 5;
+  ok(m.size[1] === 8, 'switchback reaches rise 8 blocks (no rails), got ' + m.size[1]);
+  ok(m.size[2] === 4, 'switchback depth = 2 walk bands, got z=' + m.size[2]);
+  const shx = minCellX(m) * 16;   // odd landing overhangs to x<0 -> whole-block shift
+  // headroom at a crossing: band A column over the flights (local x=4 -> step 0
+  // of both stacked flights: treads [0,8) and [80,88)); find a column that has
+  // solids in both the seg-0 range (<=40) and the seg-2 range (>=80)
+  let gap = null;
+  for (let bx = minCellX(m); bx * 16 <= shx + 40 && gap === null; bx++) {
+    const ys = columnSolids(m, bx, 0, 4, 8);
+    for (let i = 1; i < ys.length; i++)
+      if (ys[i] >= 80 && ys[i - 1] <= 40) { gap = ys[i] - ys[i - 1] - 1; break; }
+  }
+  ok(gap === 4 * 16 + 8, 'headroom H=4 -> clear gap 4.5 m (H+0.5) at crossings, got ' + (gap === null ? 'none' : gap / 16 + ' m'));
+  // walkability of segment 0: each half-step top present in band A
+  // (flights start past the odd landing's 2-block overhang at minCellX)
+  const fx = (minCellX(m) + 2) * 16;
+  for (let i = 0; i < segSteps; i++) {
+    const xv = fx + i * 8 + 4, yv = i * 8 + 7;
+    ok(voxAt(m, xv >> 4, yv >> 4, 0, xv & 15, yv & 15, 8) === 0, 'seg0 step ' + i + ' walkable');
+  }
+  // last segment (1 step) still reaches the full rise
+  let maxY = 0;
+  m.cells.forEach(c => { if (c.y + 1 > maxY) maxY = c.y + 1; });
+  ok(maxY === 8, 'highest tread reaches 8 blocks, got ' + maxY);
+  // headroom clamps
+  ok(Stairs.normalizeSpec({ shape: 'switchback', headroom: 9 }).headroom === 5, 'headroom clamps to 5');
+  ok(Stairs.normalizeSpec({ shape: 'switchback', headroom: 1 }).headroom === 3, 'headroom clamps to 3');
+  const m3 = Stairs.build({ shape: 'switchback', width: 2, rise: 8, headroom: 3, railStyle: 'none' });
+  const m5 = Stairs.build({ shape: 'switchback', width: 2, rise: 8, headroom: 5, railStyle: 'none' });
+  ok(m3.size[1] === 8 && m5.size[1] === 8, 'H variants reach the same rise');
+  // H=3 -> segSteps 4 -> gap (2*4-1)*8 = 56 vox = 3.5 m
+  let gap3 = null;
+  for (let bx = minCellX(m3); bx * 16 <= minCellX(m3) * 16 + 40 && gap3 === null; bx++) {
+    const ys3 = columnSolids(m3, bx, 0, 4, 8);
+    for (let i = 1; i < ys3.length; i++)
+      if (ys3[i] >= 2 * 4 * 8 && ys3[i - 1] <= 4 * 8) { gap3 = ys3[i] - ys3[i - 1] - 1; break; }
+  }
+  ok(gap3 === 3 * 16 + 8, 'H=3 -> gap 3.5 m, got ' + (gap3 === null ? 'none' : gap3 / 16 + ' m'));
+  // solid underside must NOT fill the headroom gap at crossings
+  const ms = Stairs.build({ shape: 'switchback', width: 2, rise: 8, headroom: 4,
+                            landingDepth: 2, railStyle: 'none', underside: 'solid' });
+  const shs = minCellX(ms) * 16;
+  let solidGap = null;
+  for (let bx = minCellX(ms); bx * 16 <= shs + 40 && solidGap === null; bx++) {
+    const ys2 = columnSolids(ms, bx, 0, 4, 8);
+    for (let i = 1; i < ys2.length; i++)
+      if (ys2[i] >= 80 && ys2[i - 1] <= 40) { solidGap = ys2[i] - ys2[i - 1] - 1; break; }
+  }
+  ok(solidGap === 4 * 16 + 8, 'solid underside keeps the H+0.5 crossing gap, got ' + (solidGap === null ? 'none' : solidGap / 16));
+  // chunky switchback: segSteps = H full blocks
+  const mch = Stairs.build({ shape: 'switchback', width: 2, rise: 8, headroom: 3, chunky: true, railStyle: 'none' });
+  ok(mch.size[1] === 8, 'chunky switchback reaches rise, got ' + mch.size[1]);
+  // export works
+  const { stats } = Stairs.toSchematic(m);
+  ok(stats.blocks > 0 && stats.jsonBytes > 0, 'switchback exports a schematic');
+  console.log('   switchback: size=' + m.size.join('x') + ' cells=' + m.cells.size +
+              ' plain=' + m.plainCells + ' chiseled=' + m.chiseledCells +
+              ' json=' + (stats.jsonBytes / 1024).toFixed(0) + ' KiB');
+}
+
 console.log('stairs.test.js: ' + n + ' checks passed');
