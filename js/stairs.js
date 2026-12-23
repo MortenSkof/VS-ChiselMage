@@ -167,25 +167,32 @@
     });
   }
 
-  /* Landing rails. edges: [{axis:'x'|'z' (run direction), at (voxel coord on
-   * the other axis), from, to (range along the run axis), outward:+1|-1}] */
+  /* Landing rails. edges: [{axis:'x'|'z' (run direction), b0, b1 (the rail
+   * BLOCK's perpendicular extent — same 16-wide column the flights rail in),
+   * from, to (range along the run axis), face:'min'|'max' (walk-side face)}].
+   * Geometry matches the flight rails exactly so beams line up at corners:
+   * posts style = 2-voxel beam centred in the block at +1 m + posts every
+   * 2 blocks; balustrade = 2-voxel wall at the walk-side face; chunky = full
+   * block. */
   function landingRails(B, cfg, top, edges) {
     edges.forEach(function (e) {
       var len = e.to - e.from;
       if (len <= 0) return;
-      var t0 = e.outward > 0 ? e.at : e.at - 2, t1 = e.outward > 0 ? e.at + 2 : e.at;
-      function seg(u0, u1, y0, y1) {
-        if (e.axis === 'x') B.box(u0, y0, t0, u1, y1, t1, cfg.slotRail, 'rail');
-        else B.box(t0, y0, u0, t1, y1, u1, cfg.slotRail, 'rail');
+      var p0 = e.b0 + 7, p1 = e.b0 + 9;            // centred beam plane
+      var w0 = e.face === 'min' ? e.b0 : e.b1 - 2; // balustrade wall plane
+      var w1 = e.face === 'min' ? e.b0 + 2 : e.b1;
+      function seg(u0, u1, q0, q1, y0, y1) {
+        if (e.axis === 'x') B.box(u0, y0, q0, u1, y1, q1, cfg.slotRail, 'rail');
+        else B.box(q0, y0, u0, q1, y1, u1, cfg.slotRail, 'rail');
       }
       if (cfg.chunky) {
-        seg(e.from, e.to, top, top + VOX);
+        seg(e.from, e.to, e.b0, e.b1, top, top + VOX);
       } else if (cfg.railStyle === 'balustrade') {
-        seg(e.from, e.to, top, top + VOX);
+        seg(e.from, e.to, w0, w1, top, top + VOX);
       } else {
-        seg(e.from, e.to, top + VOX - 2, top + VOX);
+        seg(e.from, e.to, p0, p1, top + VOX - 2, top + VOX);
         for (var u = e.from; u < e.to; u += 2 * VOX)
-          seg(u, Math.min(u + 2, e.to), top, top + VOX);
+          seg(u, Math.min(u + 2, e.to), p0, p1, top, top + VOX);
       }
     });
   }
@@ -246,20 +253,27 @@
         cfg.sideMax = cfg.rail && s.railLeft;
         addFlight(B, s, cfg, { ax: 'z', sg: 1 }, landX0, z0v + bandWv, K1, K2);
         if (cfg.rail) landingRails(B, cfg, top, [
-          { axis: 'z', at: landX1, from: z0v, to: z0v + bandWv, outward: +1 },
-          { axis: 'x', at: z0v - VOX, from: landX0, to: landX1, outward: +1 },
-          { axis: 'x', at: z0v + bandWv, from: landX0 + bandWv, to: landX1, outward: +1 }
+          { axis: 'z', b0: landX1, b1: landX1 + VOX, face: 'min', from: z0v, to: z0v + bandWv },
+          { axis: 'x', b0: z0v - VOX, b1: z0v, face: 'max', from: landX0, to: landX1 },
+          { axis: 'x', b0: z0v + bandWv, b1: z0v + bandWv + VOX, face: 'min',
+            from: landX0 + bandWv, to: landX1 }
         ]);
       } else {
-        // arm 2: -X walk, band z [z0v+bandWv, z0v+2*bandWv); left hand = +Z
+        // arm 2: -X walk, band z [z0v+bandWv, z0v+2*bandWv); left hand = +Z.
+        // Both flights span x [0, landX0) side by side; the landing platform
+        // [landX0, landX1) sits disjoint at the far end. The flight starts
+        // flush at the platform's near corner (its first tread occupies
+        // [landX0-goV, landX0)) — no overlap with the platform surface.
         cfg.bandMinv = z0v + bandWv;
         cfg.sideMin = false;                 // inner edge ships railless
         cfg.sideMax = cfg.rail && s.railLeft;
-        addFlight(B, s, cfg, { ax: 'x', sg: -1 }, landX1, z0v + bandWv, K1, K2);
+        addFlight(B, s, cfg, { ax: 'x', sg: -1 }, landX0, z0v + bandWv, K1, K2);
         if (cfg.rail) landingRails(B, cfg, top, [
-          { axis: 'x', at: z0v - VOX, from: landX0, to: landX1, outward: +1 },
-          { axis: 'x', at: z0v + 2 * bandWv, from: landX0, to: landX1, outward: -1 },
-          { axis: 'z', at: landX1, from: z0v, to: z0v + 2 * bandWv, outward: +1 }
+          { axis: 'x', b0: z0v - VOX, b1: z0v, face: 'max', from: landX0, to: landX1 },
+          { axis: 'x', b0: z0v + 2 * bandWv, b1: z0v + 2 * bandWv + VOX, face: 'min',
+            from: landX0, to: landX1 },
+          { axis: 'z', b0: landX1, b1: landX1 + VOX, face: 'min',
+            from: z0v, to: z0v + 2 * bandWv }
         ]);
       }
     }
@@ -275,10 +289,15 @@
       }
     }
     var mn = bbox(prims);
+    // shift by a whole number of blocks (round the bbox min DOWN to the block
+    // grid) so the designed block columns stay on the cell grid while every
+    // prim lands at x/y/z >= 0 — an exact-min-face shift would cut boundaries.
+    function gridShift(v) { return Math.floor(v / VOX) * VOX; }
+    var shx = gridShift(mn.x0), shy = gridShift(mn.y0), shz = gridShift(mn.z0);
     for (bi = 0; bi < prims.length; bi++) {
       p = prims[bi];
-      p.x0 -= mn.x0; p.x1 -= mn.x0; p.y0 -= mn.y0; p.y1 -= mn.y0;
-      p.z0 -= mn.z0; p.z1 -= mn.z0;
+      p.x0 -= shx; p.x1 -= shx; p.y0 -= shy; p.y1 -= shy;
+      p.z0 -= shz; p.z1 -= shz;
     }
     var bb = bbox(prims);
     var size = [Math.ceil(bb.x1 / VOX), Math.ceil(bb.y1 / VOX), Math.ceil(bb.z1 / VOX)];

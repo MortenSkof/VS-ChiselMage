@@ -10,6 +10,7 @@ let n = 0;
 function ok(c, msg) { n++; assert(c, msg); }
 
 /* helpers ------------------------------------------------------------- */
+function airish(v) { return v === null || v === 255; }
 function voxAt(model, bx, by, bz, mx, my, mz) {
   const k = bx | (bz << 10) | (by << 20);
   const cell = model.cells.get(k);
@@ -109,8 +110,39 @@ function countSlotVoxels(model, slot) {
   ok(voxAt(m, 3, 3, 2, 5, 7, 5) === 0, 'arm2 first tread just above landing');
 }
 
-/* 8. U shape — arms parallel, walkability continuity --------------------- */
+/* 7b. U shape — flight flush at the platform's near corner, disjoint ---- */
 {
+  const m = Stairs.build({ shape: 'U', width: 2, rise: 6, landingDepth: 2, railStyle: 'none' });
+  // landX0 = K1*goV = 48 vox (block 3), landX1 = 48+32 = 80 (block 5)
+  // arm2 walks -X from landX0: first tread x [40,48) top 3.5 blocks
+  ok(voxAt(m, 2, 3, 2, 13, 7, 5) === 0, 'U arm2 first tread flush at platform near corner');
+  // nothing of arm2 sits over the platform surface (x 48..80, above y 48)
+  ok(airish(voxAt(m, 3, 3, 2, 5, 7, 5)), 'no arm2 steps over the platform');
+  ok(airish(voxAt(m, 4, 3, 3, 5, 7, 5)), 'no arm2 steps over the platform (far half)');
+  // landing still intact over its full extent
+  ok(voxAt(m, 3, 2, 0, 0, 15, 0) === 0 && voxAt(m, 4, 2, 3, 15, 15, 15) === 0,
+     'landing slab intact under both bands');
+  // the platform's far edge is exposed (flight no longer reaches it)
+  ok(airish(voxAt(m, 4, 3, 0, 5, 7, 5)), 'platform far edge stays flat');
+}
+
+/* 7c. U rails — beams line up with flight rails at the corners ---------- */
+{
+  // w2 rise4 D2, posts rails, clear mode: z0v=16; rail blocks z0 and z5,
+  // arm bands z1-2 / z3-4; landX0 = 32 vox (block 2), landX1 = 64 (block 4)
+  const m = Stairs.build({ shape: 'U', width: 2, rise: 4, landingDepth: 2, railStyle: 'posts' });
+  // landing left rail beam centred in the SAME block column as arm1's rail
+  ok(voxAt(m, 2, 2, 0, 5, 15, 8) === 1, 'landing left beam in rail block centre');
+  ok(voxAt(m, 1, 2, 0, 10, 15, 8) === 1, 'arm1 last beam continues into the landing rail');
+  ok(voxAt(m, 2, 2, 5, 5, 15, 8) === 1, 'landing right beam centred in arm2 rail block');
+  ok(voxAt(m, 1, 3, 5, 10, 7, 8) === 1, 'arm2 first beam centred in the same rail block');
+  ok(voxAt(m, 4, 2, 2, 8, 15, 5) === 1, 'far-edge rail wraps the platform end');
+  // the old misaligned edge-hugging slabs are gone
+  ok(airish(voxAt(m, 2, 2, 0, 5, 15, 1)), 'no edge-hugging left slab');
+  ok(airish(voxAt(m, 2, 2, 5, 5, 15, 14)), 'no edge-hugging right slab');
+}
+
+/* 8. U shape — arms parallel, walkability continuity --------------------- */{
   const m = Stairs.build({ shape: 'U', width: 2, rise: 6, landingDepth: 2, railStyle: 'none' });
   ok(m.size[1] === 6, 'U total rise');
   ok(m.size[2] === 4, 'U plan depth = 2 arms of 2, got z=' + m.size[2]);

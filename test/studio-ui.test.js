@@ -13,7 +13,7 @@ function has(re, message) { check(re.test(html), message); }
 
 has(/<title>ChiselMage Studio/, 'product is presented as ChiselMage Studio');
 check(!/user-scalable=no/.test(html), 'browser zoom remains available for accessibility');
-has(/v3\.1\.0/, 'stairs feature has a new minor version');
+has(/v3\.1\.1/, 'stairs fix has a new patch version');
 has(/id="studioNav"/, 'persistent workflow navigation exists');
 for (const mode of ['image', 'text', 'eyesore', 'minecraft', 'stairs']) {
   has(new RegExp('data-studio-source="' + mode + '"'), mode + ' is directly switchable');
