@@ -112,11 +112,12 @@ function mcShowControls() {
   $("imageControls").style.display = "none";
   $("textControls").style.display = "none";
   $("eyesoreControls").style.display = "none";
+  $("buildControls").style.display = "none";
   $("mcControls").style.display = "block";
   $("choiceMinecraft").classList.add("active");
-  $("choiceImage").classList.remove("active");
-  $("choiceText").classList.remove("active");
-  $("choiceEyesore").classList.remove("active");
+  ["choiceImage", "choiceText", "choiceEyesore", "choiceParts", "choiceBuild"].forEach(id => {
+    const el = $(id); if (el) el.classList.remove("active");
+  });
   $("srcNextBtn").textContent = "Next: Workspace →";
   $("srcNextBtn").disabled = !mcState.parsed;
 }
@@ -311,7 +312,7 @@ function mcGetWorker() {
   if (mcWorkerFailed) return null;
   if (mcWorker !== null) return mcWorker;
   try {
-    mcWorker = new Worker("js/mcworker.js?v=2166");
+    mcWorker = new Worker("js/mcworker.js?v=3300");
     mcWorker.onmessage = e => mcWorkerResult(e.data);
     mcWorker.onerror = () => {
       if (mcWorker && mcWorker.terminate) mcWorker.terminate();

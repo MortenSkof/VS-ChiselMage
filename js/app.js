@@ -516,6 +516,7 @@ function hasSource() { return srcCanvas.width > 0; }
 function showTab(which) {
   usingText = which === "text";
   usingEyesore = which === "eyesore";
+  const isBuild = which === "build";
   if (which !== "image" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
   if (which === "image" && lastSourceMode !== "image" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
     activePalette = imagePaletteSnapshot.slice();
@@ -523,19 +524,21 @@ function showTab(which) {
   }
   lastSourceMode = which;
   if (usingEyesore && !$("eyesoreSeed").value) $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
+  document.querySelectorAll(".source-choice .choice, .parts-grid .choice").forEach(c => c.classList.remove("active"));
   $("choiceImage").classList.toggle("active", which === "image");
   $("choiceText").classList.toggle("active", usingText);
   $("choiceEyesore").classList.toggle("active", usingEyesore);
-  $("choiceStairs").classList.remove("active");
+  $("choiceBuild").classList.toggle("active", isBuild);
   if (wizMode !== "standard") setWizardMode("standard");
   $("imageControls").style.display = which === "image" ? "block" : "none";
   $("textControls").style.display = usingText ? "block" : "none";
   $("eyesoreControls").style.display = usingEyesore ? "block" : "none";
-  $("srcHint").textContent = usingText ? "text" : usingEyesore ? "pattern" : "image";
+  $("buildControls").style.display = isBuild ? "block" : "none";
+  $("srcHint").textContent = usingText ? "text" : usingEyesore ? "pattern" : isBuild ? "VS build" : "image";
   // the flip knobs are image-only (Q5): hide them in the text/pattern modes
   const flipRow = $("flipX").closest && $("flipX").closest(".row");
   if (flipRow) flipRow.style.display = (usingText || usingEyesore) ? "none" : "flex";
-  $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : "Crop your image";
+  $("cropStepTitle").textContent = usingText ? "Text preview" : usingEyesore ? "Pattern preview" : isBuild ? "Imported VS build — crop if needed" : "Crop your image";
   updatePresetRecommendation();
   renderSource();
   refreshSuggestions();
@@ -976,7 +979,8 @@ function loadFromImage(im) {
   crop = {x: 0, y: 0, w: im.naturalWidth, h: im.naturalHeight};
   lastSrcW = im.naturalWidth;
   lastSrcH = im.naturalHeight;
-  showTab("image");
+  showTab(importingBuild ? "build" : "image");
+  importingBuild = false;
   renderSource();
 
   const applySuggestions = () => {
@@ -1077,13 +1081,19 @@ function loadSchematicObject(schem) {
   return true;
 }
 
+/* Set while a VS schematic import is being loaded so the imported face opens
+ * in the Build Editor tab instead of snapping back to the Image Editor. */
+let importingBuild = false;
 $("schemInput").onchange = e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   const fr = new FileReader();
   fr.onload = () => {
-    try { loadSchematicObject(JSON.parse(String(fr.result))); }
-    catch (err) { console.error(err); alert("Could not read that JSON: " + err.message); }
+    try {
+      importingBuild = true;
+      if (!loadSchematicObject(JSON.parse(String(fr.result)))) importingBuild = false;
+    }
+    catch (err) { importingBuild = false; console.error(err); alert("Could not read that JSON: " + err.message); }
   };
   fr.readAsText(f);
 };

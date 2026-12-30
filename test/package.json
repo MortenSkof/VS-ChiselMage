@@ -1,0 +1,14 @@
+{
+  "name": "chiselmage-test-deps",
+  "version": "1.0.0",
+  "description": "Dev-only jsdom/@napi-rs/canvas deps for test/shell-v330.test.js (node_modules is gitignored; install with: npm install in test/)",
+  "scripts": {
+    "test": "for t in *.test.js; do node \"$t\" || exit 1; done"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.3.0"
+  },
+  "private": true
+}

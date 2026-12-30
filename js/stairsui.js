@@ -296,10 +296,11 @@
       window.CMStudio.openWorkflow('stairs');   // studio owns navigation
       return;
     }
-    ['choiceImage', 'choiceText', 'choiceEyesore', 'choiceMinecraft', 'choiceStairs']
+    ['choiceImage', 'choiceText', 'choiceEyesore', 'choiceMinecraft', 'choiceParts', 'choiceBuild']
       .forEach(function (id) { if ($(id)) $(id).classList.remove('active'); });
-    $('choiceStairs').classList.add('active');
-    ['imageControls', 'textControls', 'eyesoreControls', 'mcControls']
+    var own = $('choiceStairs') || $('partStairs');
+    if (own) own.classList.add('active');
+    ['imageControls', 'textControls', 'eyesoreControls', 'buildControls', 'mcControls']
       .forEach(function (id) { if ($(id)) $(id).style.display = 'none'; });
     if (typeof setWizardMode === 'function') setWizardMode('stairs');
     goStep(2);
@@ -307,7 +308,7 @@
   }
 
   function wire() {
-    var card = $('choiceStairs');
+    var card = $('choiceStairs') || $('partStairs');
     if (!card) return;
     card.onclick = activateCard;
 

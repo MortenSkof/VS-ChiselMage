@@ -155,3 +155,23 @@ No processing engine or codec was rewritten. `core.js`, `schematic.js`, `eyesore
 ## Local review / publishing
 
 Serve the worktree with `python3 -m http.server 8765 --bind 0.0.0.0`, then open `http://localhost:8765/index.html`. The redesign was isolated in `ux-redesign`; the original checkout and its unrelated ALttP changes were not modified. Publishing requires explicit approval and post-push SHA-256 comparison of every changed runtime asset against GitHub Pages.
+
+---
+
+# ChiselMage Studio v3.3.0 — shell rework record (graphite/brass, six features)
+
+## What changed
+
+- **Shell:** responsive Bootstrap 5.3.3 navbar (vendored locally in `css/vendor/` + `js/vendor/`, no remote runtime deps). Left: logo + `v3.3.0`. Right: six features with icon artwork — Image Editor, Lettering, Pattern Lab, 3D Build Importer, Building Parts, Build Editor — then Reset. Below `lg` the features collapse into a hamburger menu (`#studioNavMenu`); Reset stays outside the collapse. Main area is full-width with gutters (`.studio-main { max-width: none }`).
+- **Visual system:** acid-lime replaced by graphite/slate surfaces (`--bg #141518`, cards `#1c1e23…#2a2e35`), warm-grey text, sandstone secondary (`--sand #c9b18c`) and a restrained warm-brass accent derived from the logo (`--accent #d2a24a`, `--on-accent #201806`). Semantic good/warn/bad retained (re-tuned warm). Feature artwork (`assets/icons/`, from `dev/chiselmage/icons`) reused in the navbar, the home launcher (`hub-logo` + `choice-art` cards in a Bootstrap grid), and workspace headings (`ws-art`, swapped per mode).
+- **Feature boundaries:** 3D Build Importer = Minecraft → Vintage Story only (crop/scale/materials/chisel controls unchanged). Building Parts opens a catalog (`data-step="9"`) containing Stairs, which opens the existing stair designer with a `BUILDING PARTS / STAIR DESIGNER` crumb. Build Editor opens the standard workspace in `build` mode: the VS schematic import moved out of the Image Editor into `#buildControls`, imports land in the Build Editor tab (1 px = 1 voxel), and an honest banner notes that sophisticated 3D build editing is not built yet and links to the GitHub discovery issue. Navbar Reset confirms only when a file/build is loaded (or an MC import parsed), then reloads to defaults; presets/preferences in localStorage survive. `Alt+1…6` map to the six features, `Alt+0` to the launcher.
+- **Version/cache keys:** `v3.3.0` with unified `?v=3300` on all shipped scripts/styles/icons, bumped together.
+
+## Verification (v3.3.0)
+
+- `test/studio-ui.test.js`: **163 checks passed** (was 130; new: navbar/hamburger/Reset placement, vendored Bootstrap, artwork files, full-width main, graphite palette, no green remnants, moved VS import, banner + issue link, parts catalog, crumb, cache-key unity).
+- `test/shell-v330.test.js` (new jsdom harness, `test/node_modules` gitignored): **61 passed, 0 failed** — six-feature navigation desktop + collapse toggle with aria-expanded, parts→stairs flow, Build Editor mode (banner/panels/art swap), moved VS import wiring, Reset confirm-only-when-dirty + preset survival, arrow/shift-arrow/F/R crop keys, preflight READY + PNG/plan/schematic export bytes, skip link/live region/aria labels/focus/reduced-motion. NOTE: jsdom does not fire `Image.onload` for data URLs, so the import's pixel-load step is covered by the real-browser smoke instead.
+- `test/mc-ui-labels.test.js`: **21 passed** (stale v3.1.4 version assertion updated to v3.3.0; cache keys v3300).
+- Full node sweep: cap, eyesore, inspector, mcexport 25/25, mcfilename 4/4, mcformats 32/32, mcmap 31/31, mctransform 74/74, stairs 107/107, terrain-editor 37/37, studio-ui 163/163, shell-v330 61/61. `test/schematic.test.js` remains **104 passed, 1 failed** — the documented pre-existing stale merge-total check, unchanged from baseline (verified identical on pristine `d57c564`).
+- `tools/studio-smoke.html` updated for v3.3.0 (six switches, brand version, Reset placement, hamburger, parts→stairs, Build Editor import staying in build mode) — to be run in real Edge by the user; the bundled Hermes Chromium cannot start here (`libnspr4.so` missing), so real-browser verification was not possible from this environment.
+- Engines untouched: no changes to conversion geometry, material mapping, schematic serialization, stairs geometry, or MC import pipeline.

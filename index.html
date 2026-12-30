@@ -5,72 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChiselMage Studio — Vintage Story build workshop</title>
 <meta name="description" content="Turn images, lettering, patterns and Minecraft schematics into Vintage Story ChiselGraph guides and WorldEdit builds. Private, local and browser-based.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='12' width='76' height='76' rx='18' fill='%23d9ff6c'/><path d='M30 30h40v40H30zM42 42h16v16H42z' fill='%23131714'/></svg>">
+<link rel="icon" href="assets/icons/chiselmage-64.png?v=3300">
+<link rel="stylesheet" href="css/vendor/bootstrap.min.css">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/studio.css?v=3000">
+<link rel="stylesheet" href="css/studio.css?v=3300">
 </head>
 <body>
 <a class="skip-link" href="#studioMain">Skip to workspace</a>
-<header class="studio-header">
-  <button type="button" class="studio-brand" id="studioHome" aria-label="ChiselMage Studio home">
-    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.2.0</b></small></span>
-  </button>
-  <div class="studio-header-note">From reference to finished build.</div>
-  <span class="privacy-pill"><span aria-hidden="true">●</span> Local only · nothing uploaded</span>
-</header>
-<nav class="studio-nav" id="studioNav" aria-label="Build workflows">
-  <span class="studio-nav-label">WORKSPACE</span>
-  <button type="button" data-studio-source="image"><span aria-hidden="true">▧</span> Image</button>
-  <button type="button" data-studio-source="text"><span aria-hidden="true">T</span> Lettering</button>
-  <button type="button" data-studio-source="eyesore"><span aria-hidden="true">✣</span> Pattern lab</button>
-  <button type="button" data-studio-source="minecraft"><span aria-hidden="true">◆</span> Minecraft import</button>
-  <button type="button" data-studio-source="stairs"><span aria-hidden="true">⇅</span> Stairs</button>
-  <span class="studio-nav-spacer"></span>
-  <button type="button" class="studio-home-link" id="studioSources">All sources <span aria-hidden="true">↗</span></button>
+<nav class="navbar navbar-expand-lg studio-nav" id="studioNav" data-bs-theme="dark" aria-label="Build workflows">
+  <a class="navbar-brand studio-brand order-1" id="studioHome" href="#" aria-label="ChiselMage Studio home">
+    <img class="brand-logo" src="assets/icons/chiselmage-128.png?v=3300" alt="" width="40" height="40">
+    <span><strong>ChiselMage</strong><small>STUDIO <b>v3.3.0</b></small></span>
+  </a>
+  <div class="collapse navbar-collapse order-lg-2" id="studioNavMenu">
+    <ul class="navbar-nav flex-column flex-lg-row align-items-lg-center ms-lg-auto" id="studioNavList">
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="image"><img class="nav-ico" src="assets/icons/ImageEditor.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>Image Editor</span></button></li>
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="text"><img class="nav-ico" src="assets/icons/Lettering.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>Lettering</span></button></li>
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="eyesore"><img class="nav-ico" src="assets/icons/PatternLab.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>Pattern Lab</span></button></li>
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="minecraft"><img class="nav-ico" src="assets/icons/3DBuildImporter.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>3D Build Importer</span></button></li>
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="parts"><img class="nav-ico" src="assets/icons/BuildingParts.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>Building Parts</span></button></li>
+      <li class="nav-item"><button type="button" class="nav-link studio-nav-btn" data-studio-source="build"><img class="nav-ico" src="assets/icons/BuildEditor.png?v=3300" alt="" width="30" height="15" loading="lazy"><span>Build Editor</span></button></li>
+    </ul>
+  </div>
+  <div class="studio-nav-actions d-flex align-items-center gap-2 ms-auto ms-lg-0 order-2 order-lg-3">
+    <button type="button" class="studio-reset" id="navReset" title="Reset to defaults — the current file in this tab is discarded, saved presets and preferences are kept">⟲ Reset</button>
+    <button class="navbar-toggler d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#studioNavMenu" aria-controls="studioNavMenu" aria-expanded="false" aria-label="Toggle feature menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+  </div>
 </nav>
-<div class="studio-status" id="studioStatus" role="status" aria-live="polite">Choose a source to open your workspace.</div>
+<div class="studio-status" id="studioStatus" role="status" aria-live="polite">Choose a feature to open its workspace.</div>
 <nav class="wiz-rail" id="wizRail" aria-label="Legacy workflow state" hidden></nav>
 <main class="wiz-main studio-main" id="studioMain">
 
-  <!-- ============ SOURCE LAUNCHER ============ -->
+  <!-- ============ HOME LAUNCHER ============ -->
   <section class="source-hub wiz-step active" data-step="1" aria-labelledby="sourceHubTitle">
     <div class="source-hub-intro">
       <span class="eyebrow">VINTAGE STORY BUILD WORKSHOP</span>
       <h1 id="sourceHubTitle">Make something worth chiseling.</h1>
-      <p>Start with an image, crisp lettering, a seamless pattern, a Minecraft build, a staircase, or an existing Vintage Story schematic. Tune beside a live preview; export a guide or a finished WorldEdit build.</p>
+      <img class="hub-logo" src="assets/icons/chiselmage.png?v=3300" alt="ChiselMage — the mage carving a glowing block" width="160" height="160" loading="lazy">
+      <p>Start with an image, crisp lettering, a seamless pattern, a Minecraft build, a parametric building part, or an existing Vintage Story schematic. Tune beside a live preview; export a guide or a finished WorldEdit build.</p>
     </div>
-    <div class="source-choice" role="group" aria-label="Choose a source">
-      <button type="button" class="choice active" id="choiceImage">
-        <span class="choice-number">01</span><span class="icon" aria-hidden="true">▧</span>
-        <span class="ttl">Image to build</span>
-        <span class="dsc">Crop a photo, logo or sprite. Quantize it into a ChiselGraph guide or a finished relief.</span>
-        <span class="choice-action">Open image workspace <b>→</b></span>
-      </button>
-      <button type="button" class="choice" id="choiceText">
-        <span class="choice-number">02</span><span class="icon" aria-hidden="true">T</span>
-        <span class="ttl">Lettering</span>
-        <span class="dsc">Set sharp, readable voxel lettering with your font, weight, alignment and optional outline.</span>
-        <span class="choice-action">Open lettering workspace <b>→</b></span>
-      </button>
-      <button type="button" class="choice" id="choiceEyesore">
-        <span class="choice-number">03</span><span class="icon" aria-hidden="true">✣</span>
-        <span class="ttl">Pattern lab</span>
-        <span class="dsc">Generate deterministic, gloriously loud repeating patterns. Tune, mirror and seam-check.</span>
-        <span class="choice-action">Open pattern lab <b>→</b></span>
-      </button>
-      <button type="button" class="choice" id="choiceMinecraft">
-        <span class="choice-number">04</span><span class="icon" aria-hidden="true">◆</span>
-        <span class="ttl">Minecraft import</span>
-        <span class="dsc">Bring a .litematic, .schem or .schematic. Crop, scale, map materials and preserve detail.</span>
-        <span class="choice-action">Choose a Minecraft file <b>→</b></span>
-      </button>
-      <button type="button" class="choice" id="choiceStairs">
-        <span class="choice-number">05</span><span class="icon" aria-hidden="true">⇅</span>
-        <span class="ttl">Stairs</span>
-        <span class="dsc">Parametric straight, L and U staircases with handrails, half-step chiseled treads and a WorldEdit export.</span>
-        <span class="choice-action">Open stair designer <b>→</b></span>
-      </button>
+    <div class="source-choice row g-3" role="group" aria-label="Choose a feature">
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100 active" id="choiceImage">
+          <img class="choice-art" src="assets/icons/ImageEditor.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Image Editor</span>
+          <span class="dsc">Crop a photo, logo or sprite. Quantize it into a ChiselGraph guide or a finished relief.</span>
+          <span class="choice-action">Open the image editor <b>→</b></span>
+        </button>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100" id="choiceText">
+          <img class="choice-art" src="assets/icons/Lettering.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Lettering</span>
+          <span class="dsc">Set sharp, readable voxel lettering with your font, weight, alignment and optional outline.</span>
+          <span class="choice-action">Open the lettering workspace <b>→</b></span>
+        </button>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100" id="choiceEyesore">
+          <img class="choice-art" src="assets/icons/PatternLab.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Pattern Lab</span>
+          <span class="dsc">Generate deterministic, gloriously loud repeating patterns. Tune, mirror and seam-check.</span>
+          <span class="choice-action">Open the pattern lab <b>→</b></span>
+        </button>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100" id="choiceMinecraft">
+          <img class="choice-art" src="assets/icons/3DBuildImporter.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">3D Build Importer</span>
+          <span class="dsc">Bring a Minecraft <code>.litematic</code>, <code>.schem</code> or <code>.schematic</code> into Vintage Story: crop, scale, map materials, keep chiseled detail.</span>
+          <span class="choice-action">Choose a Minecraft file <b>→</b></span>
+        </button>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100" id="choiceParts">
+          <img class="choice-art" src="assets/icons/BuildingParts.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Building Parts</span>
+          <span class="dsc">A catalog of parametric Vintage Story building parts. Stairs ships today; more parts are on the way.</span>
+          <span class="choice-action">Browse building parts <b>→</b></span>
+        </button>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice h-100" id="choiceBuild">
+          <img class="choice-art" src="assets/icons/BuildEditor.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Build Editor</span>
+          <span class="dsc">Import an existing Vintage Story schematic and re-materialize its faces with a new palette — 1 px = 1 voxel.</span>
+          <span class="choice-action">Open the build editor <b>→</b></span>
+        </button>
+      </div>
     </div>
     <div class="source-hub-foot"><span><b>Private by design.</b> Files are processed in this browser tab.</span><span>ChiselGraph PNG · plan JSON · WorldEdit schematic</span></div>
 
@@ -88,6 +112,29 @@
     </div>
   </section>
 
+  <!-- ============ BUILDING PARTS CATALOG ============ -->
+  <section class="studio-workspace parts-catalog wiz-step" data-step="9" aria-labelledby="partsTitle">
+    <div class="workspace-heading">
+      <div>
+        <span class="eyebrow">BUILDING PARTS</span>
+        <h1 id="partsTitle">Building parts catalog</h1>
+      </div>
+      <img class="ws-art" src="assets/icons/BuildingParts.png?v=3300" alt="" width="120" height="60" loading="lazy">
+    </div>
+    <p class="parts-intro hint">Parametric Vintage Story parts you can tune and export as WorldEdit schematics. Pick a part to open its designer.</p>
+    <div class="parts-grid row g-3" role="group" aria-label="Building parts">
+      <div class="col-md-6 col-lg-4">
+        <button type="button" class="choice part-card h-100" id="partStairs">
+          <img class="choice-art" src="assets/icons/BuildingParts.png?v=3300" alt="" width="167" height="83" loading="lazy">
+          <span class="ttl">Stairs</span>
+          <span class="dsc">Parametric straight, L and U staircases with handrails, half-step chiseled treads and a WorldEdit export.</span>
+          <span class="choice-action">Open stair designer <b>→</b></span>
+        </button>
+      </div>
+    </div>
+    <p class="hint parts-more">More parts are on the way — the catalog grows with each release.</p>
+  </section>
+
   <!-- ============ STANDARD WORKSPACE (step 2) ============ -->
   <!-- Same one-page pattern as the MC workspace (data-step 6): every knob in a
        left sidebar accordion, one live preview area on the right with a
@@ -95,10 +142,16 @@
   <section class="studio-workspace wiz-step" data-step="7" aria-labelledby="standardWorkspaceTitle">
     <div class="workspace-heading">
       <div><span class="eyebrow">2D BUILD WORKSPACE</span><h1 id="standardWorkspaceTitle">Tune the picture. Watch the blocks.</h1></div>
+      <img class="ws-art" id="wsArt" src="assets/icons/ImageEditor.png?v=3300" alt="" width="120" height="60" loading="lazy">
       <div class="workspace-heading-meta"><span class="live-dot"></span> Live preview <span class="meta-divider">/</span> crop → flip → sample</div>
     </div>
+    <div class="build-editor-banner" id="buildEditorBanner" role="note" hidden>
+      <b>Build Editor</b> re-materializes the faces of existing Vintage Story schematics — import one, pick a new palette, re-export at 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel.
+      Sophisticated 3D build editing (moving, rotating and re-chiseling whole builds) is not built yet — follow the
+      <a href="https://github.com/MortenSkof/VS-ChiselMage/issues/new?title=Discovery%3A%20sophisticated%203D%20build%20editing%20in%20the%20Build%20Editor&labels=enhancement" target="_blank" rel="noopener">GitHub discovery issue</a> for progress.
+    </div>
     <div class="mc-work studio-workbench">
-      <aside class="mc-side studio-controls" id="wsSide" aria-label="Image, text and pattern controls">
+      <aside class="mc-side studio-controls" id="wsSide" aria-label="Image, text, pattern and build controls">
 
         <details class="mc-sec" open id="srcSec">
           <summary>Source <span class="mc-sec-hint" id="srcHint">image</span></summary>
@@ -107,9 +160,11 @@
             <label class="fl">Image file</label>
             <input type="file" id="fileInput" accept="image/*">
             <div class="hint">You can also drag &amp; drop an image into the crop view, or paste from clipboard (<span class="kbd">Ctrl</span>+<span class="kbd">V</span>).</div>
-            <label class="fl" style="margin-top:12px">Import a Vintage Story build</label>
+          </div>
+          <div id="buildControls" style="display:none">
+            <label class="fl">Import a Vintage Story build</label>
             <input type="file" id="schemInput" accept=".json,application/json">
-            <div class="hint" id="schemImportHint">Open a <code>.json</code> schematic (a WorldEdit export, or a schematic this tool exported) and re-quantise it to a different palette — “redo this build in survival blocks”. The block grid is set to match the import 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel.</div>
+            <div class="hint" id="schemImportHint">Open a <code>.json</code> schematic (a WorldEdit export, or a schematic this tool exported) and re-quantise it to a different palette — “redo this build in survival blocks”. The block grid is set to match the import 1&nbsp;px&nbsp;=&nbsp;1&nbsp;voxel. To edit an image instead, use the Image Editor.</div>
           </div>
 
           <div id="textControls" style="display:none">
@@ -397,8 +452,10 @@
           <div class="editor-shell" id="editorShell" tabindex="0" aria-label="Crop editor — drag to select, arrow keys to nudge">
             <div class="editor-empty" id="editorEmpty">
               <div class="big">✂️</div>
-              Drop an image here, paste from the clipboard, or pick a file in the Source panel<br>
-              <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span>
+              <span class="only-image">Drop an image here, paste from the clipboard, or pick a file in the Source panel<br>
+              <span style="font-size:.75rem">Drag on the image to select the crop area — with a magnifier for voxel-exact edges.</span></span>
+              <span class="only-build" style="display:none">Import a Vintage Story schematic from the Source panel<br>
+              <span style="font-size:.75rem">Its painted face opens here at 1 px = 1 voxel — re-materialize it with a new palette.</span></span>
             </div>
             <div class="stage" id="stage" style="display:none">
               <canvas id="editCanvas"></canvas>
@@ -539,7 +596,8 @@
   <!-- ============ MC WORKSPACE (step 2) ============ -->
   <section class="studio-workspace wiz-step" data-step="6" aria-labelledby="mcWorkspaceTitle">
     <div class="workspace-heading">
-      <div><span class="eyebrow">MINECRAFT → VINTAGE STORY</span><h1 id="mcWorkspaceTitle">Keep the build. Choose the detail.</h1></div>
+      <div><span class="eyebrow">3D BUILD IMPORTER · MINECRAFT → VINTAGE STORY</span><h1 id="mcWorkspaceTitle">Keep the build. Choose the detail.</h1></div>
+      <img class="ws-art" src="assets/icons/3DBuildImporter.png?v=3300" alt="" width="120" height="60" loading="lazy">
       <div class="workspace-heading-meta"><span class="live-dot"></span> Live 3D result <span class="meta-divider">/</span> crop → flip → scale</div>
     </div>
     <div class="mc-work studio-workbench">
@@ -679,7 +737,8 @@
        stage, an output dock. Geometry in js/stairs.js. -->
   <section class="studio-workspace wiz-step" data-step="8" aria-labelledby="stairsWorkspaceTitle">
     <div class="workspace-heading">
-      <div><span class="eyebrow">STAIR DESIGNER</span><h1 id="stairsWorkspaceTitle">Stairs that walk themselves.</h1></div>
+      <div><span class="eyebrow">BUILDING PARTS <span class="crumb" aria-hidden="true">/</span> STAIR DESIGNER</span><h1 id="stairsWorkspaceTitle">Stairs that walk themselves.</h1></div>
+      <img class="ws-art" src="assets/icons/BuildingParts.png?v=3300" alt="" width="120" height="60" loading="lazy">
       <div class="workspace-heading-meta"><span class="live-dot"></span> Live 3D preview <span class="meta-divider">/</span> half-step chiseled treads</div>
     </div>
     <div class="mc-work studio-workbench">
@@ -848,24 +907,25 @@
 </main>
 
 <footer class="studio-footer">
-  <span>Built for Vintage Story · <a href="https://mods.vintagestory.at/chiselgraph" target="_blank" rel="noopener">ChiselGraph</a> · <a href="https://wiki.vintagestory.at/Chisel" target="_blank" rel="noopener">Chiseling guide</a></span>
+  <span>Built for Vintage Story · <a href="https://mods.vintagestory.at/chiselgraph" target="_blank" rel="noopener">ChiselGraph</a> · <a href="https://wiki.vintagestory.at/Chisel" target="_blank" rel="noopener">Chiseling guide</a> · <span class="privacy-pill"><span aria-hidden="true">●</span> Local only · nothing uploaded</span></span>
   <span>16 materials per chiseled block face · 1024-block axis limit · optional <a href="https://mods.vintagestory.at/show/mod/36358" target="_blank" rel="noopener">MCBC palette</a></span>
 </footer>
 
+<script src="js/vendor/bootstrap.bundle.min.js?v=3300"></script>
 <script src="js/core.js"></script>
 <script src="js/schematic.js"></script>
-<script src="js/stairs.js?v=3200"></script>
+<script src="js/stairs.js?v=3300"></script>
 <script src="js/eyesore.js"></script>
 <script src="js/mcnbt.js"></script>
 <script src="js/mcformats.js"></script>
 <script src="js/mcmap.js"></script>
 <script src="js/mcexport.js"></script>
-<script src="js/mctransform.js?v=2165"></script>
+<script src="js/mctransform.js?v=3300"></script>
 <script src="js/app.js"></script>
 <script src="js/mcview.js"></script>
-<script src="js/mcfilename.js?v=2165"></script>
-<script src="js/mcimport.js?v=2166"></script>
-<script src="js/studio.js?v=3100"></script>
-<script src="js/stairsui.js?v=3200"></script>
+<script src="js/mcfilename.js?v=3300"></script>
+<script src="js/mcimport.js?v=3300"></script>
+<script src="js/studio.js?v=3300"></script>
+<script src="js/stairsui.js?v=3300"></script>
 </body>
 </html>

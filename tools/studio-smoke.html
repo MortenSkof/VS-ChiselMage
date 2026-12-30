@@ -56,8 +56,23 @@ async function run() {
   await waitFor(() => w.CMStudio && ev("!!paletteReady"), "studio boot");
   await ev("paletteReady");
   assert(ev("gamePalette.length") === 187, "full 187-block runtime palette loaded");
-  assert(d.querySelectorAll("[data-studio-source]").length === 4, "four direct workflow switches present");
+  assert(d.querySelectorAll("[data-studio-source]").length === 6, "six feature switches present (Image, Lettering, Pattern Lab, 3D Build Importer, Building Parts, Build Editor)");
+  assert(/v3\.3\.0/.test(el("studioHome").textContent), "navbar brand shows v3.3.0");
+  assert(!!el("navReset") && !el("navReset").closest("#studioNavMenu"), "navbar Reset stays outside the collapsible menu");
+  assert(!!d.querySelector('.navbar-toggler[data-bs-target="#studioNavMenu"]'), "mobile hamburger toggler wired to the feature menu");
   assert(el("wizRail").hidden && el("srcNextBtn").hidden, "legacy wizard chrome is hidden");
+  // Building Parts catalog -> Stairs designer
+  w.CMStudio.openWorkflow("parts");
+  assert(d.body.dataset.studioMode === "parts" && d.querySelector('.wiz-step[data-step="9"]').classList.contains("active"), "Building Parts opens its catalog");
+  el("partStairs").click();
+  await waitFor(() => d.querySelector('.wiz-step[data-step="8"]').classList.contains("active"), "stair designer opens");
+  assert(d.body.dataset.studioMode === "stairs", "Stairs card opens the stair designer with catalog context");
+  // Build Editor: VS import lives here, banner honest about 3D editing
+  w.CMStudio.openWorkflow("build");
+  assert(el("buildEditorBanner").hidden === false && el("buildControls").style.display === "block", "Build Editor shows the VS import panel and the coming-later banner");
+  assert(el("schemInput").closest("#buildControls") && !el("schemInput").closest("#imageControls"), "VS schematic import is only in the Build Editor source panel");
+  w.CMStudio.openWorkflow("image");
+  assert(el("buildControls").style.display === "none" && el("imageControls").style.display === "block", "Image Editor shows only the image source panel");
   if (reviewMode === "reset") {
     w.CMStudio.openWorkflow("text");
     await waitFor(() => ev("!!result"), "reset-check text result");
@@ -182,14 +197,17 @@ async function run() {
   assert(w.CMStudio.importGuide(false).includes(schematicDownload.name), "standard import guide uses the exact schematic download filename");
   if (reviewMode === "guide") { document.title = "STUDIO GUIDE PASS"; return; }
 
-  // Re-quantize path: import the schematic just exported by the real UI.
+  // Re-quantize path: import the schematic just exported by the real UI, through
+  // the Build Editor's moved VS import control.
+  w.CMStudio.openWorkflow("build");
   const schematicFile = new w.File([JSON.stringify(schematic)], "roundtrip.json", { type: "application/json" });
   const schematicTransfer = new w.DataTransfer(); schematicTransfer.items.add(schematicFile);
   el("schemInput").files = schematicTransfer.files;
   el("schemInput").dispatchEvent(new w.Event("change", { bubbles: true }));
   await waitFor(() => ev("img && img.naturalWidth === 48 && !!result"), "VS schematic re-import");
-  log("PASS exported VS schematic re-imports through the file input for re-quantization");
+  log("PASS exported VS schematic re-imports through the Build Editor file input for re-quantization");
   assert(el("blocksX").value === "3" && el("blocksY").value === "2", "VS import restores 1 source pixel per voxel grid");
+  assert(d.body.dataset.studioMode === "build", "VS import lands in the Build Editor tab, not the Image Editor");
 
   // Real Minecraft parse -> worker transform -> WebGL preview -> current export.
   w.CMStudio.openWorkflow("minecraft");

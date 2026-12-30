@@ -9,9 +9,11 @@
   const byId = id => document.getElementById(id);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const navButtons = [...document.querySelectorAll("[data-studio-source]")];
-  const modeNames = { image: "Image", text: "Lettering", eyesore: "Pattern lab", minecraft: "Minecraft import", stairs: "Stairs" };
+  const modeNames = { image: "Image Editor", text: "Lettering", eyesore: "Pattern Lab", minecraft: "3D Build Importer", parts: "Building Parts", build: "Build Editor", stairs: "Stairs" };
+  const wsArtByMode = { image: "assets/icons/ImageEditor.png", text: "assets/icons/Lettering.png", eyesore: "assets/icons/PatternLab.png", build: "assets/icons/BuildEditor.png" };
   const PRESET_KEY = "chiselmage-studio-presets-v1";
   let studioMode = "image";
+  let homeMode = "image";
 
   function toast(message, error) {
     if (typeof showToast === "function") showToast(message, !!error);
@@ -27,17 +29,32 @@
   function openWorkflow(mode) {
     if (!modeNames[mode]) return;
     studioMode = mode;
+    if (mode !== "parts") homeMode = mode === "minecraft" || mode === "stairs" ? homeMode : mode;
     if (mode === "minecraft") {
       mcHideControls();
       mcShowControls();
+      const backToWs = currentStep > 1;   // nav clicked from a workspace → land in the MC workspace
       setWizardMode("mc");
-      setStatus("Minecraft import · drop a .litematic, .schem or .schematic onto the source panel, or choose a file.");
+      if (backToWs) goStep(2);
+      setStatus("3D Build Importer · drop a .litematic, .schem or .schematic onto the source panel, or choose a file. Minecraft in, Vintage Story out.");
     } else if (mode === "stairs") {
       mcHideControls();
       setWizardMode("stairs");
       goStep(2);
       if (window.StairsUI) window.StairsUI.rebuild();
-      setStatus("Stair designer · tune the knobs; the 3D preview and export stay current.");
+      setStatus("Building Parts / Stairs · tune the knobs; the 3D preview and export stay current.");
+    } else if (mode === "parts") {
+      mcHideControls();
+      setWizardMode("standard");
+      goStep(1);
+      setStatus("Building Parts catalog · pick a part to open its designer.");
+    } else if (mode === "build") {
+      mcHideControls();
+      setWizardMode("standard");
+      showTab("build");
+      goStep(2);
+      showWsView("crop");
+      setStatus("Build Editor · import a Vintage Story schematic to re-materialize its faces with a new palette.");
     } else {
       mcHideControls();
       setWizardMode("standard");
@@ -49,24 +66,29 @@
   }
 
   // Replace the legacy launcher handlers, not the conversion handlers. Standard
-  // sources open their workbench immediately; Minecraft opens its file picker.
-  ["Image", "Text", "Eyesore", "Minecraft", "Stairs"].forEach(name => {
+  // sources open their workbench immediately; Minecraft opens its file picker;
+  // Building Parts opens its catalog; Build Editor opens the VS re-materializer.
+  ["Image", "Text", "Eyesore", "Minecraft", "Parts", "Build"].forEach(name => {
     const mode = name.toLowerCase();
     byId("choice" + name).onclick = () => openWorkflow(mode);
   });
+  const partStairs = byId("partStairs");
+  if (partStairs) partStairs.onclick = () => openWorkflow("stairs");
   navButtons.forEach(btn => {
     btn.setAttribute("aria-pressed", "false");
     btn.addEventListener("click", () => openWorkflow(btn.dataset.studioSource));
   });
   function showSources() {
     setFocus(false);
+    if (studioMode === "parts") studioMode = homeMode;
     goStep(1);
     if (studioMode === "minecraft") mcShowControls(); else mcHideControls();
-    setStatus("Choose a source. Your current settings remain in this tab until you reset or start over.");
+    setStatus("Choose a feature. Your current settings remain in this tab until you reset or start over.");
     syncStudio();
   }
-  byId("studioHome").onclick = showSources;
-  byId("studioSources").onclick = showSources;
+  byId("studioHome").onclick = event => { event.preventDefault(); showSources(); };
+  const sourcesBtn = byId("studioSources");
+  if (sourcesBtn) sourcesBtn.onclick = showSources;
 
   // Keep the compact control rail focused: one expanded group per workspace.
   document.querySelectorAll(".studio-controls").forEach(side => {
@@ -171,8 +193,8 @@
     const host = byId("studioPreflight");
     const ready = !!(typeof result !== "undefined" && result && activePalette.length && hasSource());
     const items = [];
-    if (hasSource()) items.push({ ok: true, text: `${usingText ? "Text" : usingEyesore ? "Pattern" : "Image"} source ready · ${srcCanvas.width}×${srcCanvas.height} source px` });
-    else items.push({ ok: false, text: "Load an image or Vintage Story schematic, or choose another source." });
+    if (hasSource()) items.push({ ok: true, text: `${usingText ? "Text" : usingEyesore ? "Pattern" : studioMode === "build" ? "VS build" : "Image"} source ready · ${srcCanvas.width}×${srcCanvas.height} source px` });
+    else items.push({ ok: false, text: studioMode === "build" ? "Import a Vintage Story schematic, or switch to the Image Editor to load an image." : "Load an image, or choose another source." });
     if (activePalette.length) items.push({ ok: true, text: `${activePalette.length}/${maxMaterials()} materials selected · ${presetName()} universe` });
     else items.push({ ok: false, text: "Add at least one material to create a result." });
     if (result) {
@@ -220,13 +242,25 @@
     const onSource = currentStep === 1;
     document.body.dataset.studioMode = studioMode;
     document.body.dataset.studioStep = onSource ? "source" : "workspace";
+    // Building Parts is a catalog, not a wizard step: when it is active at the
+    // source position, show its section instead of the launcher.
+    const partsSec = document.querySelector('.wiz-step[data-step="9"]');
+    const showParts = studioMode === "parts" && onSource;
+    if (partsSec) {
+      partsSec.classList.toggle("active", showParts);
+      if (showParts) document.querySelectorAll(".wiz-step").forEach(el => { if (el !== partsSec) el.classList.remove("active"); });
+    }
+    const banner = byId("buildEditorBanner");
+    if (banner) banner.hidden = studioMode !== "build";
+    const wsArt = byId("wsArt");
+    if (wsArt && wsArtByMode[studioMode]) wsArt.src = wsArtByMode[studioMode] + "?v=3300";
     navButtons.forEach(btn => {
       const active = btn.dataset.studioSource === studioMode;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
     byId("studioSourceContext").textContent = hasSource()
-      ? `${usingText ? "Lettering" : usingEyesore ? "Pattern" : "Image"} · ${srcCanvas.width}×${srcCanvas.height} px${result ? ` → ${result.w}×${result.h}` : ""}`
+      ? `${usingText ? "Lettering" : usingEyesore ? "Pattern" : studioMode === "build" ? "VS build" : "Image"} · ${srcCanvas.width}×${srcCanvas.height} px${result ? ` → ${result.w}×${result.h}` : ""}`
       : "No source loaded";
     byId("studioMcSourceContext").textContent = mcState.parsed
       ? `${mcState.fileName} · ${mcState.parsed.size.join("×")}${mcState.lastOutput ? ` → ${mcState.lastOutput.size.join("×")}` : ""}`
@@ -379,17 +413,27 @@
       return;
     }
     if (!event.altKey || event.ctrlKey || event.metaKey) return;
-    const modes = { "1": "image", "2": "text", "3": "eyesore", "4": "minecraft", "5": "stairs" };
+    const modes = { "1": "image", "2": "text", "3": "eyesore", "4": "minecraft", "5": "parts", "6": "build" };
     if (modes[event.key]) { event.preventDefault(); openWorkflow(modes[event.key]); }
     else if (event.key === "0") { event.preventDefault(); showSources(); }
   });
+
+  // Navbar Reset: confirm only when current in-tab work would be lost (a loaded
+  // file/build source or a parsed MC import), then reload to defaults with no
+  // file loaded. localStorage (saved presets, backdrop and palette preferences)
+  // survives the reload. The workspace-level Start over keeps its own confirm.
+  byId("navReset").onclick = () => {
+    const dirty = hasSource() || !!(typeof mcState !== "undefined" && mcState.parsed);
+    if (dirty && !confirm("Reset ChiselMage Studio?\n\nThe current file or build in this tab will be discarded and the app reloads to defaults.\nSaved presets and preferences are kept.")) return;
+    location.reload();
+  };
 
   // Reset and other legacy entry points can change the standard source without
   // passing through CMStudio.openWorkflow. Keep navigation in the same state.
   const studioPrevShowTab = showTab;
   showTab = function (which) {
     studioPrevShowTab(which);
-    if (studioMode !== "minecraft" && studioMode !== "stairs") studioMode = which;
+    if (studioMode !== "minecraft" && studioMode !== "stairs" && studioMode !== "parts") studioMode = which;
     syncStudio();
   };
 
