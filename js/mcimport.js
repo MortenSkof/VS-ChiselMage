@@ -312,7 +312,7 @@ function mcGetWorker() {
   if (mcWorkerFailed) return null;
   if (mcWorker !== null) return mcWorker;
   try {
-    mcWorker = new Worker("js/mcworker.js?v=3300");
+    mcWorker = new Worker("js/mcworker.js?v=3400");
     mcWorker.onmessage = e => mcWorkerResult(e.data);
     mcWorker.onerror = () => {
       if (mcWorker && mcWorker.terminate) mcWorker.terminate();

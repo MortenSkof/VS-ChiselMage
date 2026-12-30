@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>RELIEF SMOKE RUNNING</title>
+<style>body{margin:0;background:#141518;color:#eee;font:13px monospace}#res{height:27vh;overflow:auto;margin:0;padding:10px;white-space:pre-wrap}iframe{position:absolute;top:28vh;left:0;width:100%;height:72vh;border:0}</style></head>
+<body><pre id="res">Starting real Relief workflow…</pre><iframe id="app" src="../index.html"></iframe>
+<script>
+'use strict';
+const lines=[],out=document.getElementById('res'),frame=document.getElementById('app');
+function log(s){lines.push(s);out.textContent=lines.join('\n');console.log(s)}
+function assert(v,s){if(!v)throw new Error(s);log('PASS '+s)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,label,timeout=30000){const start=performance.now();while(performance.now()-start<timeout){try{const v=fn();if(v)return v}catch(_){}await sleep(80)}throw new Error('timeout '+label)}
+frame.addEventListener('load',()=>run().catch(e=>{log('FAIL '+String(e&&e.stack||e));document.title='RELIEF SMOKE FAIL'}),{once:true});
+async function run(){
+ const w=frame.contentWindow,d=frame.contentDocument,ev=x=>w.eval(x),el=id=>d.getElementById(id);
+ await waitFor(()=>w.CMStudio&&w.ReliefUI&&ev('!!paletteReady'),'Studio boot');await ev('paletteReady');
+ assert(/v3\.4\.0/.test(el('studioHome').textContent),'v3.4.0 served');
+ const original=w.MCView.show;w.__drawn=0;
+ w.MCView.show=async function(id,data,opts){const total=await original(id,data,opts);w.__drawn=total;return total};
+ el('patternModeRelief').click();
+ await waitFor(()=>ev('ReliefUI._state.kit && ReliefUI._state.kit.modules.length>=6 && __drawn>0'),'Relief kit rendered');
+ assert(d.body.dataset.studioMode==='relief','Relief mode active');
+ assert(d.querySelector('.wiz-step[data-step="10"]').classList.contains('active'),'Relief section active');
+ assert(ev('ReliefUI._state.kit.modules.length')>=6,'complete wall kit built');
+ assert(ev('ReliefUI._state.lastSchematic.Indices.every(Number.isFinite)'),'schematic indices finite');
+ for(const view of ['Assembled','Module','Kit']){el('rlView'+view).click();await waitFor(()=>ev('__drawn>0'),view+' view');log('PASS '+view+' microvoxel view rendered');await sleep(500)}
+ const gl=el('rl3d').getContext('webgl2')||el('rl3d').getContext('webgl');
+ assert(!!gl,'real WebGL context exists');log('WEBGL '+gl.getParameter(gl.VERSION));
+ assert(el('rlModuleSelect').options.length===ev('ReliefUI._state.kit.modules.length'),'catalog matches exported modules');
+ assert(ev('ReliefUI._state.kit.manifest.every(m=>m.topology && Number.isFinite(m.x) && Number.isFinite(m.phase))'),'manifest has topology, coordinates and phases');
+ assert(ev('!!document.getElementById("rlDepthMap").getContext("2d")'),'depth-map canvas exists');
+ document.title='RELIEF SMOKE PASS';log('ALL GOOD');
+}
+</script></body></html>

@@ -1,4 +1,4 @@
-/* ChiselMage Studio v3.3.0 — shell + feature-boundary interaction tests.
+/* ChiselMage Studio v3.4.0 — shell + feature-boundary interaction tests.
  *
  * jsdom harness: index.html with every <script src> inlined, @napi-rs/canvas
  * backing each canvas, fetch served from disk. Run from the repo root:
@@ -47,8 +47,9 @@ const navigations = [];
 const virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', e => {
   if (/Not implemented: navigation/.test(String(e && e.message || e))) navigations.push(String(e.message));
+  else console.error('JSDOM ERROR', e && e.stack || e);
 });
-virtualConsole.on('error', () => {});
+virtualConsole.on('error', (...args) => { console.error('PAGE ERROR', ...args); });
 
 const backing = new WeakMap();
 function backingFor(el) {
@@ -136,7 +137,7 @@ function key(target, k, opts = {}) {
   const labels = navBtns.map(b => b.textContent.trim().replace(/\s+/g, ' '));
   check(JSON.stringify(labels) === JSON.stringify(['Image Editor', 'Lettering', 'Pattern Lab', '3D Build Importer', 'Building Parts', 'Build Editor']), 'feature labels: ' + labels.join(' | '));
   check(navBtns.every(b => b.querySelector('img.nav-ico')), 'every feature button carries its icon artwork');
-  check(/v3\.3\.0/.test(el('studioHome').textContent), 'brand shows v3.3.0');
+  check(/v3\.4\.0/.test(el('studioHome').textContent), 'brand shows v3.4.0');
   check(el('studioNav').classList.contains('navbar-expand-lg'), 'navbar uses the lg breakpoint (desktop expanded)');
   check(!!el('navReset'), 'navbar Reset exists');
   check(!el('navReset').closest('#studioNavMenu'), 'Reset sits outside the collapsible menu (stays accessible on mobile)');
@@ -285,7 +286,61 @@ function key(target, k, opts = {}) {
   check(schem.SizeX === 3 && schem.SizeY === 2 && schem.BlockIds.every(Number.isFinite), 'VS schematic export intact (finite BlockIds, exact dimensions)');
   check(ev('CMStudio.importGuide(false)').includes(downloads.find(x => /^chiselmage-/.test(x.name)).name), 'import guide names the exact export file');
 
-  /* ---------- H. accessibility ---------- */
+  /* ---------- H. Pattern Lab Surface + Relief Trim Kits ---------- */
+  const viewCalls = [];
+  w.MCView = { show: (id, data) => { viewCalls.push({id, size:data.size, kind:data.kind}); return Promise.resolve(1); } };
+  navClick('eyesore');
+  await waitFor(() => ev('usingEyesore && !!result && activePalette.length === 6'), 'Surface defaults to six materials');
+  el('eyesoreSlider').value = '0';
+  el('eyesoreSlider').dispatchEvent(new w.Event('input', {bubbles:true}));
+  await waitFor(() => ev('activePalette.length === 6'), 'calm Surface retains six materials');
+  check(ev('new Set(result.data).size') > 1, 'low eyesore Surface is not a plain full-color tile');
+  el('eyesoreMaterialCount').value='4.6';el('eyesoreMaterialCount').dispatchEvent(new w.Event('input',{bubbles:true}));
+  check(ev('readEyesoreSpec().materialCount')===5&&el('eyesoreMaterialCountVal').textContent==='5','Surface material count is rounded and displayed as an integer');
+  el('eyesoreMaterialCount').value='6';el('eyesoreMaterialCount').dispatchEvent(new w.Event('input',{bubbles:true}));
+  const lockedMotif = Array.from(ev('result.data'));
+  el('eyesoreLockMotif').checked = true;
+  el('eyesoreReroll').click();
+  await sleep(100);
+  check(JSON.stringify(Array.from(ev('result.data'))) === JSON.stringify(lockedMotif), 'Surface motif lock preserves voxel indices on reroll');
+  el('patternModeRelief').click();
+  await waitFor(() => ev('ReliefUI._state.kit && ReliefUI._state.kit.modules.length >= 6'), 'Relief builds complete wall kit');
+  check(d.body.dataset.studioMode === 'relief', 'Studio records Relief as the active Pattern Lab family');
+  check(d.querySelector('.wiz-step[data-step="10"]').classList.contains('active'), 'Relief workspace section is active');
+  check(el('rlModuleSelect').options.length >= 6 && el('rlKitCatalog').children.length >= 6, 'catalog contains one card per exported block');
+  check(ev('ReliefUI._state.exported.placements.every(p => !!p.module)'), 'every kit placement carries its exact source microvoxels');
+  const firstId = ev('ReliefUI._state.kit.modules[0].id');
+  const secondBefore = ev('TRIM.hashMicro(ReliefUI._state.kit.modules[1].micro)');
+  ev(`ReliefUI._state.selected = ${JSON.stringify(firstId)}`);
+  el('rlOverrideModule').click();
+  await waitFor(() => ev('ReliefUI._state.overrides["' + firstId + '"] !== undefined'), 'individual module override generated');
+  check(ev('TRIM.hashMicro(ReliefUI._state.kit.modules[1].micro)') === secondBefore, 'module override leaves sibling blocks unchanged');
+  el('rlPreset').value = 'dentil';
+  el('rlDepth').value = '16';
+  el('rlDepth').dispatchEvent(new w.Event('input', {bubbles:true}));
+  el('rlPreset').dispatchEvent(new w.Event('change', {bubbles:true}));
+  el('rlCycle').value = '2';
+  el('rlCycle').dispatchEvent(new w.Event('change', {bubbles:true}));
+  await waitFor(() => ev('ReliefUI._state.kit && ReliefUI._state.kit.modules.some(m => m.topology === "straight" && m.phase === 1)'), 'two-block repeat cycle emitted');
+  check(ev('ReliefUI._state.kit.manifest.some(m => m.phase === 1)'), 'manifest records repeat-cycle phase');
+  const straightToggle=d.querySelector('[data-rl-topology="straight"]');straightToggle.checked=false;straightToggle.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await waitFor(()=>ev('ReliefUI._state.kit.modules.every(m=>m.topology!=="straight"&&m.topology!=="cap")'),'Straights + caps toggle removes both module families');
+  straightToggle.checked=true;straightToggle.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await waitFor(()=>ev('ReliefUI._state.kit.modules.some(m=>m.topology==="straight"&&m.phase===1)'),'repeat entries restored');
+  downloads.length = 0;
+  el('rlExportSchem').click(); el('rlExportJson').click();
+  await waitFor(() => downloads.length === 2, 'Trim Kit and recipe downloads');
+  const trimSchem = JSON.parse(await downloads.find(x => x.name === 'chiselmage-trim-kit.json').blob.text());
+  const recipe = JSON.parse(await downloads.find(x => x.name === 'chiselmage-trim-kit-recipe.json').blob.text());
+  check(trimSchem.Indices.every(Number.isFinite) && trimSchem.SizeX === ev('ReliefUI._state.kit.size[0]'), 'Trim Kit schematic exports through real download path');
+  check(recipe.spec.crossSection.length === 16 && recipe.manifest.every(m => Number.isFinite(m.x) && Number.isFinite(m.phase)), 'recipe stores exact profile and usable coordinate manifest');
+  check(Array.isArray(recipe.codes)&&recipe.codes.length>0,'recipe includes the codes referenced by manifest slots');
+  check(viewCalls.some(v => v.id === 'rl3d'), 'Relief preview sends real microvoxel data to the 3D viewer');
+  el('rlPresetName').value='Smoke Relief';el('rlEyesore').value='73';el('rlEyesore').dispatchEvent(new w.Event('input',{bubbles:true}));el('rlSavePreset').click();
+  el('rlEyesore').value='10';el('rlSavedPresets').value='0';el('rlLoadPreset').click();
+  check(el('rlEyesore').value==='73','Relief preset restores exact eyesore level');
+
+  /* ---------- I. accessibility ---------- */
   check(d.querySelector('.skip-link').getAttribute('href') === '#studioMain', 'skip link targets the main area');
   check(el('studioStatus').getAttribute('role') === 'status', 'status line is a live region');
   check(el('studioNav').getAttribute('aria-label') === 'Build workflows', 'navbar has an accessible name');

@@ -255,6 +255,20 @@
     });
   }
 
+  function setView(canvasId, preset) {
+    var st = viewers[canvasId];
+    if (!st) return false;
+    var sx = st.size[0], sy = st.size[1], sz = st.size[2];
+    var cx = sx / 2, cy = sy / 2, cz = sz / 2, r = Math.max(sx, sy, sz);
+    st.controls.target.set(cx, cy, cz);
+    if (preset === 'front') st.camera.position.set(cx, cy + r * 0.15, cz + r * 1.8);
+    else if (preset === 'side') st.camera.position.set(cx + r * 1.8, cy + r * 0.15, cz);
+    else return false;
+    st.camera.near = r / 200; st.camera.far = r * 20;
+    st.camera.updateProjectionMatrix(); st.controls.update();
+    return true;
+  }
+
   function dispose(canvasId) {
     var st = viewers[canvasId];
     if (!st) return;
@@ -263,5 +277,5 @@
     delete viewers[canvasId];
   }
 
-  root.MCView = { show: show, dispose: dispose, init: init };
+  root.MCView = { show: show, dispose: dispose, init: init, setView: setView };
 })(typeof window !== 'undefined' ? window : globalThis);

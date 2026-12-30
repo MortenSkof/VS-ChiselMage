@@ -286,6 +286,23 @@ body.studio-focus-mode .studio-stage #mc3d { min-height: calc(100vh - 240px); }
 body.studio-focus-mode .compare-canvas-wrap { min-height: calc(100vh - 240px); max-height: calc(100vh - 220px); }
 body.studio-focus-mode .compare-canvas-wrap canvas { max-height: calc(100vh - 280px); }
 
+/* Pattern Lab / Relief + Trim Kits */
+.studio-stage #rl3dHost, .studio-stage #rl3d { min-height: 580px; }
+.rl-check-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 8px; }
+.rl-check-grid .switch { min-width: 0; font-size: 10px; }
+.rl-mat { position: relative; display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; align-items: center; padding: 8px 8px 8px 38px; margin-top: 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--card2); cursor: pointer; }
+.rl-mat::before { content: ""; position: absolute; left: 9px; top: 50%; width: 20px; height: 20px; border-radius: 4px; transform: translateY(-50%); background: var(--mat-color,#888); border: 1px solid var(--border2); }
+.rl-mat b, .rl-mat span { display: block; font-size: 10px; }
+.rl-mat span { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-mat.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft); }
+.rl-kit-catalog { display: grid; grid-template-columns: repeat(auto-fill,minmax(155px,1fr)); gap: 6px; max-height: 230px; overflow-y: auto; margin-top: 10px; padding-right: 3px; }
+.rl-kit-card { text-align: left; padding: 7px 9px; min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--sand); }
+.rl-kit-card:hover, .rl-kit-card.active { border-color: var(--accent); background: var(--card2); }
+.rl-kit-card b, .rl-kit-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-kit-card b { font-size: 10px; }.rl-kit-card small { color: var(--dim); font-size: 9px; margin-top: 3px; }
+#rlProfileCanvas { border: 1px solid var(--border); border-radius: 7px; background: var(--card2); cursor: crosshair; }
+#rlDepthMap { border: 1px solid var(--border); border-radius: 6px; background: #111; }
+
 @media (max-width: 1350px) {
   .studio-workbench { grid-template-columns: minmax(270px, 320px) minmax(390px, 1fr); }
   .studio-output { position: static; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; overflow: visible; }

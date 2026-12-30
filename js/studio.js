@@ -9,7 +9,7 @@
   const byId = id => document.getElementById(id);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const navButtons = [...document.querySelectorAll("[data-studio-source]")];
-  const modeNames = { image: "Image Editor", text: "Lettering", eyesore: "Pattern Lab", minecraft: "3D Build Importer", parts: "Building Parts", build: "Build Editor", stairs: "Stairs" };
+  const modeNames = { image: "Image Editor", text: "Lettering", eyesore: "Pattern Lab", relief: "Pattern Lab / Relief + Trim Kits", minecraft: "3D Build Importer", parts: "Building Parts", build: "Build Editor", stairs: "Stairs" };
   const wsArtByMode = { image: "assets/icons/ImageEditor.png", text: "assets/icons/Lettering.png", eyesore: "assets/icons/PatternLab.png", build: "assets/icons/BuildEditor.png" };
   const PRESET_KEY = "chiselmage-studio-presets-v1";
   let studioMode = "image";
@@ -43,6 +43,12 @@
       goStep(2);
       if (window.StairsUI) window.StairsUI.rebuild();
       setStatus("Building Parts / Stairs · tune the knobs; the 3D preview and export stay current.");
+    } else if (mode === "relief") {
+      mcHideControls();
+      setWizardMode("relief");
+      goStep(2);
+      if (window.ReliefUI) window.ReliefUI.rebuild();
+      setStatus("Pattern Lab / Relief · build a compatible Trim Kit and inspect every connection.");
     } else if (mode === "parts") {
       mcHideControls();
       setWizardMode("standard");
@@ -253,9 +259,9 @@
     const banner = byId("buildEditorBanner");
     if (banner) banner.hidden = studioMode !== "build";
     const wsArt = byId("wsArt");
-    if (wsArt && wsArtByMode[studioMode]) wsArt.src = wsArtByMode[studioMode] + "?v=3300";
+    if (wsArt && wsArtByMode[studioMode]) wsArt.src = wsArtByMode[studioMode] + "?v=3400";
     navButtons.forEach(btn => {
-      const active = btn.dataset.studioSource === studioMode;
+      const active = btn.dataset.studioSource === studioMode || (studioMode === "relief" && btn.dataset.studioSource === "eyesore");
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
@@ -269,7 +275,11 @@
     drawCompare();
     const standardReady = standardPreflight();
     const mcReady = mcPreflight();
-    if (!onSource && studioMode === "stairs") {
+    if (!onSource && studioMode === "relief") {
+      const ctx = window.ReliefUI && window.ReliefUI.status ? window.ReliefUI.status() : null;
+      if (ctx) setStatus(ctx, "ready");
+      else setStatus("Relief designer · choose a pattern and mounting face to build your Trim Kit.");
+    } else if (!onSource && studioMode === "stairs") {
       const ctx = window.StairsUI && window.StairsUI.status ? window.StairsUI.status() : null;
       if (ctx) setStatus(ctx, "ready");
       else setStatus("Stair designer · tune the knobs to build your staircase.");
@@ -339,8 +349,8 @@
 
   // Settings-only presets. Images, parsed NBT, generated pixel buffers and
   // schematic JSON are deliberately excluded from persistence.
-  const VALUE_IDS = ["blocksX","blocksY","fitMode","sampleMode","bgMode","bgTol","nativeScale","dither","ditherStrength","colorspace","alphaThresh","overlayOpacity","schemDepth","eyesoreSlider","eyesoreStyle","eyesoreSymmetry","eyesoreSeed","textInput","textColor","fontSelect","customFont","textWeight","textAlign","textOutline","textOutlineColor"];
-  const CHECK_IDS = ["autoTrim","flipX","flipY","showGrid","showVoxelGrid","tileRepeat"];
+  const VALUE_IDS = ["blocksX","blocksY","fitMode","sampleMode","bgMode","bgTol","nativeScale","dither","ditherStrength","colorspace","alphaThresh","overlayOpacity","schemDepth","eyesoreSlider","eyesoreMaterialCount","eyesoreHarmony","eyesoreScale","eyesoreStyle","eyesoreSymmetry","eyesoreSeed","textInput","textColor","fontSelect","customFont","textWeight","textAlign","textOutline","textOutlineColor"];
+  const CHECK_IDS = ["autoTrim","flipX","flipY","showGrid","showVoxelGrid","tileRepeat","eyesoreLockColors","eyesoreLockMotif","eyesoreLockRelief"];
   function readSettings() {
     const values = {}, checks = {};
     VALUE_IDS.forEach(id => { values[id] = byId(id).value; });
@@ -433,7 +443,7 @@
   const studioPrevShowTab = showTab;
   showTab = function (which) {
     studioPrevShowTab(which);
-    if (studioMode !== "minecraft" && studioMode !== "stairs" && studioMode !== "parts") studioMode = which;
+    if (studioMode !== "minecraft" && studioMode !== "stairs" && studioMode !== "relief" && studioMode !== "parts") studioMode = which;
     syncStudio();
   };
 
@@ -443,6 +453,7 @@
     studioPrevGoStep(n);
     if (wizMode === "mc") studioMode = "minecraft";
     else if (wizMode === "stairs") studioMode = "stairs";
+    else if (wizMode === "relief") studioMode = "relief";
     else if (studioMode === "minecraft") studioMode = lastSourceMode || "image";
     syncStudio();
   };

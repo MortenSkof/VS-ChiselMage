@@ -18,6 +18,7 @@ function maxMaterials() {
 let img = null;                 // Image when image-mode
 let usingText = false;          // text mode?
 let usingEyesore = false;       // eyesore pattern mode (v2.7)
+let eyesorePaletteSeed = null;  // separate reroll stream when motif is locked
 let result = null;
 let gamePalette = [];
 let mcbcPalette = [];           // optional More Creative Block Colors mod blocks
@@ -41,7 +42,8 @@ let paletteReady = null;
 const WIZARD_STEPS = {
   standard: { names: ["Source", "Workspace"], sections: [1, 7] },
   mc:       { names: ["Source", "Workspace"], sections: [1, 6] },
-  stairs:   { names: ["Source", "Workspace"], sections: [1, 8] }
+  stairs:   { names: ["Source", "Workspace"], sections: [1, 8] },
+  relief:   { names: ["Source", "Workspace"], sections: [1, 10] }
 };
 let wizMode = "standard";
 let currentStep = 1;
@@ -72,7 +74,7 @@ function goStep(n) {
   // Full-width breakout for any workspace step (MC = 6, standard = 7,
   // stairs = 8) — class fallback alongside the :has() CSS rules.
   const main = document.querySelector(".wiz-main");
-  if (main) main.classList.toggle("mcwide", sec === 6 || sec === 7 || sec === 8);
+  if (main) main.classList.toggle("mcwide", sec === 6 || sec === 7 || sec === 8 || sec === 10);
   if (sec === 6 || sec === 7) requestAnimationFrame(() => sizePreview());
   window.scrollTo({top: 0, behavior: "smooth"});
 }
@@ -517,12 +519,14 @@ function showTab(which) {
   usingText = which === "text";
   usingEyesore = which === "eyesore";
   const isBuild = which === "build";
+  const enteredEyesore = usingEyesore && lastSourceMode !== "eyesore";
   if (which !== "image" && lastSourceMode === "image") imagePaletteSnapshot = activePalette.slice();
   if (which === "image" && lastSourceMode !== "image" && imagePaletteSnapshot && imagePaletteSnapshot.length) {
     activePalette = imagePaletteSnapshot.slice();
     renderPaletteBar(); renderPaletteGrid();
   }
   lastSourceMode = which;
+  if (enteredEyesore && !$("eyesoreLockColors").checked) paletteAuto = true;
   if (usingEyesore && !$("eyesoreSeed").value) $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
   document.querySelectorAll(".source-choice .choice, .parts-grid .choice").forEach(c => c.classList.remove("active"));
   $("choiceImage").classList.toggle("active", which === "image");
@@ -850,6 +854,9 @@ function ensureTextMaterials() {
 function readEyesoreSpec() {
   return {
     slider: +$("eyesoreSlider").value || 0,
+    materialCount: Math.max(2, Math.min(16, Math.round(+$("eyesoreMaterialCount").value || 6))),
+    harmony: $("eyesoreHarmony").value || "analogous",
+    scale: +$("eyesoreScale").value || 0,
     style: $("eyesoreStyle").value || "noise",
     symmetry: $("eyesoreSymmetry").value || "none",
     seed: (+$("eyesoreSeed").value || 0) >>> 0,
@@ -864,15 +871,16 @@ function eyesoreWord(v) {
    palette is machine-owned; regeneration re-fills (and re-owns) it. */
 function ensureEyesoreMaterials() {
   if (!usingEyesore || !gamePalette.length) return;
+  if ($("eyesoreLockColors").checked && activePalette.length) return;
   if (!paletteAuto && activePalette.length) return;
   const spec = readEyesoreSpec();
   const pool = usablePalette();
   if (!pool.length) return;
-  const want = EYESORE.materialCount(spec.slider / 100);
-  // A separate PRNG stream (seed XOR) so changing style or symmetry never
-  // reshuffles the colours.
-  const rng = EYESORE.mulberry32((spec.seed ^ 0x9e3779b9) >>> 0);
-  const picked = EYESORE.pickMaterials(pool, rng, spec.slider / 100, want);
+  const want = Math.max(2, Math.min(16, spec.materialCount));
+  // Color and motif have independent reroll streams so motif lock is real.
+  const colorSeed = eyesorePaletteSeed === null ? spec.seed : eyesorePaletteSeed;
+  const rng = EYESORE.mulberry32((colorSeed ^ 0x9e3779b9) >>> 0);
+  const picked = EYESORE.pickMaterials(pool, rng, spec.slider / 100, want, spec.harmony);
   activePalette = picked.map(b => ({...b, custom: false, matchScore: undefined}));
   paletteAuto = true;
   renderPaletteBar(); renderPaletteGrid(); renderSuggestedPalette();
@@ -882,16 +890,21 @@ function onEyesoreParamChange() {
   const v = +$("eyesoreSlider").value || 0;
   $("eyesoreSliderVal").textContent = String(v);
   $("eyesoreLevelWord").textContent = eyesoreWord(v);
+  $("eyesoreMaterialCountVal").textContent = String(readEyesoreSpec().materialCount);
+  $("eyesoreScaleVal").textContent = $("eyesoreScale").value;
   if (!usingEyesore) return;
   ensureEyesoreMaterials();
   renderSource();
   process();
 }
 $("eyesoreSlider").addEventListener("input", onEyesoreParamChange);
-["eyesoreStyle", "eyesoreSymmetry"].forEach(id => $(id).addEventListener("change", onEyesoreParamChange));
-$("eyesoreSeed").addEventListener("change", onEyesoreParamChange);
+$("eyesoreScale").addEventListener("input", onEyesoreParamChange);
+$("eyesoreMaterialCount").addEventListener("input", onEyesoreParamChange);
+["eyesoreStyle", "eyesoreSymmetry", "eyesoreHarmony"].forEach(id => $(id).addEventListener("change", onEyesoreParamChange));
+$("eyesoreSeed").addEventListener("change", () => { eyesorePaletteSeed = null; onEyesoreParamChange(); });
 $("eyesoreReroll").onclick = () => {
-  $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
+  if (!$("eyesoreLockMotif").checked) $("eyesoreSeed").value = Math.floor(Math.random() * 4294967296);
+  if (!$("eyesoreLockColors").checked) eyesorePaletteSeed = Math.floor(Math.random() * 4294967296);
   onEyesoreParamChange();
 };
 

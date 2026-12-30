@@ -13,7 +13,7 @@
  */
 'use strict';
 try {
-  importScripts('core.js', 'schematic.js', 'mcmap.js', 'mctransform.js?v=3300');
+  importScripts('core.js', 'schematic.js', 'mcmap.js', 'mctransform.js?v=3400');
 } catch (e) {
   // modules already present (some bundling) or unavailable — toVSSchematic
   // below will throw a useful error either way

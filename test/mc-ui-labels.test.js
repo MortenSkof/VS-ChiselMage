@@ -29,11 +29,11 @@ function workerHas(pattern, message) {
   }
 }
 
-has(/v3\.3\.0/, 'page version reflects the v3.3.0 shell restructure');
-has(/src="js\/mcimport\.js\?v=3300"/, 'MC UI script URL is cache-busted');
-has(/src="js\/mcfilename\.js\?v=3300"/, 'filename helper URL is cache-busted');
-has(/src="js\/mctransform\.js\?v=3300"/, 'main-thread transform URL is cache-busted');
-codeHas(/new Worker\("js\/mcworker\.js\?v=3300"\)/, 'MC worker script URL is cache-busted');
+has(/v3.4.0/, 'page version reflects the Pattern Lab release');
+has(/src="js\/mcimport\.js\?v=3400"/, 'MC UI script URL is cache-busted');
+has(/src="js\/mcfilename\.js\?v=3400"/, 'filename helper URL is cache-busted');
+has(/src="js\/mctransform\.js\?v=3400"/, 'main-thread transform URL is cache-busted');
+codeHas(/new Worker\("js\/mcworker\.js\?v=3400"\)/, 'MC worker script URL is cache-busted');
 has(/id="mcExportSchem" disabled/, 'export is disabled until a current build is ready');
 codeHas(/Building current schematic/, 'in-flight build status is visible');
 has(/space-free filename/i, 'export instructions warn that WorldEdit filenames have no spaces');
@@ -43,7 +43,7 @@ codeHas(/MCFilename\.forExport\(mcState\.fileName, mcState\.scale\)/, 'MC export
 codeHas(/if \(mcState\.buildPending\) return;/, 'prevent exporting a stale previous result');
 codeHas(/mcAwaitId = -1/, 'scale changes invalidate in-flight older worker results');
 codeHas(/mcWorkerFailed = true/, 'worker failures fall back to the main-thread builder');
-workerHas(/mctransform\.js\?v=3300/, 'worker imports the air-preserving transform version');
+workerHas(/mctransform\.js\?v=3400/, 'worker imports the air-preserving transform version');
 codeHas(/if\s*\(mcState\.parsed && mcState\.view !== "result"\)\s*mcSetView\("result", true\)/, 'scale change switches to the result preview before rebuilding');
 has(/Chiseled downscale[^<]*\(export setting\)/, 'chiseled generation control is explicitly marked as export-setting');
 has(/Show chiseled micro-voxels \(preview only\)/, 'micro-voxel toggle is explicitly marked preview-only');

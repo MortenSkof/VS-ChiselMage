@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>RELIEF WEBGL RUNNING</title></head><body style="background:#141518;color:#eee">
+<div style="display:flex;gap:12px"><canvas id="assembled" style="width:700px;height:470px"></canvas><canvas id="kit" style="width:700px;height:470px"></canvas></div><pre id="res">running</pre>
+<script src="../js/schematic.js"></script><script src="../js/relief.js?v=3400"></script><script src="../js/reliefexport.js?v=3400"></script><script src="../js/mcview.js"></script>
+<script>
+'use strict';const lines=[];function log(s){lines.push(s);document.getElementById('res').textContent=lines.join('\n')}
+function adapt(kit){const byId=Object.fromEntries(kit.modules.map(m=>[m.id,m]));return{size:kit.size,modules:kit.modules,placements:kit.placements.map(p=>Object.assign({},p,{module:byId[p.id]})),codes:kit.modules[0].slotCodes.slice()}}
+(async()=>{try{
+ const spec={preset:'greekKey',baseThickness:2,reliefHeight:14,motifSeed:4,motifScale:60,cycle:2,mats:{base:'game:stonebricks-andesite',body:'game:stonebricks-andesite',accent:'game:planks-oak-ud',recess:'game:rockpolished-basalt'}};
+ const kit=TRIM.buildKit(spec,{topologies:['straight','cap','innerCorner','outerCorner','T','cross'],mounts:['N'],runs:['horizontal'],cycles:[2]}),model=adapt(kit);
+ log('kit '+kit.modules.length+' modules '+kit.size.join('x'));if(kit.modules.length<7)throw new Error('cycle phases missing');
+ const colors={0:'#666e74',1:'#666e74',2:'#ac7f50',3:'#3f3a3a'};
+ const placements=[];for(let phase=0;phase<4;phase++){const m=TRIM.buildModule(spec,{topology:'straight',mount:'N',run:'horizontal',cycle:2,phase:phase%2});placements.push({x:phase,y:0,z:0,module:m})}
+ const assembled={size:[4,1,1],placements,codes:model.codes};
+ const a=await MCView.show('assembled',Object.assign(ReliefExport.preview(assembled),{showMicro:true,colors,geometryOnly:true}));log('assembled cubes '+a);if(!a)throw new Error('assembled empty');
+ await new Promise(r=>setTimeout(r,400));
+ const k=await MCView.show('kit',Object.assign(ReliefExport.preview(model),{showMicro:true,colors}));log('kit cubes '+k);if(!k)throw new Error('kit empty');
+ const ex=ReliefExport.toSchematic(model);log('schematic '+ex.stats.blocks+' blocks '+Math.round(ex.stats.jsonBytes/1024)+'KiB');
+ const gl=document.getElementById('kit').getContext('webgl2')||document.getElementById('kit').getContext('webgl');if(!gl)throw new Error('no WebGL');log(gl.getParameter(gl.VERSION));
+ document.title='RELIEF WEBGL PASS';log('ALL GOOD');
+ }catch(e){document.title='RELIEF WEBGL FAIL';log('FAIL '+String(e&&e.stack||e))}})();
+</script></body></html>

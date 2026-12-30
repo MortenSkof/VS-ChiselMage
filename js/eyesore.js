@@ -1,24 +1,46 @@
 "use strict";
 /* =========================================================
-   EYESORE — repeating pattern generator (v2.7)
+   EYESORE — repeating pattern generator (v3.3)
    Pure and DOM-free (Node-testable, same pattern as CM in core.js).
 
    A pattern is fully described by a spec:
-     { slider 0..100, style: noise|checker|stripes|camo,
+     { slider 0..100,          // colour clash + interior aggression ONLY
+       materialCount 2..16,    // palette richness, independent of the slider
+       style: noise|checker|stripes|camo|
+              runningBond|stackedBond|herringbone|basketweave|
+              diamond|chevron|waves|framed,
        symmetry: none|x|y|xy, seed }
    and rendered against a concrete colour list (the active palette's
    exact block colours). Output is one palette index per pixel at the
    tile's own resolution (1 px = 1 voxel), so the exported tile repeats
-   pixel-perfect in game by construction.
+   pixel-perfect in game by construction. renderPattern uses the explicit
+   count via colors.length — the slider never collapses the palette.
 
-   Tile modes: symmetry "none" is a seamless wrap — the noise field is
-   periodic in the tile, so opposite edges continue each other and the
-   floor never shows its tile grid. "x"/"y"/"xy" generate the left/top
-   half (or quarter) and mirror it — symmetric by construction, and the
-   mirror guarantees edge continuity, so these tiles also repeat cleanly
-   (with visible mirror seams, which is the look).
-   ========================================================= */
+   Low eyesore guarantees: with >= 4 colours the tile is never full-flat,
+   and every selected colour appears (colour lattices are seeded
+   permutations of an even spread). Raising the slider shrinks/loosens the
+   cells and blends the lattice toward raw noise — aggression, not erasure.
+
+   pickMaterials(pool, rng, s01, count, harmony) places hue targets by a
+   harmony strategy — monochrome | analogous | complementary | triadic —
+   while the slider drives lightness/chroma clash and chaos.
+
+   Tile modes: symmetry "none" is a seamless wrap — every style is
+   periodic in the tile by construction (all cell sizes divide the tile
+   span), so opposite edges continue each other. "x"/"y"/"xy" mirror the
+   left/top half — symmetric by construction and edge-continuous.
+   EYESORE.sampleField(spec, tw, th, x, y, count?) evaluates any point
+   (also outside the tile): noise/camo return the raw field value,
+   masonry styles return the colour index — the headless tests use it to
+   prove the wrap. ========================================================= */
 const EYESORE = (function () {
+
+  const DEFAULT_MATERIAL_COUNT = 6;
+  const MATERIAL_MIN = 2, MATERIAL_MAX = 16;
+  const STYLES = ["noise", "checker", "stripes", "camo",
+    "runningBond", "stackedBond", "herringbone", "basketweave",
+    "diamond", "chevron", "waves", "framed"];
+  const HARMONIES = ["monochrome", "analogous", "complementary", "triadic"];
 
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -35,20 +57,22 @@ const EYESORE = (function () {
     };
   }
 
-  /* Material count driven by the eyesore slider: 2 (tasteful) → 16 (VS cap). */
-  function materialCount(s01) {
-    return 2 + Math.round(clamp01(s01) * 14);
+  /* Palette richness: explicit spec.materialCount wins (clamped to the VS
+     cap 2..16); without one the default is 6. The slider no longer drives
+     the count — s01 is kept in the signature for call-site compatibility. */
+  function materialCount(s01, explicitCount) {
+    if (typeof explicitCount === "number" && isFinite(explicitCount)) {
+      return Math.max(MATERIAL_MIN, Math.min(MATERIAL_MAX, Math.round(explicitCount)));
+    }
+    return DEFAULT_MATERIAL_COUNT;
   }
 
-  /* ---------- colour picking: harmony → clash ----------
-     Ranks every usable block by Oklab hue and lightness. At low eyesore the
-     targets sit in one narrow hue family with a tight lightness band (the
-     pattern's colours fit together); at high eyesore the targets spread over
-     the whole hue wheel and the full lightness range, with a growing dose of
-     pure randomness — the colours stop fitting together. Near-neutral blocks
-     (marble, plaster, ashlar…) carry almost no hue, so they match any family
-     and keep even calm schemes from being monochrome. */
-  function pickMaterials(pool, rng, s01, count) {
+  /* ---------- colour picking: harmony strategy + slider clash ----------
+     Hue targets come from the harmony strategy; the slider spreads
+     lightness/chroma and injects chaos. Near-neutral blocks (marble,
+     plaster, ashlar…) carry almost no hue, so they match any family and
+     keep even calm schemes from being monochrome. */
+  function pickMaterials(pool, rng, s01, count, harmony) {
     const items = pool.map(b => {
       const rgb = CM.hexToRgb(b.color);
       const o = CM.rgbToOklab(rgb[0], rgb[1], rgb[2]);
@@ -56,32 +80,41 @@ const EYESORE = (function () {
     });
     if (!items.length) return [];
     const s = clamp01(s01);
-    count = Math.max(1, Math.min(count, items.length, 16));
+    const n = Math.max(1, Math.min(
+      count == null ? DEFAULT_MATERIAL_COUNT : Math.round(count),
+      items.length, MATERIAL_MAX));
+    const h = HARMONIES.includes(harmony) ? harmony : "analogous";
 
     const Ls = items.map(it => it.L).sort((a, b) => a - b);
     const Lmed = Ls[Math.floor(Ls.length / 2)];
     const baseHue = rng() * Math.PI * 2;
-    const spread = 0.30 + s * (Math.PI - 0.30);        // hue family → full wheel
+    const poles = h === "complementary" ? 2 : h === "triadic" ? 3 : 1;
+    const hueWidth = h === "analogous" ? 0.30 + s * 0.25 : 0.02;
     const lSpread = 0.06 + s * 0.34;                    // tight band → extremes
-    const jitter = s * 1.3;                             // radians of pure chaos
-    // Near-neutral blocks (marble, plaster, ashlar…) have no hue and would
-    // otherwise match every target and flood the palette with greys. At calm
-    // levels a neutral is expensive (saturated blocks of the hue family beat
-    // it); at max eyesore it is nearly free — chaos accepts anything.
+    const jitter = s * (h === "monochrome" ? 0.3 : 1.3); // radians of chaos
+    // At calm levels a neutral is expensive (saturated blocks of the family
+    // beat it); at max eyesore it is nearly free — chaos accepts anything.
     const neutralPenalty = 0.4 - s * 0.34;
-    // Pure randomness grows with the slider, so max eyesore approaches
-    // uniform random picks over the whole pool instead of a scored ranking.
     const noiseAmp = s * 2.0;
-    // Target chroma rises with the slider: tasteful schemes live in the
-    // muted natural range, max eyesore is a clash of loud saturated colours.
     const Ct = 0.06 + s * 0.14;
 
     const chosen = [];
     const used = new Set();
-    for (let i = 0; i < count; i++) {
-      const t = count === 1 ? 0.5 : i / (count - 1);
-      const hueT = baseHue + (t - 0.5) * 2 * spread;
-      const LT = Math.max(0.04, Math.min(0.97, Lmed + (t - 0.5) * 2 * lSpread));
+    for (let i = 0; i < n; i++) {
+      let hueT, LT;
+      if (poles === 1) {
+        // monochrome/analogous: one family, hue and lightness fan out
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        hueT = baseHue + (t - 0.5) * 2 * hueWidth;
+        LT = Math.max(0.04, Math.min(0.97, Lmed + (t - 0.5) * 2 * lSpread));
+      } else {
+        // complementary/triadic: picks alternate between fixed hue poles,
+        // lightness fanning out within each pole group
+        const slots = Math.ceil(n / poles);
+        const q = slots > 1 ? Math.floor(i / poles) / (slots - 1) : 0.5;
+        hueT = baseHue + (i % poles) * (Math.PI * 2 / poles);
+        LT = Math.max(0.04, Math.min(0.97, Lmed + (q - 0.5) * 2 * lSpread));
+      }
       const hueJ = (rng() - 0.5) * 2 * jitter;
       const rnd = (rng() - 0.5) * 2 * noiseAmp;
       let best = -1, bestScore = Infinity;
@@ -89,7 +122,7 @@ const EYESORE = (function () {
         if (used.has(k)) continue;
         const it = items[k];
         const hw = Math.min(1, it.chroma / 0.03);   // hue only matters for chroma-bearing blocks
-        const score = angDist(it.hue, hueT + hueJ) * hw
+        const score = angDist(it.hue, hueT + hueJ) * hw * 2
           + (it.L - LT) ** 2 * 1.5
           + (1 - hw) * neutralPenalty
           + (it.chroma - Ct) ** 2
@@ -111,20 +144,36 @@ const EYESORE = (function () {
   /* ---------- periodic value noise ----------
      Lattice of G×G random values, bilinearly interpolated with smoothstep.
      Sampling wraps because the tile spans exactly G lattice cells —
-     field(x + tw, y) === field(x, y), which is what makes "none" seamless. */
-  function makeField(rng, Gx, Gy, octaves) {
+     field(x + tw, y) === field(x, y), which is what makes "none" seamless.
+     The base octave is a seeded permutation of an even 0..1 spread at low
+     aggression (so every colour appears), blending toward raw noise as the
+     slider rises; detail octaves fade in with the slider. */
+  function shuffledSpread(rng, n, s) {
+    const order = new Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    const lat = new Float32Array(n);
+    for (let i = 0; i < n; i++) lat[i] = lerp(order[i] / n, rng(), s);
+    return lat;
+  }
+
+  function makeField(rng, Gx, Gy, octaves, s) {
     const lats = [];
     for (let k = 0; k < octaves; k++) {
       const lx = Gx << k, ly = Gy << k;
-      const lat = new Float32Array(lx * ly);
-      for (let i = 0; i < lat.length; i++) lat[i] = rng();
-      lats.push({ lx, ly, lat });
+      const lat = k === 0
+        ? shuffledSpread(rng, lx * ly, s)
+        : (() => { const a = new Float32Array(lx * ly); for (let i = 0; i < a.length; i++) a[i] = rng(); return a; })();
+      lats.push({ lx, ly, lat, amp: Math.pow(0.5 * s, k) });
     }
     return function (x, y, tw, th) {
-      let v = 0, amp = 1, total = 0;
+      let v = 0, total = 0;
       for (const l of lats) {
-        v += amp * bilin(l.lat, l.lx, l.ly, x / tw * l.lx, y / th * l.ly);
-        total += amp; amp *= 0.5;
+        v += l.amp * bilin(l.lat, l.lx, l.ly, x / tw * l.lx, y / th * l.ly);
+        total += l.amp;
       }
       return v / total;
     };
@@ -141,63 +190,209 @@ const EYESORE = (function () {
     return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
   }
 
-  /* Divisor-based cell/period sizes: tw and th are whole blocks (multiples of
-     16), so a period that divides gcd(tw, th) wraps the tile exactly. */
-  function pickDivisor(g, target) {
+  /* Divisor of `base` nearest the slider-lerped target; ties → smaller. */
+  function pickDivisorEx(base, low, high, s, allowOne) {
     const divs = [];
-    for (let d = 2; d <= g; d++) if (g % d === 0) divs.push(d);
-    if (!divs.length) return g;
+    for (let d = allowOne ? 1 : 2; d <= base; d++) if (base % d === 0) divs.push(d);
+    if (!divs.length) return 1;
+    const t = lerp(low, high, s);
     let best = divs[0], bestDiff = Infinity;
     for (const d of divs) {
-      const diff = Math.abs(d - target);
+      const diff = Math.abs(d - t);
       if (diff < bestDiff || (diff === bestDiff && d < best)) { bestDiff = diff; best = d; }
     }
     return best;
+  }
+
+  /* Smallest divisor of `base` that is >= min (falls back to base). */
+  function pickDivisorMin(base, min) {
+    for (let d = Math.max(2, min); d <= base; d++) if (base % d === 0) return d;
+    return base;
   }
 
   function band(v, count) {
     return Math.max(0, Math.min(count - 1, Math.floor(v * count)));
   }
 
-  /* ---------- renderer ----------
-     Returns a Uint8Array (tw*th) of colour indices into `colors`. */
-  function renderPattern(spec, tw, th, colors) {
-    const s = clamp01((spec.slider || 0) / 100);
-    const count = Math.max(1, Math.min(colors.length, 16));
-    const rng = mulberry32((spec.seed >>> 0) || 1);
+  /* ---------- colour lattices ----------
+     A lattice of band indices for a style's cells. At low aggression the
+     values are a seeded permutation of an even spread, so with n cells
+     >= count EVERY colour appears; raising the slider blends toward raw
+     noise. Cells always divide the tile span, so the field is periodic
+     in the tile by construction (seamless "none" symmetry). */
+  function makeBandLattice(rng, n, count, s) {
+    const lat = shuffledSpread(rng, n, s);
+    for (let i = 0; i < n; i++) lat[i] = band(lat[i], count);
+    return lat;
+  }
+
+  /* ---------- per-style renderer ----------
+     buildRenderer returns at(x, y): noise/camo → raw field value (0..1),
+     every masonry style → the colour band index. The function is periodic
+     in (tw, th), which the tests prove via sampleField. */
+  function buildRenderer(spec, tw, th, count, s, rng) {
     const style = spec.style || "noise";
-    const idx = new Uint8Array(tw * th);
+    const g = gcd(tw, th);
+
+    if (style === "noise" || style === "camo") {
+      const camo = style === "camo";
+      const G0 = count <= 4 ? 2 : 4;
+      const Gx = Math.max(1, Math.min(tw, Math.round(lerp(G0, Math.max(G0, Math.round(tw / 4) * (camo ? 0.7 : 1)), s))));
+      const Gy = Math.max(1, Math.min(th, Math.round(lerp(G0, Math.max(G0, Math.round(th / 4) * (camo ? 0.7 : 1)), s))));
+      const field = makeField(rng, Gx, Gy, camo ? 3 : 2, s);
+      return (x, y) => field(x, y, tw, th);
+    }
 
     if (style === "checker") {
-      const cell = pickDivisor(gcd(tw, th), lerp(tw / 2, 3, s));
-      const nx = Math.max(1, Math.round(tw / cell)), ny = Math.max(1, Math.round(th / cell));
-      const lat = new Float32Array(nx * ny);
-      for (let i = 0; i < lat.length; i++) lat[i] = rng();
-      for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-        const ci = ((Math.floor(x / cell) % nx) + nx) % nx;
-        const cj = ((Math.floor(y / cell) % ny) + ny) % ny;
-        idx[y * tw + x] = band(lat[cj * nx + ci], count);
-      }
-    } else if (style === "stripes") {
-      const g = gcd(tw, th);
-      const period = pickDivisor(g, lerp(tw / 2, 4, s));
+      const cx = pickDivisorEx(tw, tw / 4, 2, s, true);
+      const cy = pickDivisorEx(th, th / 4, 2, s, true);
+      const nx = Math.max(1, tw / cx), ny = Math.max(1, th / cy);
+      const lat = makeBandLattice(rng, nx * ny, count, s);
+      return (x, y) => {
+        const ci = Math.floor(x / cx) % nx, cj = Math.floor(y / cy) % ny;
+        return lat[((cj % ny) + ny) % ny * nx + ((ci % nx) + nx) % nx];
+      };
+    }
+
+    if (style === "stripes") {
       const dir = Math.floor(rng() * 3);   // 0 horizontal, 1 vertical, 2 diagonal
-      const wobble = makeField(rng, Math.max(2, g), Math.max(2, g), 1);
-      for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-        const base = dir === 0 ? y : (dir === 1 ? x : x + y);
-        let phase = base / period;
-        if (s > 0.15) phase += (wobble(x, y, tw, th) - 0.5) * s * 0.5;
-        idx[y * tw + x] = band(((phase % 1) + 1) % 1, count);
-      }
-    } else {
-      // noise blobs (2 octaves) and camo (3 octaves, larger patches)
-      const camo = style === "camo";
-      const Gx = Math.max(2, Math.round(lerp(2.2, Math.max(2, tw / 4), s) * (camo ? 0.6 : 1)));
-      const Gy = Math.max(2, Math.round(lerp(2.2, Math.max(2, th / 4), s) * (camo ? 0.6 : 1)));
-      const field = makeField(rng, Math.min(Gx, tw), Math.min(Gy, th), camo ? 3 : 2);
-      for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
-        idx[y * tw + x] = band(field(x, y, tw, th), count);
-      }
+      const dim = dir === 0 ? th : dir === 1 ? tw : g;
+      const D = pickDivisorMin(dim, count);
+      const p = pickDivisorEx(dim / D, dim / D, 1, s, true);
+      const lat = makeBandLattice(rng, D, count, s);
+      const wob = makeField(rng, Math.max(2, g), Math.max(2, g), 1, s);
+      return (x, y) => {
+        const base = dir === 0 ? y : dir === 1 ? x : x + y;
+        const phase = base / p + (wob(x, y, tw, th) - 0.5) * s * 2;
+        const sidx = Math.floor(phase);
+        return lat[((sidx % D) + D) % D];
+      };
+    }
+
+    if (style === "runningBond" || style === "stackedBond") {
+      const bw = pickDivisorEx(tw, tw / 4, 2, s, true);
+      const bh = pickDivisorEx(th, th / 4, 1, s, true);
+      const nx = Math.max(1, tw / bw), ny = Math.max(1, th / bh);
+      const lat = makeBandLattice(rng, nx * ny, count, s);
+      const bondOff = style === "runningBond" && bw % 2 === 0 ? bw / 2 : 0;
+      return (x, y) => {
+        const row = ((Math.floor(y / bh) % ny) + ny) % ny;
+        const off = (row & 1) * bondOff;
+        const col = Math.floor(((((x + off) % tw) + tw) % tw) / bw) % nx;
+        return lat[row * nx + col];
+      };
+    }
+
+    if (style === "herringbone") {
+      // 2:1 bricks woven diagonally; unit cell a, weave period 4 cells.
+      // Lattice span kxMod grows to 8 when the palette needs > 8 colours.
+      const kxMod = count <= 8 ? 4 : 8;
+      let a = 1;
+      for (const cand of (kxMod === 4 ? [4, 2, 1] : [2, 1]))
+        if (g % (kxMod * cand) === 0) { a = cand; break; }
+      const slots = 2 * kxMod;
+      const lat = makeBandLattice(rng, slots, count, s);
+      return (x, y) => {
+        const X = Math.floor(x / a), Y = Math.floor(y / a);
+        const r = (((X + Y) % 4) + 4) % 4;
+        // r0: horizontal brick starts here; r1: its left half;
+        // r2: vertical brick starts here; r3: its lower half.
+        const slot = r < 2
+          ? (((X - (r === 1 ? 1 : 0)) % kxMod) + kxMod) % kxMod
+          : kxMod + (((X % kxMod) + kxMod) % kxMod);
+        return lat[slot];
+      };
+    }
+
+    if (style === "basketweave") {
+      // Super-tile of 4a px: two horizontal bricks stacked beside two
+      // vertical bricks side by side; a=2 fits every 16-multiple tile.
+      const a = (tw % 16 === 0 && th % 16 === 0) ? 2 : 1;
+      const lat = makeBandLattice(rng, 16, count, s);
+      return (x, y) => {
+        const bx = Math.floor(x / (2 * a)), by = Math.floor(y / a);
+        const vx = Math.floor(x / a), vy = Math.floor(y / (2 * a));
+        const isH = ((bx & 1) + (vy & 1)) % 2 === 0;
+        if (isH) {
+          const kx = ((bx % 4) + 4) % 4, ky = ((by % 4) + 4) % 4;
+          return lat[(kx * 2 + (ky & 1)) % 8];
+        }
+        const kx = ((vx % 4) + 4) % 4, ky = ((vy % 4) + 4) % 4;
+        return lat[8 + (kx * 2 + ((ky >> 1) & 1)) % 8];
+      };
+    }
+
+    if (style === "diamond") {
+      // Checkerboard cut diagonally: diamond cells of half-diagonal a.
+      const a = pickDivisorEx(g, g / 4, 1, s, true);
+      const D = Math.max(1, g / a);
+      const lat = makeBandLattice(rng, D * D, count, s);
+      return (x, y) => {
+        const d1 = Math.floor((x + y) / a);
+        const d2 = Math.floor((x - y) / a);
+        const k1 = ((d1 % D) + D) % D, k2 = ((d2 % D) + D) % D;
+        return lat[k2 * D + k1];
+      };
+    }
+
+    if (style === "chevron" || style === "waves") {
+      const waves = style === "waves";
+      const D = pickDivisorMin(th, count);
+      const h = pickDivisorEx(th / D, th / D, 1, s, true);
+      const lat = makeBandLattice(rng, D, count, s);
+      // tooth half-width from fixed candidates so 2w divides any 16-multiple
+      const wT = lerp(8, 2, s);
+      let w = 8;
+      for (const c of [8, 4, 2, 1]) if (Math.abs(c - wT) < Math.abs(w - wT)) w = c;
+      const amp = Math.max(1, Math.round(lerp(2, w * 0.6, s)));
+      return (x, y) => {
+        let off;
+        if (waves) {
+          off = Math.round(Math.sin(Math.PI * 2 * x / (2 * w)) * amp);
+        } else {
+          const cx = ((x % (2 * w)) + 2 * w) % (2 * w);
+          off = cx <= w ? cx : 2 * w - cx;
+        }
+        const b = Math.floor((y + off) / h);
+        return lat[((b % D) + D) % D];
+      };
+    }
+
+    if (style === "framed") {
+      // Panels with a 1 px frame line; fill and frame colour lattices differ.
+      const pw = pickDivisorEx(tw, tw / 4, 4, s, false);
+      const ph = pickDivisorEx(th, th / 4, 2, s, false);
+      const nx = Math.max(1, tw / pw), ny = Math.max(1, th / ph);
+      const fill = makeBandLattice(rng, nx * ny, count, s);
+      const frame = makeBandLattice(rng, nx * ny, count, s);
+      return (x, y) => {
+        const pi = ((Math.floor(x / pw) % nx) + nx) % nx;
+        const pj = ((Math.floor(y / ph) % ny) + ny) % ny;
+        return (x % pw === 0 || y % ph === 0)
+          ? frame[pj * nx + pi]
+          : fill[pj * nx + pi];
+      };
+    }
+
+    // unknown style → noise
+    return buildRenderer({ ...spec, style: "noise" }, tw, th, count, s, rng);
+  }
+
+  /* ---------- renderer ----------
+     Returns a Uint8Array (tw*th) of colour indices into `colors`.
+     The explicit count comes via colors.length — the slider never
+     collapses the palette. */
+  function renderPattern(spec, tw, th, colors) {
+    const s = clamp01((spec.slider || 0) / 100);
+    const count = Math.max(1, Math.min(colors.length, MATERIAL_MAX));
+    const rng = mulberry32((spec.seed >>> 0) || 1);
+    const style = spec.style || "noise";
+    const fieldLike = style === "noise" || style === "camo";
+    const at = buildRenderer(spec, tw, th, count, s, rng);
+    const idx = new Uint8Array(tw * th);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      const v = at(x, y);
+      idx[y * tw + x] = fieldLike ? band(v, count) : v;
     }
 
     const sym = spec.symmetry || "none";
@@ -217,19 +412,22 @@ const EYESORE = (function () {
         idx[(th - 1 - y) * tw + x] = idx[y * tw + x];
   }
 
-  /* Test hook: evaluate the noise field at any (possibly out-of-tile) point,
-     exactly as renderPattern would build it. Lets the headless tests prove
-     the wrap: field(x, y) === field(x + tw, y). */
-  function sampleField(spec, tw, th, x, y) {
+  /* Test hook: evaluate any (possibly out-of-tile) point exactly as
+     renderPattern would build it — noise/camo return the raw field value,
+     masonry styles return the colour index. Lets the headless tests prove
+     the wrap: f(x, y) === f(x + tw, y). count defaults to the material
+     default (6) for the styles whose geometry depends on it. */
+  function sampleField(spec, tw, th, x, y, count) {
     const s = clamp01((spec.slider || 0) / 100);
+    const c = count == null
+      ? DEFAULT_MATERIAL_COUNT
+      : Math.max(1, Math.min(Math.round(count), MATERIAL_MAX));
     const rng = mulberry32((spec.seed >>> 0) || 1);
-    const camo = (spec.style || "noise") === "camo";
-    const oct = (spec.style || "noise") === "checker" ? 1 : (camo ? 3 : 2);
-    const Gx = Math.max(2, Math.round(lerp(2.2, Math.max(2, tw / 4), s) * (camo ? 0.6 : 1)));
-    const Gy = Math.max(2, Math.round(lerp(2.2, Math.max(2, th / 4), s) * (camo ? 0.6 : 1)));
-    const field = makeField(rng, Math.min(Gx, tw), Math.min(Gy, th), oct);
-    return field(x, y, tw, th);
+    return buildRenderer(spec, tw, th, c, s, rng)(x, y);
   }
 
-  return { mulberry32, materialCount, pickMaterials, renderPattern, sampleField };
+  return {
+    mulberry32, materialCount, pickMaterials, renderPattern, sampleField,
+    STYLES, HARMONIES, DEFAULT_MATERIAL_COUNT, MATERIAL_MIN, MATERIAL_MAX,
+  };
 })();

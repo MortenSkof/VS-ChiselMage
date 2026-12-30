@@ -14,7 +14,7 @@ function has(re, message) { check(re.test(html), message); }
 
 has(/<title>ChiselMage Studio/, 'product is presented as ChiselMage Studio');
 check(!/user-scalable=no/.test(html), 'browser zoom remains available for accessibility');
-has(/v3\.3\.0/, 'v3.3.0 shell/feature restructure has a new version');
+has(/v3\.4\.0/, 'v3.4.0 shell/feature restructure has a new version');
 has(/id="studioNav"/, 'persistent workflow navigation exists');
 for (const mode of ['image', 'text', 'eyesore', 'minecraft', 'parts', 'build']) {
   has(new RegExp('data-studio-source="' + mode + '"'), mode + ' is directly switchable from the navbar');
@@ -24,7 +24,7 @@ has(/data-bs-toggle="collapse"[^>]*data-bs-target="#studioNavMenu"/, 'mobile ham
 has(/id="studioNavMenu"/, 'collapsible feature menu exists');
 check(/id="navReset"/.test(html) && !/<div class="collapse navbar-collapse"[^>]*>[\s\S]*id="navReset"/.test(html), 'navbar Reset stays outside the collapsible menu (mobile-accessible)');
 has(/css\/vendor\/bootstrap\.min\.css/, 'Bootstrap 5 CSS is vendored locally');
-has(/js\/vendor\/bootstrap\.bundle\.min\.js\?v=3300/, 'Bootstrap bundle JS is vendored locally and cache-busted');
+has(/js\/vendor\/bootstrap\.bundle\.min\.js\?v=3400/, 'Bootstrap bundle JS is vendored locally and cache-busted');
 check(html.indexOf('css/vendor/bootstrap.min.css') < html.indexOf('css/style.css'), 'Bootstrap loads before the custom styles so components win');
 has(/id="standardExportDock"/, 'standard export has a dedicated output dock');
 has(/id="mcExportDock"/, '3D Build Importer export has a dedicated output dock');
@@ -39,19 +39,19 @@ has(/id="studioBackdrop"/, 'preview backdrop can be changed for dark and transpa
 has(/id="studioMcFit"/, '3D fit control remains visible beside the preview');
 has(/id="wizRail"[^>]*hidden/, 'legacy wizard rail is not shown');
 has(/id="srcNextBtn"[^>]*hidden/, 'source selection does not require a Next button');
-check((html.match(/\?v=3300/g) || []).length >= 15, 'all shipped assets carry the v3.3.0 cache key together');
-has(/js\/studio\.js\?v=3300/, 'studio UI script is cache-busted');
+check((html.match(/\?v=3400/g) || []).length >= 15, 'all shipped assets carry the v3.4.0 cache key together');
+has(/js\/studio\.js\?v=3400/, 'studio UI script is cache-busted');
 check(html.indexOf('js/mcimport.js') < html.indexOf('js/studio.js'), 'studio enhancement loads after legacy wiring');
 check(fs.existsSync(path.join(root, 'css/studio.css')), 'studio visual system exists');
 check(fs.existsSync(path.join(root, 'js/studio.js')), 'studio interaction layer exists');
 
-// v3.3.0 shell: artwork, theme, full-width main
+// v3.4.0 shell: artwork, theme, full-width main
 for (const icon of ['chiselmage.png', 'chiselmage-128.png', 'chiselmage-64.png', 'ImageEditor.png', 'Lettering.png', 'PatternLab.png', '3DBuildImporter.png', 'BuildingParts.png', 'BuildEditor.png']) {
   check(fs.existsSync(path.join(root, 'assets/icons', icon)), 'artwork vendored: assets/icons/' + icon);
 }
 has(/class="hub-logo" src="assets\/icons\/chiselmage\.png/, 'home launcher reuses the logo artwork');
 has(/class="choice-art" src="assets\/icons\/ImageEditor\.png/, 'launcher cards reuse the feature artwork');
-check((html.match(/class="ws-art"/g) || []).length === 4, 'workspace headings carry feature artwork (standard, importer, catalog, stairs)');
+check((html.match(/class="ws-art"/g) || []).length === 5, 'workspace headings carry feature artwork (standard, importer, catalog, stairs, relief)');
 check(/\.studio-main \{ max-width: none;/.test(studioCss), 'main area is full-width with gutters, no centred cap');
 check(/\.source-choice, \.parts-grid \{ display: flex; flex-wrap: wrap;/.test(studioCss), 'launcher/catalog rows use the Bootstrap flex grid (legacy auto-fit grid overridden)');
 check(!/\.source-choice \{[^}]*display: grid/.test(studioCss), 'no legacy grid layout remains on the launcher row');
@@ -60,7 +60,7 @@ check(/--accent: #d2a24a/.test(studioCss) && /--bg: #141518/.test(studioCss), 'g
 check(/--warn:/.test(studioCss) && /--bad:/.test(studioCss) && /--good:/.test(studioCss), 'semantic warn/bad/good colours retained');
 check(!/d6f56a|101310|788174/i.test(studioCss), 'no acid-lime/green theme colours remain in the studio stylesheet');
 
-// v3.3.0 feature boundaries
+// v3.4.0 feature boundaries
 const imgBlock = html.slice(html.indexOf('id="imageControls"'), html.indexOf('id="buildControls"'));
 const buildBlock = html.slice(html.indexOf('id="buildControls"'), html.indexOf('id="textControls"'));
 check(buildBlock.includes('id="schemInput"'), 'VS schematic import lives in the Build Editor source panel');
