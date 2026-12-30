@@ -55,6 +55,7 @@ check((html.match(/class="ws-art"/g) || []).length === 4, 'workspace headings ca
 check(/\.studio-main \{ max-width: none;/.test(studioCss), 'main area is full-width with gutters, no centred cap');
 check(/\.source-choice, \.parts-grid \{ display: flex; flex-wrap: wrap;/.test(studioCss), 'launcher/catalog rows use the Bootstrap flex grid (legacy auto-fit grid overridden)');
 check(!/\.source-choice \{[^}]*display: grid/.test(studioCss), 'no legacy grid layout remains on the launcher row');
+check(/\.choice-art \{[^}]*height: auto;[^}]*aspect-ratio: 2 \/ 1/.test(studioCss), 'card artwork keeps its 2:1 box on wide cards (no attribute-height strip crop)');
 check(/--accent: #d2a24a/.test(studioCss) && /--bg: #141518/.test(studioCss), 'graphite surfaces with a warm-brass accent');
 check(/--warn:/.test(studioCss) && /--bad:/.test(studioCss) && /--good:/.test(studioCss), 'semantic warn/bad/good colours retained');
 check(!/d6f56a|101310|788174/i.test(studioCss), 'no acid-lime/green theme colours remain in the studio stylesheet');

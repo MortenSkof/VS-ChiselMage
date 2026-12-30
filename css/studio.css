@@ -113,7 +113,7 @@ a { color: var(--accent); }
 }
 .choice:hover { filter: none; border-color: #8a6a2f; background: #262a31; transform: translateY(-2px); }
 .choice.active { border-color: var(--accent); background: linear-gradient(160deg, #282b31, #1c1e23); box-shadow: 0 0 0 1px var(--accent) inset; }
-.choice-art { width: 100%; max-width: 260px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #101114; }
+.choice-art { width: 100%; max-width: 260px; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #101114; }
 .choice .ttl { font: 600 19px/1.2 var(--studio-display); letter-spacing: -.4px; }
 .choice .dsc { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .choice .choice-action { margin-top: auto; padding-top: 8px; color: var(--accent); font-size: 11px; font-weight: 600; }
